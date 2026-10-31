@@ -12,6 +12,29 @@ SPELL_FIELDS = 234                       # 3.3.5a (12340) Spell.dbc
 F_DIESIDES, F_BASEPTS = 74, 80           # EffectDieSides[3], EffectBasePoints[3]
 F_NAME, F_RANK, F_DESC, F_TIP = 136, 153, 170, 187  # enUS slot of each 17-field loc string
 MIN_CUSTOM_ID = 90000
+# Effect arrays (3 slots each), field = base + effect index. Verified against
+# AzerothCore data/sql/base/db_world/spell_dbc.sql column order.
+EFFECT_FIELDS = {"effect": 71, "die_sides": 74, "base_points": 80, "target_a": 86,
+                 "target_b": 89, "radius_index": 92, "aura": 95, "amplitude": 98,
+                 "misc_value": 110, "trigger_spell": 116}
+# Named scalar fields.
+SPELL_FIELDS_NAMED = {"category": 1, "attributes": 4, "casting_time_index": 28,
+                      "recovery_time": 29, "duration_index": 40, "mana_cost": 42,
+                      "range_index": 46, "speed": 47, "visual": 131, "visual2": 132,
+                      "icon": 133, "start_recovery_category": 205,
+                      "start_recovery_time": 206, "family": 208, "school_mask": 225,
+                      "missile": 227}
+FLOAT_FIELDS = {47, 77, 78, 79, 101, 102, 103, 119, 120, 121, 216, 217, 218, 229, 230, 231}
+
+def to_field(i, v):
+    if i in FLOAT_FIELDS:
+        return struct.unpack("<I", struct.pack("<f", float(v)))[0]
+    return int(v) & 0xFFFFFFFF
+
+def fval(i, v):  # SQL literal for a raw field
+    if i in FLOAT_FIELDS:
+        return repr(round(struct.unpack("<f", struct.pack("<I", v))[0], 6))
+    return f2s(v)
 
 def f2s(v):  # render a uint32 for SQL as signed int (spell_dbc uses INT columns)
     return str(struct.unpack("<i", struct.pack("<I", v))[0])
@@ -20,6 +43,9 @@ def apply(dbc, spec):
     if dbc.fields != SPELL_FIELDS:
         raise SystemExit(f"Spell.dbc has {dbc.fields} fields, expected {SPELL_FIELDS} (3.3.5a)")
     new = []
+    ids = [int(s["id"]) for s in spec["spells"]]
+    if len(ids) != len(set(ids)):
+        raise SystemExit("duplicate spell id in spec")
     for s in spec["spells"]:
         sid = int(s["id"])
         if sid < MIN_CUSTOM_ID:
@@ -33,11 +59,33 @@ def apply(dbc, spec):
         for field, key in ((F_NAME, "name"), (F_RANK, "rank"), (F_DESC, "description"), (F_TIP, "tooltip")):
             if key in s:
                 r[field] = dbc.add_string(s[key] or "")
+        for key, field in SPELL_FIELDS_NAMED.items():
+            if key in s:
+                r[field] = to_field(field, s[key])
+        for field, v in (s.get("raw_fields") or {}).items():
+            r[int(field)] = to_field(int(field), v)
         for e in s.get("effects", []):
             i = int(e["index"])
-            if "base_points" in e: r[F_BASEPTS + i] = int(e["base_points"]) & 0xFFFFFFFF
-            if "die_sides" in e: r[F_DIESIDES + i] = int(e["die_sides"]) & 0xFFFFFFFF
+            if not 0 <= i <= 2:
+                raise SystemExit(f"spell {sid}: effect index {i} out of range 0..2")
+            src_i = e.get("copy_from_index")
+            if src_i is not None:  # copy a whole effect column from another slot of the source
+                for base in range(71, 122, 3):
+                    r[base + i] = src[base + int(src_i)]
+                r[229 + i] = src[229 + int(src_i)]
+            if e.get("clear"):
+                for base in range(71, 122, 3):
+                    r[base + i] = 0
+                r[229 + i] = 0
+            for key, base in EFFECT_FIELDS.items():
+                if key in e:
+                    r[base + i] = to_field(base + i, e[key])
         dbc.records.append(r); new.append((r, s))
+    known = {r[0] for r in dbc.records}
+    for r, s in new:
+        for i in range(3):
+            if r[71 + i] == 64 and r[116 + i] not in known:  # SPELL_EFFECT_TRIGGER_SPELL
+                raise SystemExit(f"spell {r[0]} effect {i} triggers missing spell {r[116 + i]}")
     dbc.records.sort(key=lambda r: r[0])
     return new
 
@@ -54,9 +102,15 @@ def sql_for(new):
             elif F_NAME < i < F_TIP + 17 and (i - F_NAME) % 17 != 16:
                 vals.append("''")  # other locale strings
             else:
-                vals.append(f2s(v))
+                vals.append(fval(i, v))
         out.append(f"DELETE FROM `spell_dbc` WHERE `ID` = {r[0]};")
         out.append(f"INSERT INTO `spell_dbc` VALUES ({', '.join(vals)});")
+        b = s.get("bonus")
+        if b:
+            out.append(f"DELETE FROM `spell_bonus_data` WHERE `entry` = {r[0]};")
+            out.append("INSERT INTO `spell_bonus_data` (`entry`, `direct_bonus`, `dot_bonus`, `ap_bonus`, `ap_dot_bonus`, `comments`) "
+                       f"VALUES ({r[0]}, {float(b.get('direct', 0))}, {float(b.get('dot', 0))}, {float(b.get('ap', 0))}, "
+                       f"{float(b.get('ap_dot', 0))}, 'Custom - {s.get('name', '').replace(chr(39), chr(39)*2)}');")
     return "\n".join(out) + "\n"
 
 def main(argv=None):
@@ -64,7 +118,7 @@ def main(argv=None):
     ap.add_argument("--spell-dbc", required=True)
     ap.add_argument("--spec", default=os.path.join(HERE, "custom", "spells.yaml"))
     ap.add_argument("--out", default=os.path.join(HERE, "build"))
-    ap.add_argument("--sql-out", default=os.path.join(HERE, "..", "sql", "custom", "spell_dbc_flare.sql"))
+    ap.add_argument("--sql-out", default=os.path.join(HERE, "..", "sql", "custom", "30_custom_spells.sql"))
     ap.add_argument("--mpqcli", default=shutil.which("mpqcli") or os.path.join(HERE, "tools", "mpqcli"))
     ap.add_argument("--no-mpq", action="store_true")
     a = ap.parse_args(argv)
