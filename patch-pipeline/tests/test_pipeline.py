@@ -47,7 +47,8 @@ class T(unittest.TestCase):
         f, x = d.find(90002), d.find(90003)
         self.assertEqual(d.get_string(f[bp.F_NAME]), "Fireball")
         self.assertEqual((f[71], f[86]), (2, 6))                    # direct hit
-        self.assertEqual((f[72], f[87], f[96], f[99]), (6, 6, 3, 2000))  # burn
+        self.assertEqual((f[72], f[87], f[96], f[99], f[80 + 1]), (0, 0, 0, 0, 0))  # eff1 cleared
+        self.assertNotIn("$o2", d.get_string(f[bp.F_DESC])); self.assertEqual(f[bp.F_TIP], 0)
         self.assertEqual((f[73], f[88], f[118]), (64, 6, 90003))    # trigger explosion
         self.assertEqual((f[131], f[133], f[225], f[208]), (4921, 185, 4, 3))
         self.assertEqual((x[71], x[86], x[89], x[92]), (2, 53, 16, 13))  # AoE damage

@@ -13,24 +13,23 @@ spells:
 
   # Overlord-style Fireball (Phase 1 test; later replaces stock 133).
   # Spell.dbc has only 3 effect slots, so the explosion lives in hidden 90003:
-  #   90002: eff0 direct hit, eff1 stock burn on main target, eff2 TRIGGER_SPELL 90003 on hit.
+  #   90002: eff0 direct hit, eff1 empty, eff2 TRIGGER_SPELL 90003 on hit.
+  #   The main target is inside the explosion: it takes explosion damage and exactly one burn.
   #   90003: eff0 AoE fire damage, eff1 AoE burn, centred on the struck target.
   - id: 90002
     clone_from: 133
     name: Fireball
     rank: Overlord
-    description: "Hurls a fiery ball that causes $s1 Fire damage and an additional $o2 Fire damage over $d. On impact it explodes, dealing $90003s1 Fire damage to all enemies within $90003a1 yards and setting them aflame for $90003o2 Fire damage over $90003d."
-    tooltip: "$s2 Fire damage every $t2 seconds."
+    description: "Hurls a fiery ball that causes $s1 Fire damage. On impact it explodes, dealing $90003s1 Fire damage to all enemies within $90003a1 yards and setting them aflame for $90003o2 Fire damage over $90003d."
+    tooltip: ""           # no aura on 90002; the burn tooltip comes from 90003
     visual: 4921          # NPC/Onyxia-style Fireball (18392) projectile + impact
     icon: 185
     effects:
       - index: 0          # SCHOOL_DAMAGE, TARGET_UNIT_TARGET_ENEMY (stock)
         effect: 2
         target_a: 6
-      - index: 1          # APPLY_AURA SPELL_AURA_PERIODIC_DAMAGE on main target (stock)
-        effect: 6
-        target_a: 6
-        aura: 3
+      - index: 1          # cleared: the only burn comes from 90003 eff1 (area incl. main target)
+        clear: true
       - index: 2          # TRIGGER_SPELL -> explosion, fires when the missile hits
         clear: true
         effect: 64

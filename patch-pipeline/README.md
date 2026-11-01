@@ -25,8 +25,8 @@ Float columns (speed, multipliers) are written as floats in SQL. A TRIGGER_SPELL
 that is neither in Spell.dbc nor the spec fails the build.
 
 ## Overlord Fireball design
-Spell.dbc has 3 effect slots. 90002 = direct hit (eff0), stock burn on the target (eff1),
+Spell.dbc has 3 effect slots. 90002 = direct hit (eff0), empty (eff1),
 TRIGGER_SPELL 90003 on impact (eff2). Hidden 90003 = AoE fire damage + AoE burn, targets
 53 TARGET_DEST_TARGET_ENEMY / 16 TARGET_UNIT_DEST_AREA_ENEMY (AzerothCore SharedDefines.h),
-radius index 13. Visual 4921 (from NPC Fireball 18392). The main target is also inside the
-explosion, so it takes explosion damage and a second burn (different spell id, both tick).
+radius index 13. Visual 4921 (from NPC Fireball 18392). The main target is inside the
+explosion, so it takes explosion damage and exactly one burn (from 90003).
