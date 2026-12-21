@@ -173,15 +173,28 @@ def build_modern_stats_sql(races_cfg, classes_cfg):
         f"DELETE FROM `player_class_stats` WHERE `Class` = {class_id};",
         "INSERT INTO `player_class_stats` (`Class`, `Level`, `BaseHP`, `BaseMana`, `Strength`, `Agility`, `Stamina`, `Intellect`, `Spirit`) VALUES",
     ]
-    for lvl in range(1, 81):
-        hp = interp_hp(l1["base_hp"], l80["base_hp"], lvl)
-        mana = interp_stat(l1["base_mana"], l80["base_mana"], lvl, 1.30)
-        s = interp_stat(l1["strength"], l80["strength"], lvl, 1.20)
-        a = interp_stat(l1["agility"], l80["agility"], lvl, 1.20)
-        st = interp_stat(l1["stamina"], l80["stamina"], lvl, 1.25)
-        it = interp_stat(l1["intellect"], l80["intellect"], lvl, 1.35)
-        sp = interp_stat(l1["spirit"], l80["spirit"], lvl, 1.35)
-        sep = ";" if lvl == 80 else ","
+    # Levels 1..80 follow the WotLK curve; levels 81..100 extend smoothly with
+    # constant exponential growth per level (+6.5%/lvl HP, +3.5%/lvl Mana, +2.5%/lvl stats)
+    # so Family Guild's MaxPlayerLevel=100 boots with zero missing-level warnings.
+    for lvl in range(1, 101):
+        if lvl <= 80:
+            hp = interp_hp(l1["base_hp"], l80["base_hp"], lvl)
+            mana = interp_stat(l1["base_mana"], l80["base_mana"], lvl, 1.30)
+            s = interp_stat(l1["strength"], l80["strength"], lvl, 1.20)
+            a = interp_stat(l1["agility"], l80["agility"], lvl, 1.20)
+            st = interp_stat(l1["stamina"], l80["stamina"], lvl, 1.25)
+            it = interp_stat(l1["intellect"], l80["intellect"], lvl, 1.35)
+            sp = interp_stat(l1["spirit"], l80["spirit"], lvl, 1.35)
+        else:
+            k = lvl - 80
+            hp = int(round(l80["base_hp"] * (1.065 ** k)))
+            mana = int(round(l80["base_mana"] * (1.035 ** k)))
+            s = int(round(l80["strength"] * (1.025 ** k)))
+            a = int(round(l80["agility"] * (1.025 ** k)))
+            st = int(round(l80["stamina"] * (1.025 ** k)))
+            it = int(round(l80["intellect"] * (1.025 ** k)))
+            sp = int(round(l80["spirit"] * (1.025 ** k)))
+        sep = ";" if lvl == 100 else ","
         lines.append(f"({class_id}, {lvl}, {hp}, {mana}, {s}, {a}, {st}, {it}, {sp}){sep}")
 
     lines.append("")
