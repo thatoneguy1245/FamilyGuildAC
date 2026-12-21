@@ -33,6 +33,9 @@ declare -A MOD_REPOS=(
   [mod-account-mounts]="https://github.com/azerothcore/mod-account-mounts.git"
   [mod-random-enchants]="https://github.com/azerothcore/mod-random-enchants.git"
   [mod-skip-dk-starting-area]="https://github.com/azerothcore/mod-skip-dk-starting-area.git"
+  [mod-fly-anywhere]="https://github.com/abracadaniel22/mod-fly-anywhere.git"
+  [mod-aoe-loot]="https://github.com/azerothcore/mod-aoe-loot.git"
+  [mod-guildhouse]="https://github.com/azerothcore/mod-guildhouse.git"
 )
 declare -A MOD_SHAS=(
   [mod-ale]="84b85cc55980dbf67d596f3d5cb34ded10c59102"
@@ -45,8 +48,12 @@ declare -A MOD_SHAS=(
   [mod-account-mounts]="0a3b4c4cc084ebbbb7e7e07f88222a08a70b0dde"
   [mod-random-enchants]="6d49d64918f1e798490d0139038a33194fd294df"
   [mod-skip-dk-starting-area]="f16befc79cba29cf2ba42770487350b987d5e529"
+  # QoL & Old-World Flying modules (verified against AC core 2a2211cd8)
+  [mod-fly-anywhere]="141b789f9b9c99ebf0c5391df9dafb825f967f9a"
+  [mod-aoe-loot]="957f9a1a686141d96c8b55e9431bfe2a0fb26e46"
+  [mod-guildhouse]="0b3cc14e947a859f8a7751a10676107d6316275b"
 )
-MOD_ORDER=(mod-ale mod-playerbots mod-autobalance mod-transmog mod-learn-spells mod-ah-bot mod-account-mounts mod-random-enchants mod-skip-dk-starting-area)
+MOD_ORDER=(mod-ale mod-playerbots mod-autobalance mod-transmog mod-learn-spells mod-ah-bot mod-account-mounts mod-random-enchants mod-skip-dk-starting-area mod-fly-anywhere mod-aoe-loot mod-guildhouse)
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
