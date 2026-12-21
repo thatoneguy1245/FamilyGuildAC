@@ -28,14 +28,25 @@ declare -A MOD_REPOS=(
   [mod-playerbots]="https://github.com/mod-playerbots/mod-playerbots.git"
   [mod-autobalance]="https://github.com/azerothcore/mod-autobalance.git"
   [mod-transmog]="https://github.com/azerothcore/mod-transmog.git"
+  [mod-learn-spells]="https://github.com/azerothcore/mod-learn-spells.git"
+  [mod-ah-bot]="https://github.com/azerothcore/mod-ah-bot.git"
+  [mod-account-mounts]="https://github.com/azerothcore/mod-account-mounts.git"
+  [mod-random-enchants]="https://github.com/azerothcore/mod-random-enchants.git"
+  [mod-skip-dk-starting-area]="https://github.com/azerothcore/mod-skip-dk-starting-area.git"
 )
 declare -A MOD_SHAS=(
   [mod-ale]="84b85cc55980dbf67d596f3d5cb34ded10c59102"
   [mod-playerbots]="79bd428115c8f33b74b13de23b133d49c3f75c60"
   [mod-autobalance]="1d707cb61a0962ab01e4123681e2d3b66cc558a2"
   [mod-transmog]="327753a05b9024f2a90738bb08e9b8afc2fc9a21"
+  # Same commits Tower's build/src/modules had when the working :familyguild images were built (Dec 20).
+  [mod-learn-spells]="016b92d520f343d074ffd5d46016a94f4a3a6ebd"
+  [mod-ah-bot]="c11d8318cbd8714a9980f9464f78e07d3d48a70a"
+  [mod-account-mounts]="0a3b4c4cc084ebbbb7e7e07f88222a08a70b0dde"
+  [mod-random-enchants]="6d49d64918f1e798490d0139038a33194fd294df"
+  [mod-skip-dk-starting-area]="f16befc79cba29cf2ba42770487350b987d5e529"
 )
-MOD_ORDER=(mod-ale mod-playerbots mod-autobalance mod-transmog)
+MOD_ORDER=(mod-ale mod-playerbots mod-autobalance mod-transmog mod-learn-spells mod-ah-bot mod-account-mounts mod-random-enchants mod-skip-dk-starting-area)
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
@@ -150,16 +161,57 @@ export DOCKER_BUILDKIT="${DOCKER_BUILDKIT:-1}"
 export COMPOSE_DOCKER_CLI_BUILD=1
 
 cd "$BUILD_ROOT"
-for svc_target in "db-import:db-import" "authserver:authserver" "worldserver:worldserver" "client-data:client-data"; do
-  svc="${svc_target%%:*}"
-  tgt="${svc_target##*:}"
-  echo "  -> Building acore/ac-wotlk-$svc:$IMAGE_TAG (target=$tgt)..."
-  docker build     --file apps/docker/Dockerfile     --target "$tgt"     --tag "acore/ac-wotlk-$svc:$IMAGE_TAG"     .
-done
+
+# Guard: never write the live tag from this script while Phase 3 is applied.
+if [[ "$APPLY_PHASE3" == "true" && "$IMAGE_TAG" == "familyguild" ]]; then
+  echo "ERROR: refusing to build Phase 3 into the live :familyguild tag." >&2
+  exit 1
+fi
+
+# Tower builds in a throwaway BuildKit container backed by RAM (same as build/build-familyguild.sh),
+# capped in CPU and memory so the live server keeps its share.
+if [[ "${USE_RAM_BUILDER:-1}" == "1" ]] && docker buildx version >/dev/null 2>&1; then
+  BK=fg-buildkit
+  BK_CPUS=${BK_CPUS:-0-11}
+  BK_MEM=${BK_MEM:-36g}
+  BK_TMPFS=${BK_TMPFS:-28g}
+  STARTED_BK=0
+  if ! docker ps --format '{{.Names}}' | grep -qx "$BK"; then
+    docker run -d --rm --privileged --name "$BK" \
+      --cpuset-cpus "$BK_CPUS" --memory "$BK_MEM" \
+      --tmpfs "/var/lib/buildkit:rw,size=$BK_TMPFS" \
+      moby/buildkit:buildx-stable-1
+    STARTED_BK=1
+  fi
+  docker buildx inspect fg-ram >/dev/null 2>&1 || \
+    docker buildx create --name fg-ram --driver remote "docker-container://$BK"
+  for _ in $(seq 1 30); do docker buildx inspect --bootstrap fg-ram >/dev/null 2>&1 && break; sleep 2; done
+  echo "RAM builder ready (cpus $BK_CPUS, mem $BK_MEM, tmpfs $BK_TMPFS)."
+  for tgt in db-import authserver worldserver; do
+    echo "  -> Building acore/ac-wotlk-$tgt:$IMAGE_TAG..."
+    docker buildx build --builder fg-ram --load \
+      --file apps/docker/Dockerfile --target "$tgt" \
+      --build-arg CTYPE=Release --build-arg CTOOLS_BUILD=db-only \
+      --tag "acore/ac-wotlk-$tgt:$IMAGE_TAG" .
+  done
+  if [[ "$STARTED_BK" == "1" ]]; then docker stop "$BK" >/dev/null 2>&1 || true; fi
+else
+  for tgt in db-import authserver worldserver; do
+    echo "  -> Building acore/ac-wotlk-$tgt:$IMAGE_TAG..."
+    docker build --file apps/docker/Dockerfile --target "$tgt" \
+      --build-arg CTYPE=Release --build-arg CTOOLS_BUILD=db-only \
+      --tag "acore/ac-wotlk-$tgt:$IMAGE_TAG" .
+  done
+fi
+
+# client-data image is just the extracted client data; reuse the live one under the new tag.
+if docker image inspect acore/ac-wotlk-client-data:familyguild >/dev/null 2>&1; then
+  docker tag acore/ac-wotlk-client-data:familyguild "acore/ac-wotlk-client-data:$IMAGE_TAG"
+  echo "  -> Tagged acore/ac-wotlk-client-data:$IMAGE_TAG from :familyguild (no rebuild)."
+fi
 
 echo ""
 echo "Build complete! Built images:"
 docker images --format '  {{.Repository}}:{{.Tag}} ({{.Size}})' | grep ":$IMAGE_TAG" || true
 echo ""
-echo "Live :familyguild images were NOT modified."
-echo "To test :$IMAGE_TAG later, back up your DB first, set DOCKER_IMAGE_TAG=$IMAGE_TAG in .env, and run: docker compose up -d"
+echo "Live :familyguild images were NOT modified, and no container was restarted."

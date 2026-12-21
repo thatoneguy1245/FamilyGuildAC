@@ -173,7 +173,17 @@ class TestPhase3Pipeline(unittest.TestCase):
         cloth = next(r for r in srci.records if r[1] == 415)
         orcish = next(r for r in srci.records if r[1] == 109)
         self.assertTrue(cloth[3] & (1 << 9))
-        self.assertTrue(orcish[2] & (1 << 11))
+        # Languages stay race-locked in the DBC; Duskborn gets Orcish + Common from playercreateinfo_skills.
+        self.assertFalse(orcish[2] & (1 << 11))
+        # Any race can be any class: 11 races x 11 classes = 121 CharBaseInfo pairs,
+        # and 2 genders each = 242 CharStartOutfit rows.
+        cbi_pairs = {(r[0], r[1]) for r in cbi.records if r[0] in (1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12)}
+        self.assertEqual(len(cbi_pairs), 121)
+        outfit_combos = {(r[1], r[2], r[3]) for r in cso.records}
+        for rid in (1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12):
+            for cid in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11):
+                self.assertIn((rid, cid, 0), outfit_combos)
+                self.assertIn((rid, cid, 1), outfit_combos)
 
         # Verify Spell.dbc has all 6 custom spells (90101..90102, 90110..90113)
         sp = DBC.load(os.path.join(stage, "Spell.dbc"), fmt="<234I")
@@ -203,6 +213,9 @@ class TestPhase3Pipeline(unittest.TestCase):
         with open(os.path.join(self.sql_out, "01_playercreateinfo_duskborn_runecaster.sql"), encoding="utf-8") as fh:
             p1 = fh.read()
         self.assertIn("(12, 10, 1, 215, -2917.58, -257.98, 52.9968, 0.0)", p1)
+        self.assertIn("(12, 6, 609, 4298, 2355.84, -5664.77, 426.028, 3.65997)", p1)
+        self.assertIn("(1, 3, 1, 215, -2917.58, -257.98, 52.9968, 0.0)", p1)
+        self.assertIn("(10, 1, 1, 215, -2917.58, -257.98, 52.9968, 0.0)", p1)
         self.assertIn("(2048, 0, 90101,", p1)
         self.assertIn("(0, 512, 90110,", p1)
 

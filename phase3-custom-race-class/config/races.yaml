@@ -24,7 +24,7 @@ races:
     client_file_string: "BloodElf"  # Model path & char-create backdrop (alt Undead: "Scourge")
     cinematic_sequence_id: 0        # Family Guild skips intro cinematics
     required_expansion: 1           # 0 = Classic, 1 = TBC, 2 = WotLK
-    playable_classes: [1, 4, 5, 8, 9, 10]  # Warrior, Rogue, Priest, Mage, Warlock, Runecaster
+    playable_classes: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]  # ANY class (David, Dec 21): Warrior..Druid + Runecaster
     start_point:
       # Family Guild shared Mulgore starting point (Camp Narache)
       map: 1

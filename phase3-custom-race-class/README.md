@@ -94,3 +94,17 @@ A custom race and class touches **three** layers — none of this is hidden magi
 2. **Duskborn look:** Keep the **Blood Elf** model (intact robes + glowing eyes) or switch to the **Undead** model (skeletal Overlord vibe)?
 3. **Starter spells:** Keep the 4 level-1 Runecaster spells (nuke + armor ward + minor heal + AoE flash), or tweak their feel/damage?
 4. **Race/Class combos:** Right now Duskborn can be 6 classes and 6 races can be Runecaster — want all races to be able to pick Runecaster?
+
+
+---
+
+## 5. Any Race Can Be Any Class (David, Dec 21, 2026)
+
+David chose: **any race can be any class**, and **Duskborn keeps the Blood Elf look**.
+
+- **121 combinations** = 11 playable races (10 stock + Duskborn 12) x 11 playable classes (10 stock + Runecaster 10).
+- Client/server DBCs (build_race_class_patch.py): CharBaseInfo.dbc gets all 121 pairs; CharStartOutfit.dbc gets a starting outfit for every pair and gender (242 rows), cloned from the same race's outfit for that class (Runecaster copies Mage outfits; Duskborn copies Blood Elf outfits); SkillRaceClassInfo.dbc opens class, weapon, armor and profession skills to all 11 races, and gives Runecaster the Mage weapon/armor skills (not the Mage talent trees). Racials, languages and racial mounts stay race-locked; Duskborn gets Orcish + Common from SQL.
+- Server SQL (01_playercreateinfo_duskborn_runecaster.sql): adds playercreateinfo rows for every missing combination (non-DK start in shared Mulgore; Death Knights keep the stock Acherus start on map 609), Runecaster starter gear/bar for every race, and action bars for new combinations copied from a race that already had that class (without that race's racial buttons). Five class weapon skill rows that were limited to some races are opened to all races; their original masks are saved in fg_phase3_skill_backup.
+- Stats: this server uses player_race_stats (per race) + player_class_stats (per class), so no per-combination stat rows are needed. Duskborn race stats and Runecaster class stats (levels 1-100) are in 02_player_stats_modern.sql.
+- 99_rollback_phase3.sql removes exactly the added rows and restores the saved skill masks.
+- Note: showing every class button for every race on the character creation screen also needs the client GlueXML (client-ui/Interface/GlueXML/FamilyGuild_RaceClass.lua) on a GlueXML-unlocked Wow.exe in a client copy.
