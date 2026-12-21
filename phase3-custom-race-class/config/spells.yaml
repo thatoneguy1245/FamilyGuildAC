@@ -375,3 +375,751 @@ spells:
       - index: 0
         base_points: 1999    # 2,000–2,249 instant sonic capstone nuke
         die_sides: 250
+
+  # --- Monk (Class 13, 90200-90227), Necromancer (Class 14, 90230-90255), Barbarian (Class 15, 90260-90285) ---
+  - id: 90200
+    clone_from: 1752
+    name: "Tiger Palm"
+    rank: "Monk"
+    power_type: 3
+    power_cost: 30
+    clear_reagents: true
+    clear_equipped_item: true
+    description: "Strike the target with a swift open-palm ki blow."
+    tooltip: "Swift open-palm ki strike."
+  - id: 90201
+    clone_from: 2061
+    name: "Soothing Mist"
+    rank: "Monk"
+    power_type: 3
+    power_cost: 30
+    clear_reagents: true
+    clear_stances: true
+    description: "Channel calming jade mist to mend an ally's wounds."
+    tooltip: "Restorative ki heal."
+  - id: 90202
+    clone_from: 1953
+    name: "Roll"
+    rank: "Monk"
+    power_type: 3
+    power_cost: 20
+    clear_reagents: true
+    description: "Tumble forward in a burst of martial agility, escaping roots and bonds."
+    tooltip: "Agile forward dash."
+  - id: 90203
+    clone_from: 35395
+    name: "Blackout Kick"
+    rank: "Monk"
+    power_type: 3
+    power_cost: 35
+    clear_reagents: true
+    clear_equipped_item: true
+    description: "Deliver a heavy spinning roundhouse kick infused with ki."
+    tooltip: "Heavy spinning ki kick."
+  - id: 90204
+    clone_from: 20549
+    name: "Leg Sweep"
+    rank: "Monk"
+    power_type: 3
+    power_cost: 25
+    clear_reagents: true
+    clear_stances: true
+    description: "Sweep the legs of all nearby enemies, knocking them down and stunning them."
+    tooltip: "AoE sweeping stun."
+  - id: 90205
+    clone_from: 4987
+    name: "Detox"
+    rank: "Monk"
+    power_type: 3
+    power_cost: 20
+    clear_reagents: true
+    description: "Purify a friendly target, cleansing poisons, diseases, and harmful magic."
+    tooltip: "Cleanse poison, disease, and magic."
+  - id: 90206
+    clone_from: 1766
+    name: "Spear Hand Strike"
+    rank: "Monk"
+    power_type: 3
+    power_cost: 15
+    clear_reagents: true
+    clear_equipped_item: true
+    description: "Jab the target's throat with lightning speed, interrupting spellcasting."
+    tooltip: "Interrupts enemy spellcasting."
+  - id: 90207
+    clone_from: 2983
+    name: "Ki Sprint"
+    rank: "Monk"
+    power_type: 3
+    power_cost: 0
+    clear_reagents: true
+    description: "Channel inner ki into your stride, dramatically increasing movement speed."
+    tooltip: "Unarmored speed burst."
+  - id: 90208
+    clone_from: 853
+    name: "Stunning Fist"
+    rank: "Monk"
+    power_type: 3
+    power_cost: 25
+    clear_reagents: true
+    description: "Strike a vital nerve cluster, stunning the target."
+    tooltip: "Pressure-point stun."
+  - id: 90209
+    clone_from: 47475
+    name: "Rising Sun Kick"
+    rank: "Monk"
+    power_type: 3
+    power_cost: 40
+    clear_reagents: true
+    clear_stances: true
+    clear_equipped_item: true
+    description: "Vault upward with a crushing ki-empowered kick."
+    tooltip: "High-impact upward kick."
+  - id: 90210
+    clone_from: 51723
+    name: "Spinning Crane Kick"
+    rank: "Monk"
+    power_type: 3
+    power_cost: 40
+    clear_reagents: true
+    clear_equipped_item: true
+    description: "Spin rapidly in midair, kicking all enemies within melee range."
+    tooltip: "Whirling AoE melee kick."
+  - id: 90211
+    clone_from: 20066
+    name: "Paralysis"
+    rank: "Monk"
+    power_type: 3
+    power_cost: 20
+    clear_reagents: true
+    description: "Strike a serene pressure point, incapacitating the enemy until damaged."
+    tooltip: "Incapacitates the target."
+  - id: 90212
+    clone_from: 498
+    name: "Iron Skin"
+    rank: "Monk"
+    power_type: 3
+    power_cost: 20
+    clear_reagents: true
+    description: "Harden your body with dense inner ki, greatly reducing all damage taken."
+    tooltip: "Ki-hardened damage reduction."
+  - id: 90213
+    clone_from: 5277
+    name: "Instant Counter"
+    rank: "Monk"
+    power_type: 3
+    power_cost: 0
+    clear_reagents: true
+    description: "Enter a fluid counter-stance that dramatically raises dodge against incoming blows."
+    tooltip: "Fluid martial evasion stance."
+  - id: 90214
+    clone_from: 5176
+    name: "Chi Wave"
+    rank: "Monk"
+    power_type: 3
+    power_cost: 25
+    clear_reagents: true
+    clear_stances: true
+    description: "Project a concentrated bolt of jade ki at a distant enemy."
+    tooltip: "Ranged jade ki bolt."
+  - id: 90215
+    clone_from: 31224
+    name: "Diffuse Magic"
+    rank: "Monk"
+    power_type: 3
+    power_cost: 0
+    clear_reagents: true
+    description: "Disperse harmful magical effects on yourself and resist incoming spells."
+    tooltip: "Sheds and resists magic."
+  - id: 90216
+    clone_from: 36554
+    name: "Flying Serpent Kick"
+    rank: "Monk"
+    power_type: 3
+    power_cost: 15
+    clear_reagents: true
+    description: "Soar across the battlefield in a blur of ki, appearing behind your foe."
+    tooltip: "High-speed gap closer."
+  - id: 90217
+    clone_from: 13750
+    name: "Zen Meditation"
+    rank: "Monk"
+    power_type: 3
+    power_cost: 0
+    clear_reagents: true
+    description: "Center your breathing to surge Energy regeneration."
+    tooltip: "Rapidly restores Energy."
+  - id: 90218
+    clone_from: 13877
+    name: "Inner Ki Surge"
+    rank: "Monk"
+    power_type: 3
+    power_cost: 25
+    clear_reagents: true
+    description: "Overcharge your limbs with ki, increasing attack speed and striking an extra nearby foe."
+    tooltip: "Ki attack speed & cleave surge."
+  - id: 90219
+    clone_from: 596
+    name: "Chi Burst"
+    rank: "Monk"
+    power_type: 3
+    power_cost: 40
+    clear_reagents: true
+    clear_stances: true
+    description: "Release an expanding wave of emerald ki that heals all nearby party members."
+    tooltip: "Party-wide ki heal."
+  - id: 90220
+    clone_from: 12975
+    name: "Fortifying Brew"
+    rank: "Monk"
+    power_type: 3
+    power_cost: 0
+    clear_reagents: true
+    description: "Fortify body and spirit, temporarily surging maximum health."
+    tooltip: "Temporarily increases max health."
+  - id: 90221
+    clone_from: 48066
+    name: "Touch of Karma"
+    rank: "Monk"
+    power_type: 3
+    power_cost: 30
+    clear_reagents: true
+    clear_stances: true
+    description: "Surround yourself in a resonant ki ward that absorbs incoming damage."
+    tooltip: "Absorbs incoming damage."
+  - id: 90222
+    clone_from: 7386
+    name: "Ki Strike"
+    rank: "Monk"
+    power_type: 3
+    power_cost: 20
+    clear_reagents: true
+    clear_stances: true
+    clear_equipped_item: true
+    description: "Drive compressed ki into the target's guard, sundering their armor."
+    tooltip: "Reduces target's armor."
+  - id: 90223
+    clone_from: 1856
+    name: "Empty Body"
+    rank: "Monk"
+    power_type: 3
+    power_cost: 0
+    clear_reagents: true
+    description: "Slip beyond mortal perception, vanishing from combat into stealth."
+    tooltip: "Vanishes from combat into stealth."
+  - id: 90224
+    clone_from: 130
+    name: "Slow Fall"
+    rank: "Monk"
+    power_type: 3
+    power_cost: 0
+    clear_reagents: true
+    description: "Balance your ki to drift gently downward from any height."
+    tooltip: "Slows falling speed."
+  - id: 90225
+    clone_from: 51690
+    name: "Fists of Fury"
+    rank: "Monk"
+    power_type: 3
+    power_cost: 40
+    clear_reagents: true
+    clear_equipped_item: true
+    description: "Unleash a blinding cascade of rapid palm strikes against nearby enemies."
+    tooltip: "Blinding multi-strike flurry."
+  - id: 90226
+    clone_from: 48801
+    name: "Palm of Ruin"
+    rank: "Monk"
+    power_type: 3
+    power_cost: 45
+    clear_reagents: true
+    description: "Project a devastating compressed-ki shockwave into a single foe."
+    tooltip: "Devastating ki shockwave."
+  - id: 90227
+    clone_from: 5308
+    name: "Touch of Death"
+    rank: "Monk"
+    power_type: 3
+    power_cost: 35
+    clear_reagents: true
+    clear_stances: true
+    clear_equipped_item: true
+    description: "Strike a wounded foe's fatal meridian for massive finishing damage."
+    tooltip: "Lethal ki finisher on wounded foes."
+  - id: 90230
+    clone_from: 686
+    name: "Chill Touch"
+    rank: "Necromancer"
+    power_type: 0
+    clear_reagents: true
+    description: "Hurl a bolt of grave-cold necrotic energy at the enemy."
+    tooltip: "Necrotic shadow bolt."
+  - id: 90231
+    clone_from: 47889
+    name: "Bone Armor"
+    rank: "Necromancer"
+    power_type: 0
+    clear_reagents: true
+    description: "Sheathe yourself in floating wards of enchanted bone, boosting armor and spell power."
+    tooltip: "Protective bone-ward armor."
+  - id: 90232
+    clone_from: 702
+    name: "Ray of Enfeeblement"
+    rank: "Necromancer"
+    power_type: 0
+    clear_reagents: true
+    description: "Sap the target's physical might, reducing their attack power."
+    tooltip: "Reduces target's attack power."
+  - id: 90233
+    clone_from: 5782
+    name: "Cause Fear"
+    rank: "Necromancer"
+    power_type: 0
+    clear_reagents: true
+    description: "Fill the target's mind with dread, causing them to flee in terror."
+    tooltip: "Fears the target."
+  - id: 90234
+    clone_from: 46584
+    name: "Animate Dead"
+    rank: "Necromancer"
+    power_type: 0
+    power_cost_pct: 10
+    clear_reagents: true
+    clear_rune_cost: true
+    description: "Raise an undead servant to fight alongside you."
+    tooltip: "Summons an undead minion."
+  - id: 90235
+    clone_from: 47827
+    name: "Bone Spear"
+    rank: "Necromancer"
+    power_type: 0
+    clear_reagents: true
+    description: "Impale the target instantly with a jagged lance of conjured bone and shadow."
+    tooltip: "Instant piercing shadow lance."
+  - id: 90236
+    clone_from: 689
+    name: "Vampiric Touch"
+    rank: "Necromancer"
+    power_type: 0
+    clear_reagents: true
+    description: "Siphon life force from the enemy, dealing shadow damage and healing yourself."
+    tooltip: "Drains health from the target."
+  - id: 90237
+    clone_from: 2944
+    name: "Contagion"
+    rank: "Necromancer"
+    power_type: 0
+    clear_reagents: true
+    clear_stances: true
+    description: "Afflict the target with a virulent necrotic plague that drains health over time."
+    tooltip: "Necrotic disease DoT."
+  - id: 90238
+    clone_from: 18223
+    name: "Spectral Hand"
+    rank: "Necromancer"
+    power_type: 0
+    clear_reagents: true
+    description: "Conjure a ghostly grasp that slows the target's movement speed."
+    tooltip: "Slows enemy movement."
+  - id: 90239
+    clone_from: 2094
+    name: "Blindness"
+    rank: "Necromancer"
+    power_type: 0
+    power_cost_pct: 6
+    clear_reagents: true
+    description: "Shroud the target's eyes in grave darkness, disorienting them."
+    tooltip: "Blinds the target."
+  - id: 90240
+    clone_from: 47891
+    name: "Death Ward"
+    rank: "Necromancer"
+    power_type: 0
+    clear_reagents: true
+    description: "Invoke a protective ward that absorbs incoming shadow and necrotic magic."
+    tooltip: "Absorbs shadow damage."
+  - id: 90241
+    clone_from: 8092
+    name: "Enervation"
+    rank: "Necromancer"
+    power_type: 0
+    clear_reagents: true
+    clear_stances: true
+    description: "Strike the target with a black ray of negative energy for heavy shadow damage."
+    tooltip: "Heavy negative-energy blast."
+  - id: 90242
+    clone_from: 5138
+    name: "Siphon Soul"
+    rank: "Necromancer"
+    power_type: 0
+    clear_reagents: true
+    description: "Channel a dark tether that drains mana from the target into you."
+    tooltip: "Drains mana from target."
+  - id: 90243
+    clone_from: 47836
+    name: "Corpse Explosion"
+    rank: "Necromancer"
+    power_type: 0
+    clear_reagents: true
+    description: "Implant volatile necrotic energy in the target that detonates across all nearby foes."
+    tooltip: "Volatile AoE necrotic detonation."
+  - id: 90244
+    clone_from: 6789
+    name: "Ghoul Touch"
+    rank: "Necromancer"
+    power_type: 0
+    clear_reagents: true
+    description: "Unleash a chilling necrotic coil that horrifies the target and restores your health."
+    tooltip: "Horrifies target and heals caster."
+  - id: 90245
+    clone_from: 47864
+    name: "Unholy Blight"
+    rank: "Necromancer"
+    power_type: 0
+    clear_reagents: true
+    description: "Curse the target with intensifying necrotic agony over time."
+    tooltip: "Escalating necrotic DoT."
+  - id: 90246
+    clone_from: 42650
+    name: "Create Greater Undead"
+    rank: "Necromancer"
+    power_type: 0
+    power_cost_pct: 15
+    clear_reagents: true
+    clear_rune_cost: true
+    description: "Call forth an entire legion of risen undead warriors to overwhelm your foes."
+    tooltip: "Summons a horde of undead."
+  - id: 90247
+    clone_from: 5484
+    name: "Howl of Terror"
+    rank: "Necromancer"
+    power_type: 0
+    clear_reagents: true
+    description: "Release a bone-chilling shriek that sends nearby enemies fleeing in panic."
+    tooltip: "AoE fear around caster."
+  - id: 90248
+    clone_from: 48045
+    name: "Circle of Death"
+    rank: "Necromancer"
+    power_type: 0
+    clear_reagents: true
+    clear_stances: true
+    description: "Channel a wave of necrotic ruin radiating outward from the target to nearby enemies."
+    tooltip: "Channeled AoE shadow devastation."
+  - id: 90249
+    clone_from: 48066
+    name: "Shadow Shield"
+    rank: "Necromancer"
+    power_type: 0
+    clear_reagents: true
+    clear_stances: true
+    description: "Wrap an ally in a dense barrier of bone and shadow that absorbs damage."
+    tooltip: "Protective shadow absorb shield."
+  - id: 90250
+    clone_from: 2006
+    name: "Soul Bind"
+    rank: "Necromancer"
+    power_type: 0
+    clear_reagents: true
+    description: "Call a fallen ally's spirit back into their body, restoring them to life."
+    tooltip: "Resurrects a fallen ally."
+  - id: 90251
+    clone_from: 49039
+    name: "Lich Form"
+    rank: "Necromancer"
+    power_type: 0
+    power_cost_pct: 8
+    clear_reagents: true
+    clear_rune_cost: true
+    description: "Assume an undead aspect, becoming immune to charm, fear, and sleep."
+    tooltip: "Undead aspect: immune to fear/charm/sleep."
+  - id: 90252
+    clone_from: 59172
+    name: "Finger of Death"
+    rank: "Necromancer"
+    power_type: 0
+    clear_reagents: true
+    description: "Point a lethal ray of necrotic ruin that pierces all damage-absorbing shields."
+    tooltip: "Shield-piercing necrotic bolt."
+  - id: 90253
+    clone_from: 43265
+    name: "Horrid Wilting"
+    rank: "Necromancer"
+    power_type: 0
+    power_cost_pct: 12
+    clear_reagents: true
+    clear_rune_cost: true
+    description: "Wither all life within the target area with corrosive necrotic decay."
+    tooltip: "Ground-targeted AoE necrotic decay."
+  - id: 90254
+    clone_from: 10060
+    name: "Dark Transformation"
+    rank: "Necromancer"
+    power_type: 0
+    clear_reagents: true
+    description: "Infuse yourself or an ally with dark arcane haste and reduced mana costs."
+    tooltip: "Spell haste and mana cost reduction."
+  - id: 90255
+    clone_from: 47847
+    name: "Wail of the Banshee"
+    rank: "Necromancer"
+    power_type: 0
+    clear_reagents: true
+    description: "Unleash a catastrophic spectral wail that blasts and stuns all enemies in the target area."
+    tooltip: "Capstone AoE shadow burst and stun."
+  - id: 90260
+    clone_from: 78
+    name: "Brutal Strike"
+    rank: "Barbarian"
+    power_type: 1
+    power_cost: 150
+    clear_reagents: true
+    clear_stances: true
+    description: "Infuse your next melee swing with savage strength for heavy bonus damage."
+    tooltip: "Heavy Rage-empowered melee strike."
+  - id: 90261
+    clone_from: 12292
+    name: "Barbarian Rage"
+    rank: "Barbarian"
+    power_type: 1
+    power_cost: 100
+    clear_reagents: true
+    clear_stances: true
+    description: "Enter a primal battle fury, increasing physical damage dealt and granting fear immunity."
+    tooltip: "Primal damage boost and fear immunity."
+  - id: 90262
+    clone_from: 2687
+    name: "Primal Surge"
+    rank: "Barbarian"
+    clear_reagents: true
+    clear_stances: true
+    description: "Channel battle adrenaline to generate immediate Rage."
+    tooltip: "Generates Rage instantly."
+  - id: 90263
+    clone_from: 100
+    name: "Mighty Charge"
+    rank: "Barbarian"
+    power_type: 1
+    power_cost: 0
+    clear_reagents: true
+    clear_stances: true
+    description: "Thunder across the battlefield into an enemy, generating Rage and stunning them."
+    tooltip: "Gap-closing stun that builds Rage."
+  - id: 90264
+    clone_from: 845
+    name: "Reckless Cleave"
+    rank: "Barbarian"
+    power_type: 1
+    power_cost: 200
+    clear_reagents: true
+    clear_stances: true
+    description: "Sweep your weapon in a wide arc, hitting your target and an additional nearby foe."
+    tooltip: "Two-target sweeping melee cleave."
+  - id: 90265
+    clone_from: 1715
+    name: "Crippling Blow"
+    rank: "Barbarian"
+    power_type: 1
+    power_cost: 100
+    clear_reagents: true
+    clear_stances: true
+    description: "Hack at the target's legs, severely slowing their movement speed."
+    tooltip: "Slows enemy movement."
+  - id: 90266
+    clone_from: 6673
+    name: "Warcry"
+    rank: "Barbarian"
+    power_type: 1
+    power_cost: 100
+    clear_reagents: true
+    clear_stances: true
+    description: "Let out a booming battle cry that increases attack power for all nearby party members."
+    tooltip: "Party attack power buff."
+  - id: 90267
+    clone_from: 7386
+    name: "Sundering Blow"
+    rank: "Barbarian"
+    power_type: 1
+    power_cost: 150
+    clear_reagents: true
+    clear_stances: true
+    description: "Smash through the enemy's defenses, reducing their armor."
+    tooltip: "Shreds target's armor."
+  - id: 90268
+    clone_from: 2983
+    name: "Fast Movement"
+    rank: "Barbarian"
+    power_type: 1
+    power_cost: 0
+    clear_reagents: true
+    description: "Surge forward with untamed barbarian speed."
+    tooltip: "Movement speed burst."
+  - id: 90269
+    clone_from: 5246
+    name: "Intimidating Roar"
+    rank: "Barbarian"
+    power_type: 1
+    power_cost: 250
+    clear_reagents: true
+    clear_stances: true
+    description: "Unleash a terrifying primal roar that causes nearby enemies to cower and flee."
+    tooltip: "AoE fear around caster."
+  - id: 90270
+    clone_from: 5277
+    name: "Uncanny Dodge"
+    rank: "Barbarian"
+    power_type: 1
+    power_cost: 0
+    clear_reagents: true
+    description: "Rely on sharp battle instincts to dramatically boost dodge chance."
+    tooltip: "Instinctive dodge surge."
+  - id: 90271
+    clone_from: 12294
+    name: "Overhead Smash"
+    rank: "Barbarian"
+    power_type: 1
+    power_cost: 300
+    clear_reagents: true
+    clear_stances: true
+    description: "Bring your weapon crashing down for heavy damage and reduced enemy healing."
+    tooltip: "Crushing strike that reduces healing."
+  - id: 90272
+    clone_from: 1680
+    name: "Whirlwind Frenzy"
+    rank: "Barbarian"
+    power_type: 1
+    power_cost: 250
+    clear_reagents: true
+    clear_stances: true
+    description: "Spin furiously in a circle, cleaving up to 4 nearby enemies."
+    tooltip: "Spinning AoE melee attack."
+  - id: 90273
+    clone_from: 871
+    name: "Iron Hide"
+    rank: "Barbarian"
+    power_type: 1
+    power_cost: 0
+    clear_reagents: true
+    clear_stances: true
+    clear_equipped_item: true
+    description: "Shrug off devastating blows, drastically reducing all incoming damage."
+    tooltip: "Heavy damage reduction."
+  - id: 90274
+    clone_from: 18499
+    name: "Indomitable Will"
+    rank: "Barbarian"
+    power_type: 1
+    power_cost: 0
+    clear_reagents: true
+    clear_stances: true
+    description: "Break free of fear, sap, and incapacitate effects and resist them briefly."
+    tooltip: "Breaks and resists fear/CC."
+  - id: 90275
+    clone_from: 20252
+    name: "Wild Lunge"
+    rank: "Barbarian"
+    power_type: 1
+    power_cost: 100
+    clear_reagents: true
+    clear_stances: true
+    description: "Leap ferociously at a distant enemy in combat, stunning them on impact."
+    tooltip: "In-combat gap closer and stun."
+  - id: 90276
+    clone_from: 1719
+    name: "Greater Rage"
+    rank: "Barbarian"
+    power_type: 1
+    power_cost: 0
+    clear_reagents: true
+    clear_stances: true
+    description: "Abandon defense for overwhelming fury, guaranteeing devastating critical strikes."
+    tooltip: "Massive critical strike surge."
+  - id: 90277
+    clone_from: 23881
+    name: "Bloodlust Frenzy"
+    rank: "Barbarian"
+    power_type: 1
+    power_cost: 200
+    clear_reagents: true
+    clear_stances: true
+    description: "Strike savagely and restore health from your next several melee hits."
+    tooltip: "Savage strike with self-healing."
+  - id: 90278
+    clone_from: 46968
+    name: "Seismic Slam"
+    rank: "Barbarian"
+    power_type: 1
+    power_cost: 150
+    clear_reagents: true
+    clear_stances: true
+    description: "Slam the earth with titanic force, sending a shockwave that damages and stuns foes ahead."
+    tooltip: "Frontal cone AoE stun."
+  - id: 90279
+    clone_from: 5308
+    name: "Executioner's Axe"
+    rank: "Barbarian"
+    power_type: 1
+    power_cost: 150
+    clear_reagents: true
+    clear_stances: true
+    description: "Deliver a merciless finishing blow to a wounded foe below 20% health."
+    tooltip: "Devastating execute finisher."
+  - id: 90280
+    clone_from: 469
+    name: "Rallying Shout"
+    rank: "Barbarian"
+    power_type: 1
+    power_cost: 100
+    clear_reagents: true
+    clear_stances: true
+    description: "Bellow a rallying warcry that increases maximum health for all nearby party members."
+    tooltip: "Party maximum health buff."
+  - id: 90281
+    clone_from: 55694
+    name: "Second Wind"
+    rank: "Barbarian"
+    power_type: 1
+    power_cost: 150
+    clear_reagents: true
+    clear_stances: true
+    description: "Tap deep primal endurance to rapidly regenerate health in battle."
+    tooltip: "Rapid health regeneration."
+  - id: 90282
+    clone_from: 47465
+    name: "Savage Blow"
+    rank: "Barbarian"
+    power_type: 1
+    power_cost: 100
+    clear_reagents: true
+    clear_stances: true
+    description: "Tear open a deep wound that causes the target to bleed heavily over time."
+    tooltip: "Heavy physical bleed DoT."
+  - id: 90283
+    clone_from: 12975
+    name: "Mighty Rage"
+    rank: "Barbarian"
+    power_type: 1
+    power_cost: 0
+    clear_reagents: true
+    clear_stances: true
+    description: "Unleash unstoppable juggernaut vitality, temporarily surging your maximum health."
+    tooltip: "Massive temporary health boost."
+  - id: 90284
+    clone_from: 47475
+    name: "Titan's Grip Strike"
+    rank: "Barbarian"
+    power_type: 1
+    power_cost: 150
+    clear_reagents: true
+    clear_stances: true
+    description: "Put your full weight behind a colossal weapon slam."
+    tooltip: "Colossal melee weapon slam."
+  - id: 90285
+    clone_from: 46924
+    name: "Bladestorm Rampage"
+    rank: "Barbarian"
+    power_type: 1
+    power_cost: 250
+    clear_reagents: true
+    clear_stances: true
+    description: "Become an unstoppable spinning cyclone of steel, immune to crowd control while cleaving all nearby foes."
+    tooltip: "Capstone unstoppable AoE whirlwind."

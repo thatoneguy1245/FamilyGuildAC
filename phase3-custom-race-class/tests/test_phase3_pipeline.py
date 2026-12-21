@@ -51,6 +51,7 @@ def make_synthetic_dbcs(dbc_dir):
     c = DBC("<60I", 60, [])
     for cid, name, fname, ptype, fam in [
         (1, "Warrior", "WARRIOR", 1, 4),
+        (4, "Rogue",   "ROGUE",   3, 8),
         (7, "Shaman",  "SHAMAN",  0, 11),
         (8, "Mage",    "MAGE",    0, 3),
         (9, "Warlock", "WARLOCK", 0, 5),
@@ -93,6 +94,7 @@ def make_synthetic_dbcs(dbc_dir):
     srci = DBC("<8I", 8, [])
     srci.records.append([1, 415, 0, 1 << 7, 0, 0, 0, 0])   # Cloth (Mage bit)
     srci.records.append([2, 414, 0, 1 << 3, 0, 0, 0, 0])   # Leather (Rogue bit)
+    srci.records.append([6, 413, 0, 1 << 0, 0, 0, 0, 0])   # Mail (Warrior bit)
     srci.records.append([3, 136, 0, 1 << 7, 0, 0, 0, 0])   # Staves (Mage bit)
     srci.records.append([4, 109, 1 << 9, 0, 0, 0, 0, 0])   # Orcish (Blood Elf bit)
     srci.records.append([5, 98,  1 << 0, 0, 0, 0, 0, 0])   # Common (Human bit)
@@ -101,44 +103,113 @@ def make_synthetic_dbcs(dbc_dir):
     # 7. Spell.dbc (<234I) — all clone_from IDs referenced in config/spells.yaml
     sp = DBC("<234I", 234, [])
     for sid, name in [
-        (133, "Fireball"),
-        (168, "Frost Armor"),
-        (585, "Smite"),
-        (988, "Dispel Magic"),
-        (1044, "Hand of Freedom"),
-        (1064, "Chain Heal"),
-        (1449, "Arcane Explosion"),
-        (2050, "Lesser Heal"),
-        (2136, "Fire Blast"),
-        (8122, "Psychic Scream"),
-        (10060, "Power Infusion"),
-        (10308, "Hammer of Justice"),
-        (20066, "Repentance"),
-        (20217, "Blessing of Kings"),
-        (20579, "Shadow Resistance"),
-        (28730, "Arcane Torrent"),
-        (30283, "Shadowfury"),
-        (31661, "Dragon's Breath"),
-        (32182, "Heroism"),
-        (48161, "Power Word: Fortitude"),
-        (48469, "Mark of the Wild"),
-        (66, "Invisibility"),
-        (130, "Slow Fall"),
-        (589, "Shadow Word: Pain"),
-        (1953, "Blink"),
-        (8012, "Purge"),
-        (11305, "Sprint"),
-        (15487, "Silence"),
-        (26669, "Evasion"),
-        (29166, "Innervate"),
-        (31589, "Slow"),
-        (43002, "Arcane Brilliance"),
-        (43039, "Ice Barrier"),
-        (44781, "Arcane Barrage"),
-        (48072, "Prayer of Healing"),
-        (48171, "Resurrection"),
-        (48932, "Blessing of Might"),
-        (53308, "Entangling Roots"),
+        (66, "Stock_66"),
+        (78, "Stock_78"),
+        (100, "Stock_100"),
+        (130, "Stock_130"),
+        (133, "Stock_133"),
+        (168, "Stock_168"),
+        (469, "Stock_469"),
+        (498, "Stock_498"),
+        (585, "Stock_585"),
+        (589, "Stock_589"),
+        (596, "Stock_596"),
+        (686, "Stock_686"),
+        (689, "Stock_689"),
+        (702, "Stock_702"),
+        (845, "Stock_845"),
+        (853, "Stock_853"),
+        (871, "Stock_871"),
+        (988, "Stock_988"),
+        (1044, "Stock_1044"),
+        (1064, "Stock_1064"),
+        (1449, "Stock_1449"),
+        (1680, "Stock_1680"),
+        (1715, "Stock_1715"),
+        (1719, "Stock_1719"),
+        (1752, "Stock_1752"),
+        (1766, "Stock_1766"),
+        (1856, "Stock_1856"),
+        (1953, "Stock_1953"),
+        (2006, "Stock_2006"),
+        (2050, "Stock_2050"),
+        (2061, "Stock_2061"),
+        (2094, "Stock_2094"),
+        (2136, "Stock_2136"),
+        (2687, "Stock_2687"),
+        (2944, "Stock_2944"),
+        (2983, "Stock_2983"),
+        (4987, "Stock_4987"),
+        (5138, "Stock_5138"),
+        (5176, "Stock_5176"),
+        (5246, "Stock_5246"),
+        (5277, "Stock_5277"),
+        (5308, "Stock_5308"),
+        (5484, "Stock_5484"),
+        (5782, "Stock_5782"),
+        (6673, "Stock_6673"),
+        (6789, "Stock_6789"),
+        (7386, "Stock_7386"),
+        (8012, "Stock_8012"),
+        (8092, "Stock_8092"),
+        (8122, "Stock_8122"),
+        (10060, "Stock_10060"),
+        (10308, "Stock_10308"),
+        (11305, "Stock_11305"),
+        (12292, "Stock_12292"),
+        (12294, "Stock_12294"),
+        (12975, "Stock_12975"),
+        (13750, "Stock_13750"),
+        (13877, "Stock_13877"),
+        (15487, "Stock_15487"),
+        (18223, "Stock_18223"),
+        (18499, "Stock_18499"),
+        (20066, "Stock_20066"),
+        (20217, "Stock_20217"),
+        (20252, "Stock_20252"),
+        (20549, "Stock_20549"),
+        (20579, "Stock_20579"),
+        (23881, "Stock_23881"),
+        (26669, "Stock_26669"),
+        (28730, "Stock_28730"),
+        (29166, "Stock_29166"),
+        (30283, "Stock_30283"),
+        (31224, "Stock_31224"),
+        (31589, "Stock_31589"),
+        (31661, "Stock_31661"),
+        (32182, "Stock_32182"),
+        (35395, "Stock_35395"),
+        (36554, "Stock_36554"),
+        (42650, "Stock_42650"),
+        (43002, "Stock_43002"),
+        (43039, "Stock_43039"),
+        (43265, "Stock_43265"),
+        (44781, "Stock_44781"),
+        (46584, "Stock_46584"),
+        (46924, "Stock_46924"),
+        (46968, "Stock_46968"),
+        (47465, "Stock_47465"),
+        (47475, "Stock_47475"),
+        (47827, "Stock_47827"),
+        (47836, "Stock_47836"),
+        (47847, "Stock_47847"),
+        (47864, "Stock_47864"),
+        (47889, "Stock_47889"),
+        (47891, "Stock_47891"),
+        (48045, "Stock_48045"),
+        (48066, "Stock_48066"),
+        (48072, "Stock_48072"),
+        (48161, "Stock_48161"),
+        (48171, "Stock_48171"),
+        (48469, "Stock_48469"),
+        (48801, "Stock_48801"),
+        (48932, "Stock_48932"),
+        (49039, "Stock_49039"),
+        (51690, "Stock_51690"),
+        (51723, "Stock_51723"),
+        (53308, "Stock_53308"),
+        (55694, "Stock_55694"),
+        (59172, "Stock_59172"),
     ]:
         row = [0] * 234
         row[0] = sid
@@ -146,6 +217,9 @@ def make_synthetic_dbcs(dbc_dir):
         row[47] = 0x41C00000 if sid == 133 else 0   # float 24.0f Speed regression
         row[41] = 3 if sid in (11305, 26669) else 0  # Energy -> overridden to Mana (0)
         row[52] = 17056 if sid in (130, 43002) else 0  # Reagent -> cleared by clear_reagents
+        row[68] = 2 if sid in (1752, 871) else 0xFFFFFFFF
+        row[226] = 341 if sid in (46584, 42650, 49039, 43265) else 0
+        if sid in (100, 871, 2061): row[12] = 65536
         row[136] = sp.add_string(name)
         sp.records.append(row)
     sp.save(os.path.join(dbc_dir, "Spell.dbc"))
@@ -193,10 +267,28 @@ class TestPhase3Pipeline(unittest.TestCase):
         self.assertEqual(classes.get_string(bard[4]), "Bard")
         self.assertEqual(classes.get_string(bard[55]), "BARD")
 
+        monk = classes.find(13)
+        self.assertIsNotNone(monk)
+        self.assertEqual(monk[2], 3)  # Energy
+        self.assertEqual(classes.get_string(monk[55]), "MONK")
+
+        necro = classes.find(14)
+        self.assertIsNotNone(necro)
+        self.assertEqual(necro[2], 0)  # Mana
+        self.assertEqual(classes.get_string(necro[55]), "NECROMANCER")
+
+        barb = classes.find(15)
+        self.assertIsNotNone(barb)
+        self.assertEqual(barb[2], 1)  # Rage
+        self.assertEqual(classes.get_string(barb[55]), "BARBARIAN")
+
         # Verify CharBaseInfo.dbc has all 11 races x 12 classes = 132 pairs
         cbi = DBC.load(os.path.join(stage, "CharBaseInfo.dbc"), fmt="<2B")
         cbi_pairs = {(r[0], r[1]) for r in cbi.records if r[0] in (1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12)}
-        self.assertEqual(len(cbi_pairs), 132)
+        self.assertEqual(len(cbi_pairs), 165)
+        self.assertIn((12, 13), cbi_pairs)
+        self.assertIn((12, 14), cbi_pairs)
+        self.assertIn((12, 15), cbi_pairs)
         self.assertIn((12, 10), cbi_pairs)
         self.assertIn((12, 12), cbi_pairs)
         self.assertIn((1, 12), cbi_pairs)
@@ -205,7 +297,7 @@ class TestPhase3Pipeline(unittest.TestCase):
         cso = DBC.load(os.path.join(stage, "CharStartOutfit.dbc"), fmt="<I4B72i")
         outfit_combos = {(r[1], r[2], r[3]) for r in cso.records}
         for rid in (1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12):
-            for cid in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12):
+            for cid in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15):
                 self.assertIn((rid, cid, 0), outfit_combos)
                 self.assertIn((rid, cid, 1), outfit_combos)
 
@@ -223,6 +315,10 @@ class TestPhase3Pipeline(unittest.TestCase):
         self.assertTrue(cloth[3] & (1 << 9))
         self.assertTrue(cloth[3] & (1 << 11))
         self.assertTrue(leather[3] & (1 << 11))
+        mail = next(r for r in srci.records if r[1] == 413)
+        self.assertTrue(leather[3] & (1 << 12))   # Monk Leather
+        self.assertTrue(cloth[3] & (1 << 13))     # Necromancer Cloth
+        self.assertTrue(mail[3] & (1 << 14))      # Barbarian Mail
         self.assertFalse(orcish[2] & (1 << 11))
 
         # Verify Spell.dbc has all 22 custom spells (Duskborn + Runecaster + 16 Bard spells)
@@ -267,6 +363,16 @@ class TestPhase3Pipeline(unittest.TestCase):
             (90150, "Slow Tempo"),
             (90151, "Paralytic Note"),
             (90152, "Crescendo"),
+            (90200, "Tiger Palm"),
+            (90212, "Iron Skin"),
+            (90226, "Palm of Ruin"),
+            (90227, "Touch of Death"),
+            (90230, "Chill Touch"),
+            (90234, "Animate Dead"),
+            (90255, "Wail of the Banshee"),
+            (90260, "Brutal Strike"),
+            (90273, "Iron Hide"),
+            (90285, "Bladestorm Rampage"),
         ]:
             row = sp.find(sid)
             self.assertIsNotNone(row, f"Missing spell {sid}")
@@ -276,6 +382,15 @@ class TestPhase3Pipeline(unittest.TestCase):
             self.assertEqual(sp.find(sid)[41], 0, f"Spell {sid} should use Mana (power_type=0)")
         for sid in (90136, 90148):
             self.assertEqual(sp.find(sid)[52], 0, f"Spell {sid} should have reagents cleared")
+        # Verify Monk (Energy=3, unarmed), Necro (Mana=0, rune cleared), Barb (Rage=1, stance/eq cleared)
+        self.assertEqual(sp.find(90200)[41], 3)
+        self.assertEqual(sp.find(90200)[42], 30)
+        self.assertEqual(sp.find(90200)[68], 0xFFFFFFFF)
+        self.assertEqual(sp.find(90234)[41], 0)
+        self.assertEqual(sp.find(90234)[226], 0)
+        self.assertEqual(sp.find(90273)[41], 1)
+        self.assertEqual(sp.find(90273)[12], 0)
+        self.assertEqual(sp.find(90273)[68], 0xFFFFFFFF)
 
         # Verify SQL file emitted with proper unsigned int & float formatting
         with open(spell_sql, encoding="utf-8") as fh:
@@ -309,7 +424,13 @@ class TestPhase3Pipeline(unittest.TestCase):
         self.assertIn("(10, 1, 40, 110,", p2)
         self.assertIn("(10, 100, ", p2)
         self.assertIn("(12, 1, 50, 110,", p2)
-        self.assertIn("(12, 100, 51057107, 8203080, 38700, 44810, 42773, 46847, 44810);", p2)
+        self.assertIn("(12, 100, 51057107, 8203080, 38700, 44810, 42773, 46847, 44810),", p2)
+        self.assertIn("(13, 1, 52, 0,", p2)
+        self.assertIn("(13, 100, ", p2)
+        self.assertIn("(14, 1, 42, 115,", p2)
+        self.assertIn("(14, 100, ", p2)
+        self.assertIn("(15, 1, 58, 0,", p2)
+        self.assertIn("(15, 100, 59226244, 0, 48884, 40736, 48884, 36663, 40736);", p2)
 
         with open(os.path.join(self.sql_out, "03_player_stats_legacy.sql"), encoding="utf-8") as fh:
             p3 = fh.read()
@@ -318,7 +439,10 @@ class TestPhase3Pipeline(unittest.TestCase):
 
         with open(os.path.join(self.sql_out, "99_rollback_phase3.sql"), encoding="utf-8") as fh:
             p99 = fh.read()
-        self.assertIn("DELETE FROM `playercreateinfo` WHERE `race` = 12 OR `class` IN (10, 12);", p99)
+        self.assertIn("DELETE FROM `playercreateinfo` WHERE `race` = 12 OR `class` IN (10, 12, 13, 14, 15);", p99)
+        self.assertIn("90227", p99)
+        self.assertIn("90255", p99)
+        self.assertIn("90285", p99)
         self.assertIn("90135", p99)
         self.assertIn("90152", p99)
 
