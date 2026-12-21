@@ -21,6 +21,7 @@ SPELL_FIELDS = 234                       # 3.3.5a (12340) Spell.dbc
 F_DIESIDES, F_BASEPTS = 74, 80           # EffectDieSides[3], EffectBasePoints[3]
 F_NAME, F_RANK, F_DESC, F_TIP = 136, 153, 170, 187  # enUS slot of each 17-field loc string
 MIN_CUSTOM_ID = 90000
+UNSIGNED_BIGINT_FIELDS = {12, 14}   # spell_dbc ShapeshiftMask, ShapeshiftExclude
 # Effect arrays (3 slots each), field = base + effect index. Verified against
 # AzerothCore data/sql/base/db_world/spell_dbc.sql column order.
 EFFECT_FIELDS = {"effect": 71, "die_sides": 74, "base_points": 80, "target_a": 86,
@@ -147,6 +148,8 @@ def sql_for(new):
                 vals.append(q(txt))
             elif F_NAME < i < F_TIP + 17 and (i - F_NAME) % 17 != 16:
                 vals.append("''")  # other locale strings
+            elif i in UNSIGNED_BIGINT_FIELDS and v > 0x7FFFFFFF:
+                vals.append(str(v))  # ShapeshiftMask/-Exclude are BIGINT UNSIGNED: -2147483648 is rejected
             else:
                 vals.append(fval(i, v))
         out.append(f"DELETE FROM `spell_dbc` WHERE `ID` = {r[0]};")

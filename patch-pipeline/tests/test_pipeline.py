@@ -4,7 +4,9 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 import build_patch as bp
 from wdbc import DBC
 
-def synthetic(path, ids=(133, 116, 403, 421, 11426, 30455, 42926, 44425, 47860, 48127, 48135, 48465)):
+def synthetic(path, ids=(133, 116, 403, 421, 11426, 30455, 42926, 44425, 47860, 48127, 48135, 48465,
+             1126, 1459, 1706, 1953, 2050, 339, 8122, 10308, 12042, 42917, 42945, 45524,
+             47811, 47847, 48063, 48076, 51490, 66068)):
     d = DBC(bp.SPELL_FIELDS, [], b"\0")
     for i in ids:
         r = [0] * bp.SPELL_FIELDS; r[0] = i
@@ -66,7 +68,7 @@ class T(unittest.TestCase):
         self.assertEqual(f[71], fb[71])  # effect cloned from Fireball
         self.assertEqual(fb[bp.F_BASEPTS], 13)
         sql = open(self.sql).read()
-        self.assertIn("'Flare'", sql); self.assertEqual(sql.count("INSERT INTO `spell_dbc`"), 15)
+        self.assertIn("'Flare'", sql); self.assertEqual(sql.count("INSERT INTO `spell_dbc`"), 42)
         import re
         for ins in [l for l in sql.splitlines() if l.startswith("INSERT INTO `spell_dbc`")]:
             self.assertEqual(re.sub(r"'(?:[^']|'')*'", "S", ins).count(",") + 1, bp.SPELL_FIELDS)
@@ -117,7 +119,48 @@ class T(unittest.TestCase):
         fd = d.find(90021)
         self.assertEqual(fd[29], 180000)  # Fallen Down 3-min cooldown
         sql = open(self.sql).read()
-        self.assertEqual(sql.count("INSERT INTO `spell_bonus_data`"), 14)
+        self.assertEqual(sql.count("INSERT INTO `spell_bonus_data`"), 32)
+
+    def test_overlord_spell_pack2(self):
+        self.run_build("--no-mpq")
+        d = DBC.load(os.path.join(self.tmp, "b", "stage", "DBFilesClient", "Spell.dbc"))
+        expected = {
+            90030: ("Lesser Shield", "Tier 1"), 90031: ("Lesser Healing", "Tier 1"),
+            90032: ("Greater Resistance", "Tier 2"), 90033: ("Arcane Sight", "Tier 2"),
+            90034: ("Fly", "Tier 3"), 90035: ("Slow", "Tier 3"),
+            90036: ("Hold Person", "Tier 4"), 90037: ("Greater Magic Seal", "Tier 4"),
+            90038: ("Teleportation", "Tier 5"), 90039: ("Greater Heal", "Tier 5"),
+            90040: ("Wall of Skeleton", "Tier 6"), 90041: ("Call Greater Thunder", "Tier 6"),
+            90042: ("Greater Teleportation", "Tier 7"), 90043: ("Hell Flame", "Tier 7"),
+            90044: ("Greater Lethal", "Tier 8"), 90045: ("Cry of the Banshee", "Tier 8"),
+            90046: ("Body of Effulgent Beryl", "Tier 8"),
+            90047: ("Nuclear Blast", "Tier 9"), 90048: ("Black Hole", "Tier 9"),
+            90049: ("Implosion", "Tier 10"), 90050: ("True Death", "Tier 10"),
+            90051: ("Temporal Stasis", "Tier 10"), 90052: ("Maximize Magic", "Tier 10"),
+            90053: ("Meteor Fall", "Tier 10"),
+            90054: ("Creation", "Super-Tier"), 90055: ("Tribute of the Abyss", "Super-Tier"),
+            90056: ("Wish of the Stars", "Super-Tier"),
+        }
+        self.assertEqual(len(expected), 27)
+        for sid, (name, rank) in expected.items():
+            self.assertTrue(90030 <= sid <= 90065, f"{sid} outside Pack 2 range")
+            row = d.find(sid)
+            self.assertIsNotNone(row, f"missing spell {sid}")
+            self.assertEqual(d.get_string(row[bp.F_NAME]), name)
+            self.assertEqual(d.get_string(row[bp.F_RANK]), rank)
+            self.assertEqual(row[1], 0)  # category cleared
+        # Pack 1 untouched
+        for sid in range(90010, 90022):
+            self.assertIsNotNone(d.find(sid), f"Pack 1 spell {sid} missing")
+        fly = d.find(90034)
+        self.assertEqual((fly[72], fly[96]), (6, 31))      # Fly: +speed aura
+        td = d.find(90050)
+        self.assertEqual((td[72], td[96]), (6, 118))       # True Death: healing-received debuff
+        wish = d.find(90056)
+        self.assertEqual(d.find(90055)[29], 180000)        # Tribute of the Abyss 3-min cooldown
+        sql = open(self.sql).read()
+        for sid in expected:
+            self.assertIn(f"INSERT INTO {chr(96)}spell_dbc{chr(96)} VALUES ({sid},", sql)
 
     def test_rejects_missing_trigger(self):
         import yaml
