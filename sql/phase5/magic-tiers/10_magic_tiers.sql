@@ -1,7 +1,7 @@
 -- Family Guild Phase 5: Magic Tiers prototype (tiers 1-10 plus Super-Tier).
 -- Adds:
 --   * fg_magic_tier        tier definitions (level brackets)
---   * fg_magic_tier_spell  example & Overlord custom spells per tier (90001-90003, Pack 1 90010-90021, Pack 2 90030-90056)
+--   * fg_magic_tier_spell  example & Overlord custom spells per tier (90001-90003, Pack 1 90010-90021, Pack 2 90030-90057)
 --   * Archivist NPC 900014 "Archivist Pell" <Lampwrights Arcane Archivist> in the Legerdemain Lounge
 -- Safe to run twice. Undo: 90_magic_tiers_undo.sql
 -- The fg_* tables are only read by scripts/lua/familyguild/fg_magic_tiers.lua (optional);
@@ -74,6 +74,7 @@ INSERT INTO `fg_magic_tier_spell` (`Tier`, `SpellID`, `Name`, `Custom`) VALUES
 (5,  90014, 'Dragon Lightning', 1),
 (5,  90038, 'Teleportation', 1),
 (5,  90039, 'Greater Heal', 1),
+(5,  90057, 'Raise Dead', 1),
 (5,  8400,  'Fireball (Rank 5)', 0),
 (5,  120,   'Cone of Cold (Rank 1)', 0),
 (5,  8401,  'Fireball (Rank 6)', 0),

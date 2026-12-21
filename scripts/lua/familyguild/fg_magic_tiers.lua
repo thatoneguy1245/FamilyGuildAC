@@ -1,7 +1,7 @@
 -- Family Guild Phase 5: Magic Tiers prototype (tiers 1-10 plus Super-Tier).
 -- Type "#tier" in chat, or talk to Archivist Pell (900014) in the Legerdemain Lounge.
 -- Shows your Magic Tier, the next tier, and spells unlocked at each tier you have reached.
--- Overlord Spell Pack 1 (90010-90021) and Pack 2 (90030-90056) are listed and taught by tier.
+-- Overlord Spell Pack 1 (90010-90021) and Pack 2 (90030-90057) are listed and taught by tier.
 -- Archivist Pell can also teach any custom Overlord spells you have unlocked by level.
 -- Also announces when levelling up raises your tier.
 
@@ -29,7 +29,7 @@ local SPELLS = {
   [2]  = { {90011, "Acid Arrow", true}, {90032, "Greater Resistance", true}, {90033, "Arcane Sight", true}, {143, "Fireball (Rank 2)"}, {2136, "Fire Blast (Rank 1)"}, {5143, "Arcane Missiles (Rank 1)"} },
   [3]  = { {90002, "Fireball (Overlord)", true}, {90012, "Lightning", true}, {90034, "Fly", true}, {90035, "Slow", true}, {122, "Frost Nova (Rank 1)"}, {145, "Fireball (Rank 3)"}, {2120, "Flamestrike (Rank 1)"} },
   [4]  = { {90013, "Crystal Lance", true}, {90036, "Hold Person", true}, {90037, "Greater Magic Seal", true}, {3140, "Fireball (Rank 4)"}, {11366, "Pyroblast (Rank 1)"}, {2948, "Scorch (Rank 1)"} },
-  [5]  = { {90014, "Dragon Lightning", true}, {90038, "Teleportation", true}, {90039, "Greater Heal", true}, {8400, "Fireball (Rank 5)"}, {120, "Cone of Cold (Rank 1)"}, {8401, "Fireball (Rank 6)"} },
+  [5]  = { {90014, "Dragon Lightning", true}, {90038, "Teleportation", true}, {90039, "Greater Heal", true}, {90057, "Raise Dead", true}, {8400, "Fireball (Rank 5)"}, {120, "Cone of Cold (Rank 1)"}, {8401, "Fireball (Rank 6)"} },
   [6]  = { {90015, "Wall of Force", true}, {90040, "Wall of Skeleton", true}, {90041, "Call Greater Thunder", true}, {8422, "Flamestrike (Rank 3)"}, {8402, "Fireball (Rank 7)"} },
   [7]  = { {90016, "Vermilion Nova", true}, {90042, "Greater Teleportation", true}, {90043, "Hell Flame", true}, {8413, "Fire Blast (Rank 5)"}, {8423, "Flamestrike (Rank 4)"}, {10148, "Fireball (Rank 8)"} },
   [8]  = { {90017, "Astral Smite", true}, {90018, "Energy Drain", true}, {90044, "Greater Lethal", true}, {90045, "Cry of the Banshee", true}, {90046, "Body of Effulgent Beryl", true}, {10149, "Fireball (Rank 9)"}, {31661, "Dragon's Breath (Rank 1)"}, {10150, "Fireball (Rank 10)"} },

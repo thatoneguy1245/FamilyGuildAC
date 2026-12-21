@@ -3,7 +3,7 @@
 #   90001       Flare (pipeline smoke test)
 #   90002-90003 Overlord Fireball (Phase 1 test; later replaces stock 133)
 #   90010-90021 Overlord-inspired Magic Tier Spell Pack 1 (Tier 1 - Super-Tier)
-#   90030-90065 Overlord-inspired Magic Tier Spell Pack 2 (reserved; 90030-90056 used)
+#   90030-90065 Overlord-inspired Magic Tier Spell Pack 2 (reserved; 90030-90057 used)
 #   90101-90113 Reserved for Phase 3 (Duskborn & Runecaster)
 spells:
   - id: 90001            # high custom ID; build fails if already used
@@ -577,7 +577,7 @@ spells:
     school_mask: 64         # Arcane
     raw_fields: {30: 0, 204: 10, 208: 0, 209: 0, 210: 0, 211: 0}
 
-  # Greater Heal: strong single-target heal ("Raise Dead" is left out: resurrection needs corpse targeting)
+  # Greater Heal: strong single-target heal (Raise Dead 90057 is the Tier 5 resurrection)
   - id: 90039
     clone_from: 48063       # Greater Heal (Rank 9)
     name: Greater Heal
@@ -1020,3 +1020,16 @@ spells:
         base_points: 99999  # up to 100,000 = full heal for any level-100 character
         die_sides: 1
     bonus: {direct: 0, dot: 0}
+
+  # ---- Tier 5 (Lv 24-30), added after review ----
+  # Raise Dead: brings a dead player back to life. Cloned from the stock Priest Resurrection (Rank 7),
+  # which keeps TARGET_FLAG_CORPSE_ALLY (field 16 = 32768) and SPELL_EFFECT_RESURRECT (113), so the
+  # client targets the corpse and the server offers the normal resurrection.
+  - id: 90057
+    clone_from: 48171       # Resurrection (Rank 7) - corpse-targeted player resurrection
+    name: Raise Dead
+    rank: Tier 5
+    description: "[Tier 5 Magic] Calls a fallen ally back from death, bringing a dead player back to life with $s1 health and $q1 mana. Cannot be cast when in combat."
+    tooltip: ""
+    category: 0
+    raw_fields: {208: 0, 209: 0, 210: 0, 211: 0}   # clear SpellFamily so Priest talents don't change it

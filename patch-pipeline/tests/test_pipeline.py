@@ -4,7 +4,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 import build_patch as bp
 from wdbc import DBC
 
-def synthetic(path, ids=(133, 116, 403, 421, 11426, 30455, 42926, 44425, 47860, 48127, 48135, 48465,
+def synthetic(path, ids=(133, 116, 403, 421, 11426, 30455, 42926, 44425, 47860, 48127, 48135, 48465, 48171,
              1126, 1459, 1706, 1953, 2050, 339, 8122, 10308, 12042, 42917, 42945, 45524,
              47811, 47847, 48063, 48076, 51490, 66068)):
     d = DBC(bp.SPELL_FIELDS, [], b"\0")
@@ -68,7 +68,7 @@ class T(unittest.TestCase):
         self.assertEqual(f[71], fb[71])  # effect cloned from Fireball
         self.assertEqual(fb[bp.F_BASEPTS], 13)
         sql = open(self.sql).read()
-        self.assertIn("'Flare'", sql); self.assertEqual(sql.count("INSERT INTO `spell_dbc`"), 42)
+        self.assertIn("'Flare'", sql); self.assertEqual(sql.count("INSERT INTO `spell_dbc`"), 43)
         import re
         for ins in [l for l in sql.splitlines() if l.startswith("INSERT INTO `spell_dbc`")]:
             self.assertEqual(re.sub(r"'(?:[^']|'')*'", "S", ins).count(",") + 1, bp.SPELL_FIELDS)
@@ -140,8 +140,9 @@ class T(unittest.TestCase):
             90053: ("Meteor Fall", "Tier 10"),
             90054: ("Creation", "Super-Tier"), 90055: ("Tribute of the Abyss", "Super-Tier"),
             90056: ("Wish of the Stars", "Super-Tier"),
+            90057: ("Raise Dead", "Tier 5"),
         }
-        self.assertEqual(len(expected), 27)
+        self.assertEqual(len(expected), 28)
         for sid, (name, rank) in expected.items():
             self.assertTrue(90030 <= sid <= 90065, f"{sid} outside Pack 2 range")
             row = d.find(sid)
@@ -161,6 +162,8 @@ class T(unittest.TestCase):
         sql = open(self.sql).read()
         for sid in expected:
             self.assertIn(f"INSERT INTO {chr(96)}spell_dbc{chr(96)} VALUES ({sid},", sql)
+        rd = d.find(90057)
+        self.assertEqual(rd[208], 0)                   # Raise Dead: spell family cleared
 
     def test_rejects_missing_trigger(self):
         import yaml

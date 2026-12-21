@@ -13,7 +13,7 @@ Overlord-style tiered magic and tabletop 3.5e staples. Names are generic fantasy
   Tier tables: `scripts/lua/familyguild/fg_magic_tiers.lua` and `sql/phase5/magic-tiers/10_magic_tiers.sql`.
 
 ID ranges: 90001 Flare (pipeline test), 90002-90003 Overlord Fireball, **90010-90021 Pack 1**,
-**90030-90056 Pack 2** (90030-90065 reserved for Pack 2), 90101+ Phase 3 / Bard.
+**90030-90057 Pack 2** (90030-90065 reserved for Pack 2), 90101+ Phase 3 / Bard.
 
 All spells cost a percentage of base mana (like Pack 1), have no reagents, and have their spell family
 cleared so class talents do not change them.
@@ -39,6 +39,7 @@ cleared so class talents do not change them.
 | Tier 5 | 24-30 | 90014 | Dragon Lightning | Chain nuke (Pack 1) | Nature damage, arcs to 2 more enemies | Chain Lightning |
 | Tier 5 | 24-30 | 90038 | Teleportation | Mobility | Blinks forward, clears stuns and roots, 15 sec cooldown | Blink |
 | Tier 5 | 24-30 | 90039 | Greater Heal | Heal | Heals a friendly target for 750-900 (3 sec cast) | Greater Heal |
+| Tier 5 | 24-30 | 90057 | Raise Dead | Resurrection | Brings a dead player back to life with 2,200 health and 1,650 mana (targets the corpse, cannot be cast in combat) | Resurrection (Rank 7) |
 | Tier 6 | 31-37 | 90015 | Wall of Force | Shield (Pack 1) | Absorbs 1,200 damage | Ice Barrier |
 | Tier 6 | 31-37 | 90040 | Wall of Skeleton | Defensive | +1,500 armor and 120 damage to melee attackers, 10 min | Thorns |
 | Tier 6 | 31-37 | 90041 | Call Greater Thunder | AoE | 500-600 Nature damage around you + knockback | Thunderstorm |
@@ -64,7 +65,7 @@ cleared so class talents do not change them.
 | Super-Tier | 90-100 | 90055 | Tribute of the Abyss | AoE + CC | 7,000-8,000 Shadow damage at target area, 5 sec stun, 3 min cooldown | Shadowfury |
 | Super-Tier | 90-100 | 90056 | Wish of the Stars | Heal | Restores up to 100,000 health to you and party members within 10 yd (full heal), 5 min cooldown | Holy Nova |
 
-Totals: Pack 1 = 12 spells, Pack 2 = 27 spells, 39 Overlord spells in all
+Totals: Pack 1 = 12 spells, Pack 2 = 28 spells, 40 Overlord spells in all
 (plus Flare and the Overlord Fireball pair from earlier phases).
 
 ## Design notes
@@ -72,7 +73,9 @@ Totals: Pack 1 = 12 spells, Pack 2 = 27 spells, 39 Overlord spells in all
 - Damage, healing and absorbs follow Pack 1's tier ladder, with AoE spells a bit lower per target than
   single-target nukes of the same tier. Spell-power scaling is set per spell in `spell_bonus_data`.
 - Values are base damage/healing before spell power.
-- Raise Dead is not included: resurrection needs corpse targeting and a different flow, so Tier 5 uses Greater Heal.
+- Raise Dead (90057) is included in Tier 5 alongside Greater Heal. It is a clone of the stock Priest
+  Resurrection (Rank 7, 48171), so it keeps the corpse target flag and the resurrect effect; there was no
+  mechanical reason to leave it out. It returns the target with the stock 2,200 health / 1,650 mana.
 - Black Hole stuns enemies in the area instead of pulling them in (3.3.5a has no simple "pull" spell effect).
 - Wish of the Stars is a full party heal; it does not also add a stat buff.
 - The Overlord summoning spell with a mythos name is renamed **Tribute of the Abyss**.
