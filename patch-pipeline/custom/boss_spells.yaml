@@ -1,0 +1,388 @@
+# Family Guild: Boss & NPC Spells for Players (spell IDs 90070-90086).
+# Loaded automatically by build_patch.py (every custom/*_spells.yaml besides spells.yaml is merged),
+# and its server SQL is written to sql/custom/31_boss_spells.sql.
+#
+# Method: every entry clones a clean, player-castable stock spell (proper player targeting,
+# enemy-only AoE, player cast time / GCD / range) and borrows the SpellVisualID and SpellIconID
+# of the boss/NPC spell, so players get the boss look with safe player mechanics.
+# raw_fields used everywhere:
+#   12/14: clear ShapeshiftMask / ShapeshiftExclude (e.g. Mind Blast needs Shadowform)
+#   30: clear category cooldown, 38/39: clear base/spell level requirements of the max-rank clone
+#   41: power type 0 (mana) - Death and Decay uses runes
+#   208-211: clear SpellFamilyName/Flags so class talents and glyphs do not modify these spells
+# Mana: flat mana_cost scaled by tier (stock 3.3.5 clones use 0 flat + percent cost).
+spells:
+  # ---- Tier 4 (Lv 17): Lichbound Chains -------------------------------------------------
+  - id: 90070
+    clone_from: 53308       # Entangling Roots (Rank 8): single-enemy root + light periodic damage
+    name: Lichbound Chains
+    rank: Tier 4
+    description: "[Boss Magic - Tier 4] Shackles the enemy in frozen chains of the lich, rooting it in place for up to $d and dealing $o2 Frost damage over the duration."
+    tooltip: "Chained in place. $s2 Frost damage every $t2 seconds."
+    category: 0
+    casting_time_index: 16  # 1.5 sec
+    duration_index: 31      # 8 sec
+    mana_cost: 120
+    visual: 14              # Chains of Ice (45524) frozen-chain visual
+    icon: 180
+    school_mask: 16         # Frost
+    raw_fields: {12: 0, 14: 0, 30: 0, 38: 0, 39: 0, 41: 0, 204: 17, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0            # root (aura 26) kept from Entangling Roots
+      - index: 1            # periodic damage kept, retuned
+        base_points: 39     # 40 Frost every 3s over 8s
+        die_sides: 1
+        amplitude: 3000
+    bonus: {direct: 0, dot: 0.10}
+
+  # ---- Tier 5 (Lv 24) ------------------------------------------------------------------
+  - id: 90071
+    clone_from: 42931       # Cone of Cold (Rank 8): frontal cone, enemies only (target 104)
+    name: Frost Breath
+    rank: Tier 5
+    description: "[Boss Magic - Tier 5] Breathes a cone of glacial frost, dealing $s2 Frost damage to enemies in front of you and slowing them by $s1% for $d."
+    tooltip: "Movement slowed by $s1%."
+    category: 0
+    casting_time_index: 1   # instant
+    recovery_time: 10000    # 10 sec cooldown
+    duration_index: 31      # 8 sec
+    mana_cost: 180
+    visual: 14711           # Frost Breath (Sindragosa, 73061) cone visual
+    icon: 193
+    school_mask: 16
+    raw_fields: {12: 0, 14: 0, 30: 0, 38: 0, 39: 0, 41: 0, 204: 24, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0            # slow kept (-50%)
+      - index: 1
+        base_points: 299    # 300-360 Frost damage
+        die_sides: 61
+      - index: 2            # clear Cone of Cold's frostbite spell-crit debuff
+        clear: true
+    bonus: {direct: 0.20, dot: 0}
+
+  # ---- Tier 6 (Lv 31) ------------------------------------------------------------------
+  - id: 90072
+    clone_from: 42950       # Dragon's Breath (Rank 5): frontal cone, enemies only
+    name: Deep Flame Breath
+    rank: Tier 6
+    description: "[Boss Magic - Tier 6] Exhales a torrent of dragonfire in front of you, dealing $s1 Fire damage to enemies in the cone and disorienting them for $d."
+    tooltip: "Disoriented."
+    category: 0
+    casting_time_index: 1
+    recovery_time: 20000    # 20 sec cooldown
+    duration_index: 28      # 5 sec
+    mana_cost: 240
+    visual: 1483            # Flame Breath (dragon NPC breath, 8873) cone visual
+    icon: 11
+    school_mask: 4          # Fire
+    raw_fields: {12: 0, 14: 0, 30: 0, 38: 0, 39: 0, 41: 0, 204: 31, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: 649    # 650-780 Fire damage
+        die_sides: 131
+      - index: 1            # disorient kept
+      - index: 2            # slow kept
+    bonus: {direct: 0.20, dot: 0}
+
+  - id: 90073
+    clone_from: 47857       # Drain Life (Rank 9): player channel, leech, 30 yd enemy target
+    name: Harvest Soul
+    rank: Tier 6
+    description: "[Boss Magic - Tier 6] Channels dark magic to harvest the enemy's soul, draining $s1 health every $t1 sec for $d and transferring it to you."
+    tooltip: "Draining $s1 health every $t1 sec."
+    category: 0
+    duration_index: 32      # 6 sec, like the Lich King's Harvest Soul
+    mana_cost: 260
+    visual: 14539           # Harvest Soul (Lich King, 68980) channel visual
+    icon: 2723
+    school_mask: 32
+    raw_fields: {12: 0, 14: 0, 30: 0, 38: 0, 39: 0, 41: 0, 204: 31, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: 149    # 150 per second x 6 = 900 Shadow damage, healed to caster
+        die_sides: 1
+        amplitude: 1000
+    bonus: {direct: 0, dot: 0.15}
+
+  # ---- Tier 7 (Lv 38) ------------------------------------------------------------------
+  - id: 90074
+    clone_from: 48127       # Mind Blast (Rank 13): single-target shadow burst
+    name: Frost Blast
+    rank: Tier 7
+    description: "[Boss Magic - Tier 7] Entombs the enemy in a blast of killing frost, dealing $s1 Frost damage and stunning it for $d."
+    tooltip: "Frozen solid."
+    category: 0
+    casting_time_index: 16  # 1.5 sec
+    recovery_time: 25000    # 25 sec cooldown
+    duration_index: 27      # 3 sec stun
+    mana_cost: 320
+    visual: 7545            # Frost Blast (Kel'Thuzad, 27808) icy tomb visual
+    icon: 56
+    school_mask: 16
+    raw_fields: {12: 0, 14: 0, 30: 0, 38: 0, 39: 0, 41: 0, 204: 38, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: 899    # 900-1,050 Frost damage
+        die_sides: 151
+      - index: 1            # stun (SPELL_AURA_MOD_STUN = 12) on the enemy target
+        clear: true
+        effect: 6
+        aura: 12
+        target_a: 6
+        base_points: -1
+        die_sides: 1
+    bonus: {direct: 0.60, dot: 0}
+
+  - id: 90075
+    clone_from: 47857       # Drain Life (Rank 9) channel
+    name: Eye Beam
+    rank: Tier 7
+    description: "[Boss Magic - Tier 7] Fixes the enemy with a baleful eye beam, burning it for $s1 Nature damage every $t1 sec for $d and feeding that life to you."
+    tooltip: "Burning for $s1 Nature damage every $t1 sec."
+    category: 0
+    duration_index: 28      # 5 sec
+    mana_cost: 320
+    visual: 10902           # Eye Beam (Tharon'ja, 49544) beam visual
+    icon: 546
+    school_mask: 8          # Nature
+    raw_fields: {12: 0, 14: 0, 30: 0, 38: 0, 39: 0, 41: 0, 204: 38, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: 219    # 220 per second x 5 = 1,100
+        die_sides: 1
+        amplitude: 1000
+    bonus: {direct: 0, dot: 0.15}
+
+  # ---- Tier 8 (Lv 47) ------------------------------------------------------------------
+  - id: 90076
+    clone_from: 47811       # Immolate (Rank 11): direct hit + periodic damage on one enemy
+    name: Soul Reaper
+    rank: Tier 8
+    description: "[Boss Magic - Tier 8] Reaps the enemy's soul, dealing $s2 Shadow damage and afflicting it with a lingering doom that erupts for $s1 Shadow damage every $t1 sec for $d."
+    tooltip: "Soul reaped: $s1 Shadow damage every $t1 sec."
+    category: 0
+    casting_time_index: 1   # instant
+    recovery_time: 12000    # 12 sec cooldown
+    duration_index: 28      # 5 sec
+    mana_cost: 420
+    visual: 14661           # Soul Reaper (Lich King, 69409)
+    icon: 2959
+    school_mask: 32
+    raw_fields: {12: 0, 14: 0, 30: 0, 38: 0, 39: 0, 41: 0, 204: 47, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0            # periodic damage, one tick per second
+        base_points: 299    # 300 per second x 5 = 1,500
+        die_sides: 1
+        amplitude: 1000
+      - index: 1
+        base_points: 1199   # 1,200 Shadow damage on hit
+        die_sides: 1
+      - index: 2            # clear Immolate's script dummy effect
+        clear: true
+    bonus: {direct: 0.45, dot: 0.10}
+
+  - id: 90077
+    clone_from: 42921       # Arcane Explosion (Rank 10): enemies around the caster only (22/15)
+    name: Arcane Storm
+    rank: Tier 8
+    description: "[Boss Magic - Tier 8] Calls down an arcane storm around you, dealing $s1 Arcane damage to all enemies within $a1 yards."
+    tooltip: ""
+    category: 0
+    casting_time_index: 1
+    recovery_time: 8000
+    mana_cost: 460
+    visual: 12425           # Arcane Storm (Malygos, 57459)
+    icon: 1485
+    school_mask: 64
+    raw_fields: {12: 0, 14: 0, 30: 0, 38: 0, 39: 0, 41: 0, 204: 47, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: 1099   # 1,100-1,300 Arcane damage
+        die_sides: 201
+    bonus: {direct: 0.25, dot: 0}
+
+  - id: 90078
+    clone_from: 49938       # Death and Decay (Rank 4): ground-targeted persistent area, enemies only
+    name: Shadow Fissure
+    rank: Tier 8
+    description: "[Boss Magic - Tier 8] Rends open a fissure of shadow at the target location, dealing $s1 Shadow damage every $t1 sec for $d to enemies standing in it."
+    tooltip: "Shadow fissure: $s1 Shadow damage every $t1 sec."
+    category: 0
+    casting_time_index: 1
+    recovery_time: 20000
+    duration_index: 1       # 10 sec
+    mana_cost: 460
+    visual: 13332           # Shadow Fissure (Obsidian Sanctum, 57579)
+    icon: 1468
+    school_mask: 32
+    raw_fields: {12: 0, 14: 0, 30: 0, 38: 0, 39: 0, 41: 0, 204: 47, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: 219    # 220 per second x 10 = 2,200 if the enemy stays inside
+        die_sides: 1
+        amplitude: 1000
+    bonus: {direct: 0, dot: 0.10}
+
+  # ---- Tier 9 (Lv 57) ------------------------------------------------------------------
+  - id: 90079
+    clone_from: 42917       # Frost Nova (Rank 6): enemies around the caster, freeze
+    name: Remorseless Winter
+    rank: Tier 9
+    description: "[Boss Magic - Tier 9] Unleashes a remorseless winter storm around you, dealing $s1 Frost damage to all enemies within $a1 yards and freezing them in place for up to $d."
+    tooltip: "Frozen in place."
+    category: 0
+    casting_time_index: 1
+    recovery_time: 25000
+    duration_index: 31      # 8 sec
+    mana_cost: 600
+    visual: 14540           # Remorseless Winter (Lich King, 68981) vortex visual
+    icon: 2131
+    school_mask: 16
+    raw_fields: {12: 0, 14: 0, 30: 0, 38: 0, 39: 0, 41: 0, 204: 57, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: 1599   # 1,600-1,850 Frost damage
+        die_sides: 251
+      - index: 1            # freeze (root) kept
+    bonus: {direct: 0.25, dot: 0}
+
+  - id: 90080
+    clone_from: 42945       # Blast Wave (Rank 9): enemies around the caster, knockback
+    name: Shadow Trap
+    rank: Tier 9
+    description: "[Boss Magic - Tier 9] Springs a trap of shadow beneath your foes, dealing $s1 Shadow damage to all enemies within $a1 yards, knocking them back and slowing them by $s2% for $d."
+    tooltip: "Slowed by $s2%."
+    category: 0
+    casting_time_index: 1
+    recovery_time: 30000
+    duration_index: 32      # 6 sec
+    mana_cost: 600
+    visual: 15488           # Shadow Trap (Lich King encounter, 73529)
+    icon: 173
+    school_mask: 32
+    raw_fields: {12: 0, 14: 0, 30: 0, 38: 0, 39: 0, 41: 0, 204: 57, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: 1699   # 1,700-1,950 Shadow damage
+        die_sides: 251
+      - index: 1            # slow kept
+      - index: 2            # knockback kept
+    bonus: {direct: 0.25, dot: 0}
+
+  - id: 90081
+    clone_from: 42945       # Blast Wave (Rank 9)
+    name: Lava Surge
+    rank: Tier 9
+    description: "[Boss Magic - Tier 9] Sends a surge of lava rolling outward, dealing $s1 Fire damage to all enemies within $a1 yards, knocking them back and slowing them by $s2% for $d."
+    tooltip: "Slowed by $s2%."
+    category: 0
+    casting_time_index: 1
+    recovery_time: 30000
+    duration_index: 32
+    mana_cost: 600
+    visual: 11565           # Lava Burst (51505) molten impact visual
+    icon: 3064
+    school_mask: 4
+    raw_fields: {12: 0, 14: 0, 30: 0, 38: 0, 39: 0, 41: 0, 204: 57, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: 1699   # 1,700-1,950 Fire damage
+        die_sides: 251
+    bonus: {direct: 0.25, dot: 0}
+
+  # ---- Tier 10 (Lv 70) -----------------------------------------------------------------
+  - id: 90082
+    clone_from: 49938       # Death and Decay (Rank 4)
+    name: Defile
+    rank: Tier 10
+    description: "[Boss Magic - Tier 10] Defiles the ground at the target location, dealing $s1 Shadow damage every $t1 sec for $d to all enemies in the desecrated area."
+    tooltip: "Defiled: $s1 Shadow damage every $t1 sec."
+    category: 0
+    casting_time_index: 1
+    recovery_time: 30000
+    duration_index: 1       # 10 sec
+    mana_cost: 800
+    visual: 15359           # Defile (Lich King, 72754) ground visual
+    icon: 2111
+    school_mask: 32
+    raw_fields: {12: 0, 14: 0, 30: 0, 38: 0, 39: 0, 41: 0, 204: 70, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: 449    # 450 per second x 10 = 4,500 if the enemy stays inside
+        die_sides: 1
+        amplitude: 1000
+    bonus: {direct: 0, dot: 0.12}
+
+  - id: 90083
+    clone_from: 47857       # Drain Life (Rank 9) channel
+    name: Plasma Blast
+    rank: Tier 10
+    description: "[Boss Magic - Tier 10] Channels a searing plasma beam into the enemy, dealing $s1 Spellfire damage every $t1 sec for $d and feeding that energy to you."
+    tooltip: "Burning for $s1 Spellfire damage every $t1 sec."
+    category: 0
+    duration_index: 32      # 6 sec, like Mimiron's Plasma Blast
+    mana_cost: 850
+    visual: 13313           # Plasma Blast (Mimiron, 62997)
+    icon: 937
+    school_mask: 68         # Fire + Arcane (Spellfire)
+    raw_fields: {12: 0, 14: 0, 30: 0, 38: 0, 39: 0, 41: 0, 204: 70, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: 799    # 800 per second x 6 = 4,800
+        die_sides: 1
+        amplitude: 1000
+    bonus: {direct: 0, dot: 0.18}
+
+  - id: 90084
+    clone_from: 48127       # Mind Blast (Rank 13) + stun, same pattern as Grasp Heart
+    name: Gravity Crush
+    rank: Tier 10
+    description: "[Boss Magic - Tier 10] Crushes the enemy in a well of warped gravity, stunning it for $d and dealing $s1 Arcane damage."
+    tooltip: "Crushed by gravity."
+    category: 0
+    casting_time_index: 16
+    recovery_time: 30000
+    duration_index: 27      # 3 sec stun
+    mana_cost: 850
+    visual: 13323           # Gravity Bomb (XT-002 Deconstructor, 63024)
+    icon: 3757
+    school_mask: 64
+    raw_fields: {12: 0, 14: 0, 30: 0, 38: 0, 39: 0, 41: 0, 204: 70, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: 2799   # 2,800-3,200 Arcane damage
+        die_sides: 401
+      - index: 1
+        clear: true
+        effect: 6
+        aura: 12
+        target_a: 6
+        base_points: -1
+        die_sides: 1
+    bonus: {direct: 0.85, dot: 0}
+
+  # ---- Super-Tier (Lv 90) --------------------------------------------------------------
+  - id: 90085
+    clone_from: 42926       # Flamestrike (Rank 9): ground-targeted AoE + burning ground
+    name: Cosmic Smash
+    rank: Super-Tier
+    description: "[Boss Magic - Super-Tier] Calls an abyssal boulder down from the sky onto the target area, dealing $s1 Fire damage to all enemies within $a1 yards and burning the ground for $o2 Fire damage over $d."
+    tooltip: "Burning for $s2 Fire damage every $t2 seconds."
+    category: 0
+    casting_time_index: 22  # 3.5 sec
+    recovery_time: 120000   # 2 min cooldown
+    duration_index: 31      # 8 sec
+    mana_cost: 1200
+    visual: 12747           # Cosmic Smash (Algalon, 62311) meteor impact
+    icon: 2128
+    school_mask: 4
+    raw_fields: {12: 0, 14: 0, 30: 0, 38: 0, 39: 0, 41: 0, 204: 90, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: 5999   # 6,000-7,000 Fire damage
+        die_sides: 1001
+      - index: 1
+        base_points: 599    # 600 Fire every 2s = 2,400 over 8s
+        die_sides: 1
+        amplitude: 2000
+    bonus: {direct: 1.20, dot: 0.20}

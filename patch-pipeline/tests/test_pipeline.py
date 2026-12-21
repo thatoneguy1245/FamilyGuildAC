@@ -13,6 +13,11 @@ def synthetic(path, ids=(133, 116, 403, 421, 11426, 30455, 42926, 44425, 47860, 
         r[72], r[87], r[96], r[99], r[75] = 6, 6, 3, 2000, 1  # burn aura in eff1
         r[47] = bp.to_field(47, 24.0); r[133] = 185; r[225] = 4; r[208] = 3
         d.records.append(r)
+    # Boss-spell clone sources (custom/boss_spells.yaml): plain copies of the first synthetic row.
+    have = {r[0] for r in d.records}
+    for i in (42917, 42921, 42931, 42945, 42950, 47809, 47811, 47857, 49938, 53308):
+        if i not in have:
+            r = list(d.records[0]); r[0] = i; d.records.append(r)
     d.save(path)
 
 def synthetic_kind(kind, path, rows):
@@ -118,6 +123,24 @@ class T(unittest.TestCase):
         self.assertEqual(fd[29], 180000)  # Fallen Down 3-min cooldown
         sql = open(self.sql).read()
         self.assertEqual(sql.count("INSERT INTO `spell_bonus_data`"), 14)
+
+    def test_boss_spells_pack_merged_into_separate_sql(self):
+        # custom/boss_spells.yaml (90070-90085) is merged into Spell.dbc automatically, but its
+        # server SQL goes to 31_boss_spells.sql so 30_custom_spells.sql stays unchanged.
+        self.run_build("--no-mpq")
+        d = DBC.load(os.path.join(self.tmp, "b", "stage", "DBFilesClient", "Spell.dbc"))
+        ids = list(range(90070, 90086))
+        for sid in ids:
+            self.assertIsNotNone(d.find(sid), f"missing boss spell {sid}")
+            self.assertEqual(d.find(sid)[208], 0)  # spell family cleared
+        self.assertIsNone(d.find(90086))
+        base = open(self.sql).read()
+        self.assertEqual(base.count("INSERT INTO `spell_dbc`"), 15)
+        self.assertNotIn("(90070,", base)
+        boss_sql = open(os.path.join(os.path.dirname(self.sql), "31_boss_spells.sql")).read()
+        self.assertEqual(boss_sql.count("INSERT INTO `spell_dbc`"), 16)
+        for sid in ids:
+            self.assertIn(f"DELETE FROM `spell_dbc` WHERE `ID` = {sid};", boss_sql)
 
     def test_rejects_missing_trigger(self):
         import yaml

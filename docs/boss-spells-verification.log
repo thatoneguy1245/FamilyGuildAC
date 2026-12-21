@@ -1,0 +1,86 @@
+Boss & NPC Spells for Players - verification (2026-12-21 10:35 PST)
+
+== 1. patch-pipeline/build_patch.sh --client patch-enUS-3.MPQ ==
+[*] Game profile: wow-wotlk, Output file: /workspace/fg-work/boss-spells/patch-pipeline/build/Patch-A.MPQ
+Spell.dbc taken from patch-enUS-3.MPQ
+wrote /workspace/fg-work/boss-spells/patch-pipeline/build/Patch-A.MPQ containing: DBFilesClient\Spell.dbc
+added 15 spell(s), 16 spell(s) from boss_spells.yaml -> ../sql/custom/31_boss_spells.sql; outputs in /workspace/fg-work/boss-spells/patch-pipeline/build
+MPQ contents:
+DBFilesClient\Spell.dbc
+stock Spell.dbc rows: 49839; built rows: 49870; stock rows changed: 0
+added rows: 31 = Pack1/base 15 + boss [90070, 90071, 90072, 90073, 90074, 90075, 90076, 90077, 90078, 90079, 90080, 90081, 90082, 90083, 90084, 90085]
+boss spells in built Spell.dbc:
+  90070 Lichbound Chains [Tier 4] visual=14 icon=180 school=16 mana=120
+  90071 Frost Breath [Tier 5] visual=14711 icon=193 school=16 mana=180
+  90072 Deep Flame Breath [Tier 6] visual=1483 icon=11 school=4 mana=240
+  90073 Harvest Soul [Tier 6] visual=14539 icon=2723 school=32 mana=260
+  90074 Frost Blast [Tier 7] visual=7545 icon=56 school=16 mana=320
+  90075 Eye Beam [Tier 7] visual=10902 icon=546 school=8 mana=320
+  90076 Soul Reaper [Tier 8] visual=14661 icon=2959 school=32 mana=420
+  90077 Arcane Storm [Tier 8] visual=12425 icon=1485 school=64 mana=460
+  90078 Shadow Fissure [Tier 8] visual=13332 icon=1468 school=32 mana=460
+  90079 Remorseless Winter [Tier 9] visual=14540 icon=2131 school=16 mana=600
+  90080 Shadow Trap [Tier 9] visual=15488 icon=173 school=32 mana=600
+  90081 Lava Surge [Tier 9] visual=11565 icon=3064 school=4 mana=600
+  90082 Defile [Tier 10] visual=15359 icon=2111 school=32 mana=800
+  90083 Plasma Blast [Tier 10] visual=13313 icon=937 school=68 mana=850
+  90084 Gravity Crush [Tier 10] visual=13323 icon=3757 school=64 mana=850
+  90085 Cosmic Smash [Super-Tier] visual=12747 icon=2128 school=4 mana=1200
+git status of sql/custom/30_custom_spells.sql after build: 0 change(s)
+
+== 2. SQL apply / idempotency / rollback (local MariaDB, db fg_boss_verify = copy of acore_world spell_dbc + spell_bonus_data with Pack 1 applied) ==
+before: spell_dbc=4507 bonus=1284 md5=0f0b77feb976/0a0f6e1da260
+apply #1 ok
+boss spell_dbc=16 boss bonus=16
+md5=4ad17c8541c3/cf7478733e68
+apply #2 ok
+boss spell_dbc=16 boss bonus=16
+md5=4ad17c8541c3/cf7478733e68 identical_to_apply1=yes
+rollback #1 ok
+boss spell_dbc=0 boss bonus=0
+md5=0f0b77feb976/0a0f6e1da260 restored_to_before=yes
+rollback #2 ok
+boss spell_dbc=0 boss bonus=0
+restored_to_before=yes
+existing custom rows 90001-90021 still present: 15
+re-apply after rollback ok
+boss spell_dbc=16 boss bonus=16
+same_as_apply1=yes
+ID	Name_Lang_enUS	NameSubtext_Lang_enUS	vis	icon	sch	mana	cd
+90070	Lichbound Chains	Tier 4	14	180	16	120	0
+90071	Frost Breath	Tier 5	14711	193	16	180	10000
+90072	Deep Flame Breath	Tier 6	1483	11	4	240	20000
+90073	Harvest Soul	Tier 6	14539	2723	32	260	0
+90074	Frost Blast	Tier 7	7545	56	16	320	25000
+90075	Eye Beam	Tier 7	10902	546	8	320	0
+90076	Soul Reaper	Tier 8	14661	2959	32	420	12000
+90077	Arcane Storm	Tier 8	12425	1485	64	460	8000
+90078	Shadow Fissure	Tier 8	13332	1468	32	460	20000
+90079	Remorseless Winter	Tier 9	14540	2131	16	600	25000
+90080	Shadow Trap	Tier 9	15488	173	32	600	30000
+90081	Lava Surge	Tier 9	11565	3064	4	600	30000
+90082	Defile	Tier 10	15359	2111	32	800	30000
+90083	Plasma Blast	Tier 10	13313	937	68	850	0
+90084	Gravity Crush	Tier 10	13323	3757	64	850	30000
+90085	Cosmic Smash	Super-Tier	12747	2128	4	1200	120000
+
+== 3. Lua syntax ==
+luac -p scripts/lua/familyguild/fg_boss_spells.lua: OK
+
+== 4. patch-pipeline unit tests ==
+test_boss_spells_pack_merged_into_separate_sql (test_pipeline.T.test_boss_spells_pack_merged_into_separate_sql) ...
+test_custom_item_race_class_and_extra_files (test_pipeline.T.test_custom_item_race_class_and_extra_files) ...
+test_extra_file_cannot_overwrite_generated (test_pipeline.T.test_extra_file_cannot_overwrite_generated) ...
+test_flare_added_and_source_untouched (test_pipeline.T.test_flare_added_and_source_untouched) ...
+test_mpq_contains_spell_dbc (test_pipeline.T.test_mpq_contains_spell_dbc) ...
+test_overlord_fireball (test_pipeline.T.test_overlord_fireball) ...
+test_overlord_spell_pack (test_pipeline.T.test_overlord_spell_pack) ...
+test_rejects_missing_trigger (test_pipeline.T.test_rejects_missing_trigger) ...
+test_rejects_used_id (test_pipeline.T.test_rejects_used_id) ...
+test_rejects_used_race_id_and_unknown_key (test_pipeline.T.test_rejects_used_race_id_and_unknown_key) ...
+Ran 10 tests in 0.497s
+OK
+
+== 5. Merge simulation against open PR #15 and PR #17 (git merge-tree, nothing pushed) ==
+origin/overlord-spells-pack2: exit=0 -> clean merge, no conflicts
+origin/phase3-bard-class: exit=0 -> clean merge, no conflicts
