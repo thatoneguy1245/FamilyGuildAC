@@ -3,7 +3,7 @@
 Uses synthetic WotLK 3.3.5a WDBC files (zero Blizzard data) to verify:
   1. wdbc_ext.py reads/writes uint32, uint8 (CharBaseInfo), and mixed (CharStartOutfit) DBCs.
   2. build_race_class_patch.py patches all 7 DBCs cleanly (11 races x 12 classes = 132 combos,
-     264 outfits, 22 custom spells incl. 16 Bard spells 90120..90135) and emits spell_dbc SQL.
+     264 outfits, 39 custom spells incl. 33 Bard spells 90120..90152) and emits spell_dbc SQL.
   3. generate_sql.py emits valid modern (Overlord 1..100 exponential curve) + legacy SQL
      and rollback SQL with Mulgore start coords.
 """
@@ -122,11 +122,30 @@ def make_synthetic_dbcs(dbc_dir):
         (32182, "Heroism"),
         (48161, "Power Word: Fortitude"),
         (48469, "Mark of the Wild"),
+        (66, "Invisibility"),
+        (130, "Slow Fall"),
+        (589, "Shadow Word: Pain"),
+        (1953, "Blink"),
+        (8012, "Purge"),
+        (11305, "Sprint"),
+        (15487, "Silence"),
+        (26669, "Evasion"),
+        (29166, "Innervate"),
+        (31589, "Slow"),
+        (43002, "Arcane Brilliance"),
+        (43039, "Ice Barrier"),
+        (44781, "Arcane Barrage"),
+        (48072, "Prayer of Healing"),
+        (48171, "Resurrection"),
+        (48932, "Blessing of Might"),
+        (53308, "Entangling Roots"),
     ]:
         row = [0] * 234
         row[0] = sid
         row[12] = 0x80000000 if sid == 2050 else 0  # unsigned ShapeshiftMask regression
         row[47] = 0x41C00000 if sid == 133 else 0   # float 24.0f Speed regression
+        row[41] = 3 if sid in (11305, 26669) else 0  # Energy -> overridden to Mana (0)
+        row[52] = 17056 if sid in (130, 43002) else 0  # Reagent -> cleared by clear_reagents
         row[136] = sp.add_string(name)
         sp.records.append(row)
     sp.save(os.path.join(dbc_dir, "Spell.dbc"))
@@ -231,10 +250,32 @@ class TestPhase3Pipeline(unittest.TestCase):
             (90133, "Inspire Heroics"),
             (90134, "Greater Shout"),
             (90135, "Irresistible Rhythm"),
+            (90136, "Feather Fall"),
+            (90137, "Blur"),
+            (90138, "Mirror Ward"),
+            (90139, "Invisibility"),
+            (90140, "Shadow Walk"),
+            (90141, "Dimension Door"),
+            (90142, "Dispel Magic"),
+            (90143, "Silence"),
+            (90144, "Song of Rest"),
+            (90145, "Heroism"),
+            (90146, "Reviving Aria"),
+            (90147, "Mass Soothing Melody"),
+            (90148, "Good Hope"),
+            (90149, "Dissonant Chord"),
+            (90150, "Slow Tempo"),
+            (90151, "Paralytic Note"),
+            (90152, "Crescendo"),
         ]:
             row = sp.find(sid)
             self.assertIsNotNone(row, f"Missing spell {sid}")
             self.assertEqual(sp.get_string(row[136]), expected_name)
+        # Verify power_type=0 override and reagent clearing on Bard spells
+        for sid in (90137, 90140):
+            self.assertEqual(sp.find(sid)[41], 0, f"Spell {sid} should use Mana (power_type=0)")
+        for sid in (90136, 90148):
+            self.assertEqual(sp.find(sid)[52], 0, f"Spell {sid} should have reagents cleared")
 
         # Verify SQL file emitted with proper unsigned int & float formatting
         with open(spell_sql, encoding="utf-8") as fh:
@@ -242,6 +283,8 @@ class TestPhase3Pipeline(unittest.TestCase):
         self.assertIn("DELETE FROM `spell_dbc` WHERE `ID` = 90110;", sql_text)
         self.assertIn("DELETE FROM `spell_dbc` WHERE `ID` = 90120;", sql_text)
         self.assertIn("DELETE FROM `spell_dbc` WHERE `ID` = 90135;", sql_text)
+        self.assertIn("DELETE FROM `spell_dbc` WHERE `ID` = 90152;", sql_text)
+        self.assertIn("'Crescendo'", sql_text)
         self.assertIn("'Irresistible Rhythm'", sql_text)
         self.assertIn("2147483648", sql_text)
         self.assertNotIn("-2147483648", sql_text)
@@ -258,6 +301,7 @@ class TestPhase3Pipeline(unittest.TestCase):
         self.assertIn("(2048, 0, 90101,", p1)
         self.assertIn("(0, 512, 90110,", p1)
         self.assertIn("(0, 2048, 90120,", p1)
+        self.assertIn("(0, 2048, 198,", p1)
 
         with open(os.path.join(self.sql_out, "02_player_stats_modern.sql"), encoding="utf-8") as fh:
             p2 = fh.read()
@@ -276,6 +320,7 @@ class TestPhase3Pipeline(unittest.TestCase):
             p99 = fh.read()
         self.assertIn("DELETE FROM `playercreateinfo` WHERE `race` = 12 OR `class` IN (10, 12);", p99)
         self.assertIn("90135", p99)
+        self.assertIn("90152", p99)
 
     def test_allow_partial_dbcs(self):
         partial_dir = os.path.join(self.tmp, "partial_in")

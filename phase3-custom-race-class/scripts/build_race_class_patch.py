@@ -20,6 +20,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 
 SPELL_FIELDS = 234
+F_POWER_TYPE = 41
+F_REAGENT_START, F_REAGENT_END = 52, 68
 F_DIESIDES, F_BASEPTS = 74, 80
 F_NAME, F_RANK, F_DESC, F_TIP = 136, 153, 170, 187
 MIN_CUSTOM_SPELL_ID = 90000
@@ -231,8 +233,8 @@ def patch_skill_race_class_info(dbc, races_cfg, classes_cfg):
       - Runecaster (ID 10, bit 512): rows that include Mage (bit 128), except Mage talent trees
         (Arcane 237, Fire 8, Frost 6).
       - Bard (ID 12, bit 2048): Bard weapon/armor/riding/defense skills (Cloth 415, Leather 414,
-        Swords 43, Daggers 173, Bows 45, Crossbows 226, Wands 228, Staves 136, Defense 95,
-        Unarmed 162, Riding 762) plus shared profession/secondary skills (rows allowing both
+        Swords 43, Daggers 173, Maces 54, Bows 45, Crossbows 226, Wands 228, Staves 136,
+        Defense 95, Unarmed 162, Riding 762) plus shared profession/secondary skills (rows allowing both
         Warrior and Mage).
     Returns the number of rows changed.
     """
@@ -242,7 +244,7 @@ def patch_skill_race_class_info(dbc, races_cfg, classes_cfg):
     runecaster_bit = (1 << (10 - 1)) if 10 in custom_ids else 0
     bard_bit = (1 << (12 - 1)) if 12 in custom_ids else 0
     mage_trees = {6, 8, 237}
-    bard_skills = {415, 414, 43, 173, 45, 226, 228, 136, 95, 162, 762}
+    bard_skills = {415, 414, 43, 173, 54, 45, 226, 228, 136, 95, 162, 762}
     stock_mask = ALL_PLAYABLE_RACE_MASK & ~(1 << 11)
     changed = 0
     for rec in dbc.records:
@@ -278,6 +280,11 @@ def patch_spells(dbc, spells_cfg):
         for field, key in ((F_NAME, "name"), (F_RANK, "rank"), (F_DESC, "description"), (F_TIP, "tooltip")):
             if key in s:
                 rec[field] = dbc.add_string(s[key])
+        if "power_type" in s:
+            rec[F_POWER_TYPE] = int(s["power_type"]) & 0xFFFFFFFF
+        if s.get("clear_reagents"):
+            for ridx in range(F_REAGENT_START, F_REAGENT_END):
+                rec[ridx] = 0
         for eff in s.get("effects", []):
             i = int(eff["index"])
             if "base_points" in eff:

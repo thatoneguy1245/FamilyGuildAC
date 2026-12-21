@@ -109,6 +109,7 @@ classes:
       - { id: 9078,  note: "Armor Proficiency: Cloth" }
       - { id: 9077,  note: "Armor Proficiency: Leather" }
       - { id: 201,   note: "Weapon Proficiency: One-Handed Swords" }
+      - { id: 198,   note: "Weapon Proficiency: One-Handed Maces" }
       - { id: 1180,  note: "Weapon Proficiency: Daggers" }
       - { id: 264,   note: "Weapon Proficiency: Bows" }
       - { id: 5011,  note: "Weapon Proficiency: Crossbows" }
@@ -118,6 +119,7 @@ classes:
       - { skill: 415, rank: 1, comment: "Cloth" }
       - { skill: 414, rank: 1, comment: "Leather" }
       - { skill: 43,  rank: 1, comment: "Swords" }
+      - { skill: 54,  rank: 1, comment: "Maces" }
       - { skill: 173, rank: 1, comment: "Daggers" }
       - { skill: 45,  rank: 1, comment: "Bows" }
       - { skill: 226, rank: 1, comment: "Crossbows" }
