@@ -2,7 +2,8 @@
 # ID ranges:
 #   90001       Flare (pipeline smoke test)
 #   90002-90003 Overlord Fireball (Phase 1 test; later replaces stock 133)
-#   90010-90049 Overlord-inspired Magic Tier Spell Pack (Tier 1 - Super-Tier)
+#   90010-90021 Overlord-inspired Magic Tier Spell Pack 1 (Tier 1 - Super-Tier)
+#   90030-90065 Overlord-inspired Magic Tier Spell Pack 2 (reserved; 90030-90057 used)
 #   90101-90113 Reserved for Phase 3 (Duskborn & Runecaster)
 spells:
   - id: 90001            # high custom ID; build fails if already used
@@ -362,3 +363,673 @@ spells:
         die_sides: 1
         amplitude: 2000
     bonus: {direct: 1.50, dot: 0.25}
+
+  # ============================================================================
+  # Overlord-inspired Spell Pack 2 (remaining spells, Tier 1 through Super-Tier)
+  # IDs 90030-90056 (range reserved for Pack 2: 90030-90065). Pack 1 (90010-90021)
+  # is untouched. Same conventions as Pack 1: clone a clean WotLK 3.3.5a player
+  # spell, clear Category (category cooldown), CategoryRecoveryTime (30), spell
+  # family + class masks (208-211), and pay a % of base mana (204 = ManaCostPct).
+  # ============================================================================
+
+  # ---- Tier 1 (Lv 1-4) ----
+  # Lesser Shield: small self absorb shield
+  - id: 90030
+    clone_from: 11426       # Ice Barrier (Rank 1) - all-school absorb shield
+    name: Lesser Shield
+    rank: Tier 1
+    description: "[Tier 1 Magic] Wraps you in a thin shell of magic, absorbing $s1 damage for $d."
+    tooltip: "Absorbs $s1 damage."
+    category: 0
+    casting_time_index: 1   # instant
+    recovery_time: 8000     # 8 sec cooldown
+    duration_index: 3       # 60 sec
+    mana_cost: 0
+    visual: 4302
+    icon: 32
+    school_mask: 64         # Arcane
+    raw_fields: {30: 0, 204: 6, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: 39     # absorbs 40 damage
+        die_sides: 1
+    bonus: {direct: 0.30, dot: 0}
+
+  # Lesser Healing: small single-target heal
+  - id: 90031
+    clone_from: 2050        # Lesser Heal (Rank 1)
+    name: Lesser Healing
+    rank: Tier 1
+    description: "[Tier 1 Magic] Channels gentle healing light into a friendly target, restoring $s1 health."
+    tooltip: ""
+    category: 0
+    casting_time_index: 16  # 1.5 sec
+    recovery_time: 0
+    mana_cost: 0
+    visual: 285
+    icon: 682
+    school_mask: 2          # Holy
+    raw_fields: {30: 0, 204: 8, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: 39     # heals 40-50
+        die_sides: 11
+    bonus: {direct: 0.45, dot: 0}
+
+  # ---- Tier 2 (Lv 5-9) ----
+  # Greater Resistance: all-school resistance buff on a friendly target
+  - id: 90032
+    clone_from: 1126        # Mark of the Wild (Rank 1) - friendly resistance buff
+    name: Greater Resistance
+    rank: Tier 2
+    description: "[Tier 2 Magic] Hardens a friendly target against harm, increasing all resistances by $s1 for $d."
+    tooltip: "All resistances increased by $s1."
+    category: 0
+    casting_time_index: 1   # instant
+    recovery_time: 0
+    duration_index: 30      # 30 min
+    mana_cost: 0
+    visual: 212
+    icon: 123
+    school_mask: 8          # Nature
+    raw_fields: {30: 0, 204: 8, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        misc_value: 127     # all schools (incl. armor)
+        base_points: 39     # +40 all resistances
+        die_sides: 1
+    bonus: {direct: 0, dot: 0}
+
+  # Arcane Sight: intellect buff
+  - id: 90033
+    clone_from: 1459        # Arcane Intellect (Rank 1)
+    name: Arcane Sight
+    rank: Tier 2
+    description: "[Tier 2 Magic] Opens the target's inner eye, increasing Intellect by $s1 for $d."
+    tooltip: "Intellect increased by $s1."
+    category: 0
+    casting_time_index: 1   # instant
+    recovery_time: 0
+    duration_index: 30      # 30 min
+    mana_cost: 0
+    visual: 158
+    icon: 125
+    school_mask: 64         # Arcane
+    raw_fields: {30: 0, 204: 6, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: 7      # +8 Intellect
+        die_sides: 1
+
+  # ---- Tier 3 (Lv 10-16) ----
+  # Fly: movement speed + slow fall
+  - id: 90034
+    clone_from: 1706        # Levitate - friendly slow fall (+ hover, water walk)
+    name: Fly
+    rank: Tier 3
+    description: "[Tier 3 Magic] Lifts the caster on currents of air, increasing movement speed by $s2% and allowing slow, safe falling for $d."
+    tooltip: "Movement speed increased by $s2%. Slow fall."
+    category: 0
+    casting_time_index: 1   # instant
+    recovery_time: 30000    # 30 sec cooldown
+    duration_index: 9       # 30 sec
+    range_index: 1          # self
+    mana_cost: 0
+    visual: 6768
+    icon: 79
+    school_mask: 64         # Arcane
+    raw_fields: {30: 0, 204: 8, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0            # slow fall (kept from Levitate)
+        target_a: 1         # TARGET_UNIT_CASTER
+      - index: 1            # +40% movement speed instead of Levitate's hover
+        clear: true
+        effect: 6
+        aura: 31            # SPELL_AURA_MOD_INCREASE_SPEED
+        target_a: 1
+        base_points: 39
+        die_sides: 1
+      - index: 2            # drop Levitate's water walking
+        clear: true
+
+  # Slow: movement + attack speed debuff
+  - id: 90035
+    clone_from: 45524       # Chains of Ice - instant frost slow
+    name: Slow
+    rank: Tier 3
+    description: "[Tier 3 Magic] Drags at the enemy with heavy magic, reducing movement speed by $s1% and attack speed by $s2% for $d."
+    tooltip: "Movement speed reduced by $s1%. Attack speed reduced by $s2%."
+    category: 0
+    casting_time_index: 1   # instant
+    recovery_time: 0
+    duration_index: 31      # 8 sec
+    mana_cost: 0
+    visual: 12328
+    icon: 180
+    school_mask: 16         # Frost
+    raw_fields: {30: 0, 204: 8, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: -51    # -50% movement speed
+        die_sides: 1
+      - index: 1            # attack speed slow (Chains of Ice ramp removed)
+        clear: true
+        effect: 6
+        aura: 138           # SPELL_AURA_MOD_MELEE_HASTE (negative = slower)
+        target_a: 6
+        base_points: -31    # -30% attack speed
+        die_sides: 1
+      - index: 2
+        clear: true
+
+  # ---- Tier 4 (Lv 17-23) : Overlord Fireball 90002/90003 already covers Tier 3-4 ----
+  # Hold Person: single-target stun
+  - id: 90036
+    clone_from: 10308       # Hammer of Justice (Rank 4) - instant stun
+    name: Hold Person
+    rank: Tier 4
+    description: "[Tier 4 Magic] Binds the target in invisible force, stunning it for $d."
+    tooltip: "Stunned."
+    category: 0
+    casting_time_index: 1   # instant
+    recovery_time: 30000    # 30 sec cooldown
+    duration_index: 35      # 4 sec
+    mana_cost: 0
+    visual: 322
+    icon: 302
+    school_mask: 64         # Arcane
+    raw_fields: {30: 0, 204: 10, 208: 0, 209: 0, 210: 0, 211: 0}
+
+  # Greater Magic Seal: root
+  - id: 90037
+    clone_from: 339         # Entangling Roots (Rank 1) - root (breaks on damage)
+    name: Greater Magic Seal
+    rank: Tier 4
+    description: "[Tier 4 Magic] Inscribes a glowing seal beneath the enemy, rooting it in place for up to $d. Damage may break the seal."
+    tooltip: "Rooted by a magic seal."
+    category: 0
+    casting_time_index: 16  # 1.5 sec
+    recovery_time: 15000    # 15 sec cooldown
+    duration_index: 31      # 8 sec
+    mana_cost: 0
+    visual: 38
+    icon: 20
+    school_mask: 64         # Arcane
+    raw_fields: {30: 0, 204: 10, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 1            # remove Entangling Roots' nature DoT
+        clear: true
+
+  # ---- Tier 5 (Lv 24-30) ----
+  # Teleportation: short-range blink
+  - id: 90038
+    clone_from: 1953        # Blink - forward teleport, clears stuns/roots
+    name: Teleportation
+    rank: Tier 5
+    description: "[Tier 5 Magic] Instantly transports you a short distance forward and frees you of stun and root effects."
+    tooltip: ""
+    category: 0
+    casting_time_index: 1   # instant
+    recovery_time: 15000    # 15 sec cooldown
+    mana_cost: 0
+    visual: 263
+    icon: 1499
+    school_mask: 64         # Arcane
+    raw_fields: {30: 0, 204: 10, 208: 0, 209: 0, 210: 0, 211: 0}
+
+  # Greater Heal: strong single-target heal (Raise Dead 90057 is the Tier 5 resurrection)
+  - id: 90039
+    clone_from: 48063       # Greater Heal (Rank 9)
+    name: Greater Heal
+    rank: Tier 5
+    description: "[Tier 5 Magic] Bathes a friendly target in powerful healing magic, restoring $s1 health."
+    tooltip: ""
+    category: 0
+    casting_time_index: 14  # 3.0 sec
+    recovery_time: 0
+    mana_cost: 0
+    visual: 57
+    icon: 241
+    school_mask: 2          # Holy
+    raw_fields: {30: 0, 204: 25, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: 749    # heals 750-900
+        die_sides: 151
+    bonus: {direct: 1.00, dot: 0}
+
+  # ---- Tier 6 (Lv 31-37) ----
+  # Wall of Skeleton: armor + thorns
+  - id: 90040
+    clone_from: 66068       # Thorns (Rank 8) - friendly damage shield
+    name: Wall of Skeleton
+    rank: Tier 6
+    description: "[Tier 6 Magic] Surrounds the caster with a wall of animated bones, increasing armor by $s2 and dealing $s1 damage to melee attackers for $d."
+    tooltip: "Armor increased by $s2. Melee attackers take $s1 damage."
+    category: 0
+    casting_time_index: 1   # instant
+    recovery_time: 0
+    duration_index: 6       # 10 min
+    range_index: 1          # self
+    mana_cost: 0
+    visual: 201
+    icon: 53
+    school_mask: 32         # Shadow
+    raw_fields: {30: 0, 204: 12, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        target_a: 1         # TARGET_UNIT_CASTER
+        base_points: 119    # 120 damage to melee attackers
+        die_sides: 1
+      - index: 1            # +1,500 armor
+        clear: true
+        effect: 6
+        aura: 22            # SPELL_AURA_MOD_RESISTANCE
+        target_a: 1
+        misc_value: 1       # physical (armor)
+        base_points: 1499
+        die_sides: 1
+
+  # Call Greater Thunder: self-centred nature AoE + knockback
+  - id: 90041
+    clone_from: 51490       # Thunderstorm (Rank 1) - nature burst + knockback
+    name: Call Greater Thunder
+    rank: Tier 6
+    description: "[Tier 6 Magic] Calls a thunderclap down upon yourself, dealing $s1 Nature damage to all enemies within $a1 yards and knocking them back."
+    tooltip: ""
+    category: 0
+    casting_time_index: 1   # instant
+    recovery_time: 20000    # 20 sec cooldown
+    mana_cost: 0
+    visual: 11302
+    icon: 3080
+    school_mask: 8          # Nature
+    raw_fields: {30: 0, 204: 18, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: 499    # 500-600 Nature AoE
+        die_sides: 101
+      - index: 1            # remove Thunderstorm's mana restore
+        clear: true
+    bonus: {direct: 0.30, dot: 0}
+
+  # ---- Tier 7 (Lv 38-46) ----
+  # Greater Teleportation: blink + short speed boost
+  - id: 90042
+    clone_from: 1953        # Blink
+    name: Greater Teleportation
+    rank: Tier 7
+    description: "[Tier 7 Magic] Instantly transports you forward, frees you of stun and root effects, and quickens you, increasing movement speed by $s3% for $d."
+    tooltip: "Movement speed increased by $s3%."
+    category: 0
+    casting_time_index: 1   # instant
+    recovery_time: 12000    # 12 sec cooldown
+    duration_index: 28      # 5 sec
+    mana_cost: 0
+    visual: 263
+    icon: 1499
+    school_mask: 64         # Arcane
+    raw_fields: {30: 0, 204: 10, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 2            # +50% movement speed (replaces Blink's second immunity aura)
+        clear: true
+        effect: 6
+        aura: 31            # SPELL_AURA_MOD_INCREASE_SPEED
+        target_a: 1
+        base_points: 49
+        die_sides: 1
+
+  # Hell Flame: heavy fire burst + DoT
+  - id: 90043
+    clone_from: 47811       # Immolate (Rank 11) - fire hit + burn
+    name: Hell Flame
+    rank: Tier 7
+    description: "[Tier 7 Magic] Engulfs the enemy in flames from the infernal depths, dealing $s2 Fire damage and an additional $o1 Fire damage over $d."
+    tooltip: "Burning for $s1 Fire damage every $t1 seconds."
+    category: 0
+    casting_time_index: 5   # 2.0 sec
+    recovery_time: 8000     # 8 sec cooldown
+    duration_index: 8       # 15 sec
+    mana_cost: 0
+    visual: 46
+    icon: 31
+    school_mask: 4          # Fire
+    raw_fields: {30: 0, 204: 18, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0            # burn: 160 every 3s = 800 over 15s
+        base_points: 159
+        die_sides: 1
+        amplitude: 3000
+      - index: 1            # direct hit 900-1,050
+        base_points: 899
+        die_sides: 151
+      - index: 2            # clear Immolate's script effect
+        clear: true
+    bonus: {direct: 0.45, dot: 0.20}
+
+  # ---- Tier 8 (Lv 47-56) ----
+  # Greater Lethal: massive heal
+  - id: 90044
+    clone_from: 48063       # Greater Heal (Rank 9)
+    name: Greater Lethal
+    rank: Tier 8
+    description: "[Tier 8 Magic] Pours overwhelming life force into a friendly target, restoring $s1 health."
+    tooltip: ""
+    category: 0
+    casting_time_index: 14  # 3.0 sec
+    recovery_time: 6000     # 6 sec cooldown
+    mana_cost: 0
+    visual: 57
+    icon: 241
+    school_mask: 2          # Holy
+    raw_fields: {30: 0, 204: 30, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: 2399   # heals 2,400-2,800
+        die_sides: 401
+    bonus: {direct: 1.20, dot: 0}
+
+  # Cry of the Banshee: AoE shadow damage + fear
+  - id: 90045
+    clone_from: 8122        # Psychic Scream (Rank 1) - AoE fear around caster
+    name: Cry of the Banshee
+    rank: Tier 8
+    description: "[Tier 8 Magic] Releases a soul-rending wail, dealing $s2 Shadow damage to nearby enemies and causing them to flee in terror for up to $d."
+    tooltip: "Fleeing in terror."
+    category: 0
+    casting_time_index: 1   # instant
+    recovery_time: 30000    # 30 sec cooldown
+    duration_index: 31      # 8 sec
+    mana_cost: 0
+    visual: 247
+    icon: 1488
+    school_mask: 32         # Shadow
+    raw_fields: {30: 0, 204: 20, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 1            # shadow damage instead of the fear speed boost
+        clear: true
+        effect: 2           # SCHOOL_DAMAGE
+        target_a: 22
+        target_b: 15
+        radius_index: 14
+        base_points: 799    # 800-950 Shadow AoE
+        die_sides: 151
+    bonus: {direct: 0.30, dot: 0}
+
+  # Body of Effulgent Beryl: big damage-absorption barrier
+  - id: 90046
+    clone_from: 11426       # Ice Barrier (Rank 1)
+    name: Body of Effulgent Beryl
+    rank: Tier 8
+    description: "[Tier 8 Magic] Clothes you in a radiant beryl crystal body, absorbing $s1 damage for $d."
+    tooltip: "Absorbs $s1 damage."
+    category: 0
+    casting_time_index: 1   # instant
+    recovery_time: 30000    # 30 sec cooldown
+    duration_index: 3       # 60 sec
+    mana_cost: 0
+    visual: 4302
+    icon: 32
+    school_mask: 64         # Arcane
+    raw_fields: {30: 0, 204: 18, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: 2999   # absorbs 3,000 damage
+        die_sides: 1
+    bonus: {direct: 0.90, dot: 0}
+
+  # ---- Tier 9 (Lv 57-69) ----
+  # Nuclear Blast: massive fire AoE around caster + slow + knockback
+  - id: 90047
+    clone_from: 42945       # Blast Wave (Rank 9) - fire AoE + slow + knockback
+    name: Nuclear Blast
+    rank: Tier 9
+    description: "[Tier 9 Magic] Detonates a miniature sun, dealing $s1 Fire damage to all enemies within $a1 yards, slowing them by $s2% for $d and blasting them away."
+    tooltip: "Movement speed reduced by $s2%."
+    category: 0
+    casting_time_index: 1   # instant
+    recovery_time: 30000    # 30 sec cooldown
+    duration_index: 32      # 6 sec
+    mana_cost: 0
+    visual: 963
+    icon: 292
+    school_mask: 4          # Fire
+    raw_fields: {30: 0, 204: 25, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: 2199   # 2,200-2,600 Fire AoE
+        die_sides: 401
+    bonus: {direct: 0.45, dot: 0}
+
+  # Black Hole: ground-targeted shadow AoE + stun
+  - id: 90048
+    clone_from: 47847       # Shadowfury (Rank 5) - ground AoE shadow + stun
+    name: Black Hole
+    rank: Tier 9
+    description: "[Tier 9 Magic] Opens a rift of crushing darkness at the target location, dealing $s1 Shadow damage to all enemies within $a1 yards and stunning them for $d."
+    tooltip: "Stunned by Black Hole."
+    category: 0
+    casting_time_index: 16  # 1.5 sec
+    recovery_time: 30000    # 30 sec cooldown
+    duration_index: 27      # 3 sec stun
+    mana_cost: 0
+    visual: 7732
+    icon: 1988
+    school_mask: 32         # Shadow
+    raw_fields: {30: 0, 204: 25, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: 1999   # 2,000-2,400 Shadow AoE
+        die_sides: 401
+    bonus: {direct: 0.45, dot: 0}
+
+  # ---- Tier 10 (Lv 70-89) ----
+  # Implosion: single-target crushing burst
+  - id: 90049
+    clone_from: 48127       # Mind Blast (Rank 13)
+    name: Implosion
+    rank: Tier 10
+    description: "[Tier 10 Magic] Collapses space inward around the target, crushing it for $s1 Shadow damage."
+    tooltip: ""
+    category: 0
+    casting_time_index: 16  # 1.5 sec
+    recovery_time: 12000    # 12 sec cooldown
+    mana_cost: 0
+    visual: 3057
+    icon: 1988
+    school_mask: 32         # Shadow
+    raw_fields: {30: 0, 204: 22, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: 3799   # 3,800-4,400 Shadow damage
+        die_sides: 601
+    bonus: {direct: 1.20, dot: 0}
+
+  # True Death: shadow execute + anti-heal curse
+  - id: 90050
+    clone_from: 48135       # Holy Fire (Rank 11) - direct hit + periodic aura slot
+    name: True Death
+    rank: Tier 10
+    description: "[Tier 10 Magic] Marks the target for death, dealing $s1 Shadow damage and reducing all healing it receives by $s2% for $d."
+    tooltip: "Healing received reduced by $s2%."
+    category: 0
+    casting_time_index: 5   # 2.0 sec
+    recovery_time: 20000    # 20 sec cooldown
+    duration_index: 1       # 10 sec
+    mana_cost: 0
+    visual: 8069            # Shadow Word: Death impact
+    icon: 1980
+    school_mask: 32         # Shadow
+    raw_fields: {30: 0, 204: 22, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: 3999   # 4,000-4,600 Shadow damage
+        die_sides: 601
+      - index: 1            # -50% healing received (replaces Holy Fire's DoT)
+        clear: true
+        effect: 6
+        aura: 118           # SPELL_AURA_MOD_HEALING_PCT
+        target_a: 6
+        misc_value: 127
+        base_points: -51
+        die_sides: 1
+    bonus: {direct: 1.00, dot: 0}
+
+  # Temporal Stasis: ground AoE freeze/stun
+  - id: 90051
+    clone_from: 47847       # Shadowfury (Rank 5) - ground AoE + stun
+    name: Temporal Stasis
+    rank: Tier 10
+    description: "[Tier 10 Magic] Stops the flow of time at the target location, dealing $s1 Arcane damage to all enemies within $a1 yards and freezing them in place for $d."
+    tooltip: "Frozen in time."
+    category: 0
+    casting_time_index: 16  # 1.5 sec
+    recovery_time: 45000    # 45 sec cooldown
+    duration_index: 32      # 6 sec stun
+    mana_cost: 0
+    visual: 7732
+    icon: 1988
+    school_mask: 64         # Arcane
+    raw_fields: {30: 0, 204: 25, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: 2499   # 2,500-3,000 Arcane AoE
+        die_sides: 501
+    bonus: {direct: 0.50, dot: 0}
+
+  # Maximize Magic: self spell damage buff
+  - id: 90052
+    clone_from: 12042       # Arcane Power - +damage / +cost buff
+    name: Maximize Magic
+    rank: Tier 10
+    description: "[Tier 10 Magic] Pushes your magic to its limit, increasing all spell damage by $s1% for $d."
+    tooltip: "Spell damage increased by $s1%."
+    category: 0
+    casting_time_index: 1   # instant
+    recovery_time: 120000   # 2 min cooldown
+    duration_index: 8       # 15 sec
+    mana_cost: 0
+    visual: 4370
+    icon: 62
+    school_mask: 64         # Arcane
+    raw_fields: {30: 0, 204: 10, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0            # Arcane Power's three spell-damage modifiers, raised to +30%
+        base_points: 29
+        die_sides: 1
+      - index: 1
+        base_points: 29
+        die_sides: 1
+      - index: 2
+        base_points: 29
+        die_sides: 1
+
+  # Meteor Fall: ground-targeted fire rain
+  - id: 90053
+    clone_from: 42926       # Flamestrike (Rank 9) - ground AoE + burning ground
+    name: Meteor Fall
+    rank: Tier 10
+    description: "[Tier 10 Magic] Calls blazing meteors down on the target area, dealing $s1 Fire damage to all enemies within $a1 yards and leaving the ground burning for $o2 Fire damage over $d."
+    tooltip: "Burning for $s2 Fire damage every $t2 seconds."
+    category: 0
+    casting_time_index: 19  # 2.5 sec
+    recovery_time: 20000    # 20 sec cooldown
+    duration_index: 31      # 8 sec
+    mana_cost: 0
+    visual: 10408
+    icon: 37
+    school_mask: 4          # Fire
+    raw_fields: {30: 0, 204: 28, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        radius_index: 14
+        base_points: 2999   # 3,000-3,500 Fire AoE
+        die_sides: 501
+      - index: 1
+        radius_index: 14
+        base_points: 299    # 300 Fire every 2s = 1,200 over 8s
+        die_sides: 1
+        amplitude: 2000
+    bonus: {direct: 0.60, dot: 0.15}
+
+  # ---- Super-Tier (Lv 90-100) ----
+  # Creation: massive frost AoE freeze around caster
+  - id: 90054
+    clone_from: 42917       # Frost Nova (Rank 6) - frost AoE + root around caster
+    name: Creation
+    rank: Super-Tier
+    description: "[Super-Tier Magic] Rewrites the world around you into a frozen wasteland, dealing $s1 Frost damage to all enemies within $a1 yards and freezing them in place for up to $d."
+    tooltip: "Frozen in place."
+    category: 0
+    casting_time_index: 22  # 3.5 sec
+    recovery_time: 180000   # 3 min cooldown
+    duration_index: 31      # 8 sec root
+    mana_cost: 0
+    visual: 17
+    icon: 193
+    school_mask: 16         # Frost
+    raw_fields: {30: 0, 204: 35, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        radius_index: 14
+        base_points: 5999   # 6,000-7,000 Frost AoE
+        die_sides: 1001
+      - index: 1
+        radius_index: 14
+    bonus: {direct: 1.20, dot: 0}
+
+  # Tribute of the Abyss: massive shadow AoE devastation
+  - id: 90055
+    clone_from: 47847       # Shadowfury (Rank 5) - ground AoE shadow + stun
+    name: Tribute of the Abyss
+    rank: Super-Tier
+    description: "[Super-Tier Magic] Offers the target area to the abyss, dealing $s1 Shadow damage to all enemies within $a1 yards and stunning them for $d."
+    tooltip: "Stunned by the abyss."
+    category: 0
+    casting_time_index: 22  # 3.5 sec
+    recovery_time: 180000   # 3 min cooldown
+    duration_index: 28      # 5 sec stun
+    mana_cost: 0
+    visual: 7732
+    icon: 1988
+    school_mask: 32         # Shadow
+    raw_fields: {30: 0, 204: 35, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: 6999   # 7,000-8,000 Shadow AoE
+        die_sides: 1001
+    bonus: {direct: 1.50, dot: 0}
+
+  # Wish of the Stars: party buff + full heal
+  - id: 90056
+    clone_from: 48076       # Holy Nova (Rank 9) - instant heal to nearby party
+    name: Wish of the Stars
+    rank: Super-Tier
+    description: "[Super-Tier Magic] Makes a wish upon the stars, restoring up to $s1 health to you and all party members within $a1 yards."
+    tooltip: ""
+    category: 0
+    casting_time_index: 22  # 3.5 sec
+    recovery_time: 300000   # 5 min cooldown
+    mana_cost: 0
+    visual: 6882
+    icon: 1874
+    school_mask: 2          # Holy
+    raw_fields: {30: 0, 204: 40, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: 99999  # up to 100,000 = full heal for any level-100 character
+        die_sides: 1
+    bonus: {direct: 0, dot: 0}
+
+  # ---- Tier 5 (Lv 24-30), added after review ----
+  # Raise Dead: brings a dead player back to life. Cloned from the stock Priest Resurrection (Rank 7),
+  # which keeps TARGET_FLAG_CORPSE_ALLY (field 16 = 32768) and SPELL_EFFECT_RESURRECT (113), so the
+  # client targets the corpse and the server offers the normal resurrection.
+  - id: 90057
+    clone_from: 48171       # Resurrection (Rank 7) - corpse-targeted player resurrection
+    name: Raise Dead
+    rank: Tier 5
+    description: "[Tier 5 Magic] Calls a fallen ally back from death, bringing a dead player back to life with $s1 health and $q1 mana. Cannot be cast when in combat."
+    tooltip: ""
+    category: 0
+    raw_fields: {208: 0, 209: 0, 210: 0, 211: 0}   # clear SpellFamily so Priest talents don't change it
