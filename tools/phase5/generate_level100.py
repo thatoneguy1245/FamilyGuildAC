@@ -46,13 +46,22 @@ OPTION_A = {
     "Stats":    0.025,   # Strength, Agility, Stamina, Intellect, Spirit: +2.5% every level
 }
 
-# Option B: one curve for levels 1-100 (no WotLK jumps at 60 or 70).
+# Option B (PRIMARY, written to 10_level100_apply.sql): one Overlord-style curve for levels 1-100.
+# Anchored at each class's stock level-1 values (Death Knights use the Warrior level-1 values,
+# since Death Knights start at 55 and match Warriors), so level 1 stays stock and every later
+# level is exactly the chosen percentage bigger than the one before.
 OPTION_B = {
     "XP":       0.090,   # XP needed for the next level: +9.0% every level, starting at level 1 = 400
-    "BaseHP":   0.065,   # base health:  +6.5% every level
-    "BaseMana": 0.050,   # base mana:    +5.0% every level
-    "Stats":    0.020,   # all five primary stats: +2.0% every level
+    "BaseHP":   0.150,   # base health:  +15.0% every level (x2.01 per 5 levels, x4.05 per 10 levels)
+    "BaseMana": 0.120,   # base mana:    +12.0% every level (x1.76 per 5 levels, x3.11 per 10 levels)
+    "Stats":    0.080,   # all five primary stats: +8.0% every level (x1.47 per 5 levels, x2.16 per 10 levels)
 }
+# Server limits (AzerothCore playerbots commit 2a2211cd8):
+#   XP Experience: SQL int unsigned, C++ uint32            -> max 4,294,967,295
+#   BaseHP/BaseMana: SQL int unsigned, C++ uint32           -> max 4,294,967,295
+#   primary stats: SQL int unsigned, but loaded with Get<uint16>() -> max 65,535
+LIMITS = {"XP": 4294967295, "BaseHP": 4294967295, "BaseMana": 4294967295,
+          "Strength": 65535, "Agility": 65535, "Stamina": 65535, "Intellect": 65535, "Spirit": 65535}
 # ============================================================================
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -122,15 +131,36 @@ def stats_option_a(cls):
 
 
 def stats_option_b(cls):
+    """value(L) = stock level-1 value x (1+r)^(L-1). Death Knights (start 55) use Warrior level-1 values."""
     out = {}
     for c, levels in cls.items():
+        anchor = cls[1][1] if c == 6 else levels[1]
         out[c] = {}
         for L in range(min(levels), MAX_LEVEL + 1):
-            out[c][L] = {k: (0 if levels[80][k] == 0 else
-                             rint(levels[80][k] * (1 + rate_for(OPTION_B, k)) ** (L - 80)))
-                         for k in KEYS}
-        out[c][80] = dict(levels[80])  # anchor: exactly stock
+            row = {}
+            for k in KEYS:
+                if anchor[k] == 0:
+                    row[k] = 0
+                elif L == 1:
+                    row[k] = anchor[k]
+                else:
+                    row[k] = max(1, rint(anchor[k] * (1 + rate_for(OPTION_B, k)) ** (L - 1)))
+            out[c][L] = row
     return out
+
+
+def check_limits(xp, stats):
+    """Returns (problems, largest value per column)."""
+    probs = []
+    largest = {"XP": max(xp.values())}
+    for c in stats:
+        for L, row in stats[c].items():
+            for k in KEYS:
+                largest[k] = max(largest.get(k, 0), row[k])
+    for k, v in largest.items():
+        if v > LIMITS[k]:
+            probs.append(f"{k} reaches {v}, above the server limit {LIMITS[k]}")
+    return probs, largest
 
 
 # ---------------------------------------------------------------- SQL
@@ -194,8 +224,8 @@ def sql_option_b(xp, stats, cls):
     s = [HEADER,
          "-- OPTION B: one clean exponential curve for levels 1-100:",
          f"--   XP +{pct(o['XP'])}, base health +{pct(o['BaseHP'])}, base mana +{pct(o['BaseMana'])}, primary stats +{pct(o['Stats'])} every level.",
-         "-- Levels 1-80 CHANGE compared with stock WotLK (level-80 stats stay exactly stock).",
-         "-- Apply EITHER this file OR Option A, not both.\n"]
+         "-- Levels 1-80 CHANGE compared with stock WotLK (level-1 values stay stock).\n-- Safe on top of stock tables, the old PR #11 curve, or Option A: it replaces both tables completely.",
+         "-- Apply EITHER this file OR Option A (10_level100_option_a_81_100.sql), not both.\n"]
     s += BACKUP
     s += ["-- XP needed to go from Level to Level+1, levels 1-99.",
           "DELETE FROM `player_xp_for_level`;",
@@ -585,13 +615,14 @@ def main():
     os.makedirs(SQLDIR, exist_ok=True)
     os.makedirs(DOCDIR, exist_ok=True)
     a_sql = sql_option_a(xa, sa)
+    b_sql = sql_option_b(xb, sb, cls)
     files = {
         os.path.join(SQLDIR, "10_level100_option_a_81_100.sql"): a_sql,
-        os.path.join(SQLDIR, "10_level100_apply.sql"): a_sql,
-        os.path.join(SQLDIR, "12_level100_option_b_full_1_100.sql"): sql_option_b(xb, sb, cls),
+        os.path.join(SQLDIR, "10_level100_apply.sql"): b_sql,
+        os.path.join(SQLDIR, "12_level100_option_b_full_1_100.sql"): b_sql,
         os.path.join(SQLDIR, "90_level100_rollback.sql"): sql_rollback(),
         os.path.join(SQLDIR, "level100.compose.snippet.yml"): COMPOSE,
-        os.path.join(DOCDIR, "level-100-preview.md"): report(stock_xp, cls, xa, sa, xb, sb, xo, so),
+        os.path.join(DOCDIR, "level-100-preview.md"): report_new(stock_xp, cls, xa, sa, xb, sb, xo, so),
     }
     for p, content in files.items():
         with open(p, "w") as f:
@@ -613,7 +644,173 @@ def main():
     for row in curve_checks(stock_xp, cls, xa, sa, xb, sb):
         print("check " + " | ".join(row))
     bad = 0
-    return bad
+    probs, largest = check_limits(xb, sb)
+    for k, v in largest.items():
+        print(f"limit check Option B {k}: largest {v:,} / limit {LIMITS[k]:,}")
+    for p_ in probs:
+        print("LIMIT PROBLEM:", p_)
+    return 1 if probs else bad
+
+
+
+# ---------------------------------------------------------------- new report (Overlord-style 1-100 curve)
+SAMPLE = [1, 20, 50, 80, 90, 100]
+
+
+def mult(rate, n):
+    return (1 + rate) ** n
+
+
+def report_new(stock_xp, cls, xa, sa, xb, sb, xo, so):
+    o = []
+    w = o.append
+    B = OPTION_B
+    w("# Level 100 preview: one smooth Overlord-style curve for levels 1-100 (Phase 5)\n")
+    w("**Status: prepared for review.** David asked for steeper scaling, so that being 5-10 levels higher makes "
+      "beating someone almost impossible, and for one smooth XP curve. Nothing in this branch has been applied to Tower.\n")
+    w("## The curve\n")
+    w("One rule for every level from 1 to 100: **each level is the level before it plus the same percentage.**\n")
+    w("`value at level L = level-1 value x (1 + rate) ^ (L - 1)`\n")
+    w("| What | Growth every level | 5 levels higher | 10 levels higher | 20 levels higher |")
+    w("|---|---:|---:|---:|---:|")
+    for key, label in [("XP", "XP needed for the next level"), ("BaseHP", "Base health"),
+                       ("BaseMana", "Base mana"), ("Stats", "Strength, Agility, Stamina, Intellect, Spirit")]:
+        r = B[key]
+        w(f"| {label} | **+{pct(r)}** | x{mult(r, 5):.2f} | x{mult(r, 10):.2f} | x{mult(r, 20):.2f} |")
+    hs, ss = B["BaseHP"], B["Stats"]
+    w(f"| **Combined edge** (more health AND more damage from stats) | | **x{mult(hs, 5) * mult(ss, 5):.2f}** | "
+      f"**x{mult(hs, 10) * mult(ss, 10):.2f}** | x{mult(hs, 20) * mult(ss, 20):.2f} |\n")
+    w(f"Why a 5-10 level gap is brutal: a character 5 levels higher has about {mult(hs, 5):.1f}x the base health and "
+      f"{mult(ss, 5):.1f}x the base stats, so roughly {mult(hs, 5) * mult(ss, 5):.1f}x the staying power in a fight. "
+      f"At 10 levels higher it is about {mult(hs, 10):.1f}x health and {mult(ss, 10):.1f}x stats, roughly "
+      f"{mult(hs, 10) * mult(ss, 10):.1f}x overall. Gear adds on top of these base values.\n")
+    w("The default file `sql/phase5/level100/10_level100_apply.sql` applies this curve. "
+      "(`12_level100_option_b_full_1_100.sql` is the same file under its older name.) "
+      "The earlier Option A (stock 1-80, gentle 81-100) is still available as `10_level100_option_a_81_100.sql` but is no longer the default.\n")
+
+    # limits
+    probs, largest = check_limits(xb, sb)
+    w("## Server limits (checked against AzerothCore playerbots commit 2a2211cd8)\n")
+    w("| Value | Database column | Database type | Server code type | Safe maximum | Largest value in this curve | OK? |")
+    w("|---|---|---|---|---:|---:|---|")
+    rows = [("XP", "`player_xp_for_level.Experience`", "int unsigned", "uint32", 4294967295),
+            ("BaseHP", "`player_class_stats.BaseHP` (was `player_classlevelstats.basehp`)", "int unsigned", "uint32", 4294967295),
+            ("BaseMana", "`player_class_stats.BaseMana` (was `player_classlevelstats.basemana`)", "int unsigned", "uint32", 4294967295)]
+    for k in STATS:
+        rows.append((k, f"`player_class_stats.{k}` (was `player_levelstats`)", "int unsigned", "read as uint16", 65535))
+    for k, col, sql_t, cpp_t, lim in rows:
+        w(f"| {k} | {col} | {sql_t} | {cpp_t} | {lim:,} | {largest[k]:,} | {'yes' if largest[k] <= lim else 'NO'} |")
+    w("")
+    w("Notes:\n")
+    w("- The old tables `player_levelstats` and `player_classlevelstats` were merged into `player_class_stats` in 2023. "
+      "All of these columns are `int unsigned` in the database.\n")
+    w("- The server reads the five primary stats with `Get<uint16>()`. A value above 65,535 is not cut down; the read fails "
+      "and the stat becomes **0**. So primary stats must stay at or below 65,535. At +8.0% per level the largest stat at "
+      f"level 100 is {max(largest[k] for k in STATS):,}. +8.5% would reach about 74,000 and break, so +8.0% is the steepest clean rate.\n")
+    w("- Health and mana are `uint32` and are computed in floating point, so they have far more room. "
+      "Base health reaches about 53 million at level 100, well under 4.29 billion.\n")
+    w("- Health and mana in game also grow from Stamina and Intellect, including gear. With +8.0% stats, stamina bonuses grow too.\n")
+
+    # milestones
+    w("## Milestones\n")
+    w("### XP\n")
+    w("\"XP to next\" is the experience needed to go from that level to the next one.\n")
+    w("| Level | " + " | ".join(str(L) for L in SAMPLE if L < 100) + " |")
+    w("|---|" + "---:|" * len([L for L in SAMPLE if L < 100]))
+    w("| Stock WotLK XP to next | " + " | ".join(cell(stock_xp.get(L)) for L in SAMPLE if L < 100) + " |")
+    w("| New curve XP to next | " + " | ".join(fmt(xb[L]) for L in SAMPLE if L < 100) + " |")
+    w("| New curve growth vs previous level | " + " | ".join("-" if L == 1 else f"{(xb[L] / xb[L - 1] - 1) * 100:.1f}%" for L in SAMPLE if L < 100) + " |\n")
+    w("| Total XP to reach level | Stock | Old PR #11 curve | New curve |")
+    w("|---:|---:|---:|---:|")
+    for L in [20, 50, 80, 90, 100]:
+        st = fmt(total_xp(stock_xp, L)) if L <= 80 else "- (cap was 80)"
+        w(f"| {L} | {st} | {fmt(total_xp(xo, L))} | {fmt(total_xp(xb, L))} |")
+    w("")
+    w(f"XP grows by exactly +{pct(B['XP'])} every level from 1 to 100, with no jumps at 60 or 70. "
+      f"Reaching 100 takes about {total_xp(xb, 100) / 1e6:.1f} million XP, close to the {total_xp(stock_xp, 80) / 1e6:.1f} million "
+      "stock WotLK needed to reach 80. Early levels need less XP than stock, so the early game is faster.\n")
+
+    for key, title in [("BaseHP", "Base health"), ("BaseMana", "Base mana")]:
+        w(f"### {title}\n")
+        w("| Class | Curve | " + " | ".join(str(L) for L in SAMPLE) + " |")
+        w("|---|---|" + "---:|" * len(SAMPLE))
+        for c in sorted(cls):
+            if cls[c][80][key] == 0:
+                continue
+            w(f"| {CLASS_NAMES[c]} | Stock (1-80) | " + " | ".join(cell(cls[c][L][key] if L in cls[c] else None) for L in SAMPLE) + " |")
+            w(f"| {CLASS_NAMES[c]} | New curve | " + " | ".join(cell(sb[c].get(L, {}).get(key)) for L in SAMPLE) + " |")
+        w("")
+
+    w("### Primary stats (Warrior and Mage)\n")
+    for c in [1, 8]:
+        w(f"**{CLASS_NAMES[c]}**\n")
+        w("| Stat | Curve | " + " | ".join(str(L) for L in SAMPLE) + " |")
+        w("|---|---|" + "---:|" * len(SAMPLE))
+        for k in STATS:
+            w(f"| {k} | Stock (1-80) | " + " | ".join(cell(cls[c][L][k] if L in cls[c] else None) for L in SAMPLE) + " |")
+            w(f"| {k} | New curve | " + " | ".join(cell(sb[c][L][k]) for L in SAMPLE) + " |")
+        w("")
+
+    # gap table
+    w("## Level-gap multipliers\n")
+    w("How much stronger a character is than someone 5 or 10 levels lower, using Warrior base values.\n")
+    w("| Higher level | vs 5 levels lower: health | stats | vs 10 levels lower: health | stats |")
+    w("|---:|---:|---:|---:|---:|")
+    for L in [20, 50, 80, 90, 100]:
+        vals = []
+        for gap in (5, 10):
+            lo = L - gap
+            if lo in sb[1]:
+                vals += [f"x{sb[1][L]['BaseHP'] / sb[1][lo]['BaseHP']:.2f}", f"x{sb[1][L]['Strength'] / sb[1][lo]['Strength']:.2f}"]
+            else:
+                vals += ["-", "-"]
+        w(f"| {L} | " + " | ".join(vals) + " |")
+    w("")
+    w("For comparison, the previous curves:\n")
+    w("| Curve | Health per 5 levels | Health per 10 levels | Stats per 5 levels | Stats per 10 levels |")
+    w("|---|---:|---:|---:|---:|")
+    w(f"| Stock WotLK, around level 70-80 | about x1.35 | about x1.82 | about x1.09 | about x1.20 |")
+    oh = so[1][90]["BaseHP"] / so[1][80]["BaseHP"]
+    os_ = so[1][90]["Strength"] / so[1][80]["Strength"]
+    w(f"| Old PR #11 curve, 80 to 90 | - | x{oh:.2f} | - | x{os_:.2f} |")
+    w(f"| **New curve** | **x{mult(hs, 5):.2f}** | **x{mult(hs, 10):.2f}** | **x{mult(ss, 5):.2f}** | **x{mult(ss, 10):.2f}** |\n")
+
+    # proof
+    w("## Proof: the growth is constant every level\n")
+    w("Warrior, levels 80 to 86 (growth compared with the level before):\n")
+    w("| Value | 80 | 81 | 82 | 83 | 84 | 85 | 86 |")
+    w("|---|---:|---:|---:|---:|---:|---:|---:|")
+    for k in ["BaseHP", "Stamina", "Strength"]:
+        vals = [sb[1][L][k] for L in range(80, 87)]
+        w(f"| {k} | " + " | ".join(fmt(v) for v in vals) + " |")
+        w(f"| {k} growth | - | " + " | ".join(f"{(b / a - 1) * 100:.2f}%" for a, b in zip(vals, vals[1:])) + " |")
+    w("")
+    w("Early levels, Warrior base health 1 to 8 (small whole numbers round a little):\n")
+    w("| Level | " + " | ".join(str(L) for L in range(1, 9)) + " |")
+    w("|---|" + "---:|" * 8)
+    vals = [sb[1][L]["BaseHP"] for L in range(1, 9)]
+    w("| Base health | " + " | ".join(fmt(v) for v in vals) + " |")
+    w("| Growth | - | " + " | ".join(f"{(b / a - 1) * 100:.1f}%" for a, b in zip(vals, vals[1:])) + " |\n")
+    w("The game stores whole numbers, so at low levels, where values are small (20-50), a single step can look a few "
+      "percent off. Every stored value is still the exact curve rounded to the nearest whole number, and from about "
+      "level 20 up the steps match the percentage closely.\n")
+
+    w("## Things to know\n")
+    w("- Levels 1-80 change compared with stock WotLK. Level-1 values stay stock. Death Knights start at 55 and follow the Warrior curve.\n")
+    w("- Existing characters keep their level, but their stats and the XP needed for the next level change after the server restarts.\n")
+    w("- Mobs, quests and gear are NOT rescaled by these tables. With this steeper player curve, stock mobs above level 80 "
+      "(and even some below) will become much easier for players near or above their level. Mob scaling is a separate follow-up.\n")
+    w("- Quest XP rewards come from a client data table indexed by quest level; quests above level 80 may give no XP until that table is extended.\n")
+    w("- Talent points keep growing by one per level, so level 100 has 91 points.\n")
+    w("- Playerbots and dungeon balance above 80 have not been tested.\n")
+    w("## Files\n")
+    w("- `tools/phase5/generate_level100.py`: regenerates everything; the percentages are at the top.\n")
+    w("- `sql/phase5/level100/10_level100_apply.sql`: the new 1-100 curve (default).\n")
+    w("- `sql/phase5/level100/12_level100_option_b_full_1_100.sql`: identical copy of the default file.\n")
+    w("- `sql/phase5/level100/10_level100_option_a_81_100.sql`: older gentle Option A (not default).\n")
+    w("- `sql/phase5/level100/90_level100_rollback.sql`: restores the stock tables.\n")
+    w("- `tools/phase5/verify_level100_clean.sh`: checks on a local database copy; log in `docs/level-100-verification.log`.\n")
+    return "\n".join(o)
 
 
 if __name__ == "__main__":

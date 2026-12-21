@@ -25,9 +25,9 @@ PASS: Option A: class_stats 1-80 unchanged from stock
 PASS: ran 90_level100_rollback.sql
 PASS: Option A -> rollback restored stock xp
 PASS: Option A -> rollback restored stock class_stats
-== Option B
-PASS: ran 12_level100_option_b_full_1_100.sql
-PASS: ran 12_level100_option_b_full_1_100.sql
+== New curve (Option B, default 10_level100_apply.sql): one steep curve for levels 1-100
+PASS: ran 10_level100_apply.sql
+PASS: ran 10_level100_apply.sql
 PASS: Option B: running twice gives the same result
 PASS: Option B: xp rows = 99 (levels 1-99)
 PASS: Option B: class_stats rows 81-100 = 200 (10 classes x 20)
@@ -43,12 +43,25 @@ PASS: Option B: Stamina never drops between any levels
 PASS: Option B: Intellect never drops between any levels
 PASS: Option B: Spirit never drops between any levels
 PASS: Option B: class_stats = stock rows + 200 (same levels per class as stock, plus 81-100)
-PASS: Option B: level-80 stats exactly stock
+PASS: New curve: level-1 stats exactly stock
+PASS: New curve: every primary stat <= 65,535 (uint16 server read limit); max 46847
+PASS: New curve: base health/mana fit uint32; max 53099391
+PASS: New curve: XP fits uint32; max 1861473
+PASS: New curve: no zero health/mana/stats (except mana for Warrior, Rogue, Death Knight)
+PASS: New curve: BaseHP follows x1.15 per level exactly (within rounding) for every class and level
+PASS: New curve: BaseMana follows x1.12 per level exactly (within rounding) for every class and level
+PASS: New curve: Strength follows x1.08 per level exactly (within rounding) for every class and level
+PASS: New curve: Agility follows x1.08 per level exactly (within rounding) for every class and level
+PASS: New curve: Stamina follows x1.08 per level exactly (within rounding) for every class and level
+PASS: New curve: Intellect follows x1.08 per level exactly (within rounding) for every class and level
+PASS: New curve: Spirit follows x1.08 per level exactly (within rounding) for every class and level
+PASS: New curve: XP follows x1.09 per level exactly (within rounding), levels 1-99
+gap check warrior: L80/L75 HP x2.01 Str x1.47; L80/L70 HP x4.05 Str x2.16
 PASS: Option B: level-1 XP = 400 (stock)
 PASS: ran 90_level100_rollback.sql
 PASS: Option B -> rollback restored stock xp
 PASS: Option B -> rollback restored stock class_stats
-== switching: old PR #11 proposal -> Option A -> Option B -> rollback
+== switching: old PR #11 proposal -> Option A -> new curve -> Option A -> rollback
 PASS: ran lvl100_old_apply.sql
 PASS: ran 10_level100_option_a_81_100.sql
 PASS: Old -> Option A: xp rows = 99 (levels 1-99)
@@ -57,7 +70,7 @@ PASS: Old -> Option A: no rows above level 100
 PASS: Old -> Option A: no duplicate xp keys
 PASS: Old -> Option A: no duplicate class_stats keys
 PASS: Old -> Option A: no leftover rows
-PASS: ran 12_level100_option_b_full_1_100.sql
+PASS: ran 10_level100_apply.sql
 PASS: Option A -> Option B gives the same Option B result
 PASS: ran 10_level100_option_a_81_100.sql
 PASS: Option B -> Option A gives the same Option A result
@@ -69,4 +82,26 @@ PASS: Option B -> Option A: no duplicate class_stats keys
 PASS: ran 90_level100_rollback.sql
 PASS: Switching -> rollback restored stock xp
 PASS: Switching -> rollback restored stock class_stats
+== upgrade in place: old PR #11 curve (as on Tower) -> new curve via 10_level100_apply.sql
+PASS: ran lvl100_old_apply.sql
+PASS: ran 10_level100_apply.sql
+PASS: Old PR #11 curve -> new curve gives exactly the new curve
+PASS: Upgrade: xp rows = 99 (levels 1-99)
+PASS: Upgrade: class_stats rows 81-100 = 200 (10 classes x 20)
+PASS: Upgrade: no rows above level 100
+PASS: Upgrade: no duplicate xp keys
+PASS: Upgrade: no duplicate class_stats keys
+PASS: Option B: xp strictly rising every level
+PASS: Option B: BaseHP never drops between any levels
+PASS: Option B: BaseMana never drops between any levels
+PASS: Option B: Strength never drops between any levels
+PASS: Option B: Agility never drops between any levels
+PASS: Option B: Stamina never drops between any levels
+PASS: Option B: Intellect never drops between any levels
+PASS: Option B: Spirit never drops between any levels
+PASS: Upgrade: no leftover rows
+PASS: Upgrade: backup still holds stock XP
+PASS: ran 90_level100_rollback.sql
+PASS: Upgrade -> rollback restored stock xp
+PASS: Upgrade -> rollback restored stock class_stats
 ALL CHECKS PASSED
