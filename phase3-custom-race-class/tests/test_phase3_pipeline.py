@@ -1,9 +1,11 @@
-"""Unit tests for Phase 3 custom race (Duskborn) & class (Runecaster) pipeline.
+"""Unit tests for Phase 3 custom race (Duskborn) & classes (Runecaster, Bard) pipeline.
 
 Uses synthetic WotLK 3.3.5a WDBC files (zero Blizzard data) to verify:
   1. wdbc_ext.py reads/writes uint32, uint8 (CharBaseInfo), and mixed (CharStartOutfit) DBCs.
-  2. build_race_class_patch.py patches all 7 DBCs cleanly and emits spell_dbc SQL.
-  3. generate_sql.py emits valid modern + legacy SQL and rollback SQL with Mulgore start coords.
+  2. build_race_class_patch.py patches all 7 DBCs cleanly (11 races x 12 classes = 132 combos,
+     264 outfits, 39 custom spells incl. 33 Bard spells 90120..90152) and emits spell_dbc SQL.
+  3. generate_sql.py emits valid modern (Overlord 1..100 exponential curve) + legacy SQL
+     and rollback SQL with Mulgore start coords.
 """
 import os
 import shutil
@@ -49,6 +51,7 @@ def make_synthetic_dbcs(dbc_dir):
     c = DBC("<60I", 60, [])
     for cid, name, fname, ptype, fam in [
         (1, "Warrior", "WARRIOR", 1, 4),
+        (7, "Shaman",  "SHAMAN",  0, 11),
         (8, "Mage",    "MAGE",    0, 3),
         (9, "Warlock", "WARLOCK", 0, 5),
     ]:
@@ -69,7 +72,7 @@ def make_synthetic_dbcs(dbc_dir):
     cso = DBC("<I4B72i", 77, [])
     oid = 1
     for rid in (1, 5, 7, 10, 11):
-        for cid in (1, 4, 5, 8, 9):
+        for cid in (1, 4, 5, 7, 8, 9):
             for g in (0, 1):
                 row = [oid, rid, cid, g, 0] + [-1] * 72
                 row[5] = 35   # Bent Staff
@@ -89,25 +92,60 @@ def make_synthetic_dbcs(dbc_dir):
     # 6. SkillRaceClassInfo.dbc (<8I)
     srci = DBC("<8I", 8, [])
     srci.records.append([1, 415, 0, 1 << 7, 0, 0, 0, 0])   # Cloth (Mage bit)
-    srci.records.append([2, 136, 0, 1 << 7, 0, 0, 0, 0])   # Staves (Mage bit)
-    srci.records.append([3, 109, 1 << 9, 0, 0, 0, 0, 0])   # Orcish (Blood Elf bit)
-    srci.records.append([4, 98,  1 << 0, 0, 0, 0, 0, 0])   # Common (Human bit)
+    srci.records.append([2, 414, 0, 1 << 3, 0, 0, 0, 0])   # Leather (Rogue bit)
+    srci.records.append([3, 136, 0, 1 << 7, 0, 0, 0, 0])   # Staves (Mage bit)
+    srci.records.append([4, 109, 1 << 9, 0, 0, 0, 0, 0])   # Orcish (Blood Elf bit)
+    srci.records.append([5, 98,  1 << 0, 0, 0, 0, 0, 0])   # Common (Human bit)
     srci.save(os.path.join(dbc_dir, "SkillRaceClassInfo.dbc"))
 
-    # 7. Spell.dbc (<234I)
+    # 7. Spell.dbc (<234I) — all clone_from IDs referenced in config/spells.yaml
     sp = DBC("<234I", 234, [])
     for sid, name in [
         (133, "Fireball"),
         (168, "Frost Armor"),
+        (585, "Smite"),
+        (988, "Dispel Magic"),
+        (1044, "Hand of Freedom"),
+        (1064, "Chain Heal"),
         (1449, "Arcane Explosion"),
         (2050, "Lesser Heal"),
+        (2136, "Fire Blast"),
+        (8122, "Psychic Scream"),
+        (10060, "Power Infusion"),
+        (10308, "Hammer of Justice"),
+        (20066, "Repentance"),
+        (20217, "Blessing of Kings"),
         (20579, "Shadow Resistance"),
         (28730, "Arcane Torrent"),
+        (30283, "Shadowfury"),
+        (31661, "Dragon's Breath"),
+        (32182, "Heroism"),
+        (48161, "Power Word: Fortitude"),
+        (48469, "Mark of the Wild"),
+        (66, "Invisibility"),
+        (130, "Slow Fall"),
+        (589, "Shadow Word: Pain"),
+        (1953, "Blink"),
+        (8012, "Purge"),
+        (11305, "Sprint"),
+        (15487, "Silence"),
+        (26669, "Evasion"),
+        (29166, "Innervate"),
+        (31589, "Slow"),
+        (43002, "Arcane Brilliance"),
+        (43039, "Ice Barrier"),
+        (44781, "Arcane Barrage"),
+        (48072, "Prayer of Healing"),
+        (48171, "Resurrection"),
+        (48932, "Blessing of Might"),
+        (53308, "Entangling Roots"),
     ]:
         row = [0] * 234
         row[0] = sid
         row[12] = 0x80000000 if sid == 2050 else 0  # unsigned ShapeshiftMask regression
         row[47] = 0x41C00000 if sid == 133 else 0   # float 24.0f Speed regression
+        row[41] = 3 if sid in (11305, 26669) else 0  # Energy -> overridden to Mana (0)
+        row[52] = 17056 if sid in (130, 43002) else 0  # Reagent -> cleared by clear_reagents
         row[136] = sp.add_string(name)
         sp.records.append(row)
     sp.save(os.path.join(dbc_dir, "Spell.dbc"))
@@ -141,7 +179,7 @@ class TestPhase3Pipeline(unittest.TestCase):
         self.assertEqual(dusk[1], 0)
         self.assertEqual(races.get_string(dusk[14]), "Duskborn")
 
-        # Verify ChrClasses.dbc has Runecaster (ID 10, Mana=0)
+        # Verify ChrClasses.dbc has Runecaster (ID 10) & Bard (ID 12), both Mana=0
         classes = DBC.load(os.path.join(stage, "ChrClasses.dbc"), fmt="<60I")
         rc = classes.find(10)
         self.assertIsNotNone(rc)
@@ -149,18 +187,27 @@ class TestPhase3Pipeline(unittest.TestCase):
         self.assertEqual(classes.get_string(rc[4]), "Runecaster")
         self.assertEqual(classes.get_string(rc[55]), "RUNECASTER")
 
-        # Verify CharBaseInfo.dbc has (12, 10) and (1, 10)
-        cbi = DBC.load(os.path.join(stage, "CharBaseInfo.dbc"), fmt="<2B")
-        pairs = {(r[0], r[1]) for r in cbi.records}
-        self.assertIn((12, 10), pairs)
-        self.assertIn((1, 10), pairs)
-        self.assertIn((12, 8), pairs)
+        bard = classes.find(12)
+        self.assertIsNotNone(bard)
+        self.assertEqual(bard[2], 0)
+        self.assertEqual(classes.get_string(bard[4]), "Bard")
+        self.assertEqual(classes.get_string(bard[55]), "BARD")
 
-        # Verify CharStartOutfit.dbc has Duskborn Runecaster Male & Female
+        # Verify CharBaseInfo.dbc has all 11 races x 12 classes = 132 pairs
+        cbi = DBC.load(os.path.join(stage, "CharBaseInfo.dbc"), fmt="<2B")
+        cbi_pairs = {(r[0], r[1]) for r in cbi.records if r[0] in (1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12)}
+        self.assertEqual(len(cbi_pairs), 132)
+        self.assertIn((12, 10), cbi_pairs)
+        self.assertIn((12, 12), cbi_pairs)
+        self.assertIn((1, 12), cbi_pairs)
+
+        # Verify CharStartOutfit.dbc has all 132 combos x 2 genders = 264 rows
         cso = DBC.load(os.path.join(stage, "CharStartOutfit.dbc"), fmt="<I4B72i")
-        combos = {(r[1], r[2], r[3]) for r in cso.records}
-        self.assertIn((12, 10, 0), combos)
-        self.assertIn((12, 10, 1), combos)
+        outfit_combos = {(r[1], r[2], r[3]) for r in cso.records}
+        for rid in (1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12):
+            for cid in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12):
+                self.assertIn((rid, cid, 0), outfit_combos)
+                self.assertIn((rid, cid, 1), outfit_combos)
 
         # Verify CharSections.dbc replaced Fel Orc (race 12) with Blood Elf clones
         cs = DBC.load(os.path.join(stage, "CharSections.dbc"), fmt="<10I")
@@ -168,24 +215,17 @@ class TestPhase3Pipeline(unittest.TestCase):
         self.assertEqual(len(dusk_secs), 2)
         self.assertEqual({cs.get_string(r[4]) for r in dusk_secs}, {"Skin1", "Skin2"})
 
-        # Verify SkillRaceClassInfo.dbc updated RaceMask (bit 11) and ClassMask (bit 9)
+        # Verify SkillRaceClassInfo.dbc updated Runecaster (bit 9) and Bard (bit 11)
         srci = DBC.load(os.path.join(stage, "SkillRaceClassInfo.dbc"), fmt="<8I")
         cloth = next(r for r in srci.records if r[1] == 415)
+        leather = next(r for r in srci.records if r[1] == 414)
         orcish = next(r for r in srci.records if r[1] == 109)
         self.assertTrue(cloth[3] & (1 << 9))
-        # Languages stay race-locked in the DBC; Duskborn gets Orcish + Common from playercreateinfo_skills.
+        self.assertTrue(cloth[3] & (1 << 11))
+        self.assertTrue(leather[3] & (1 << 11))
         self.assertFalse(orcish[2] & (1 << 11))
-        # Any race can be any class: 11 races x 11 classes = 121 CharBaseInfo pairs,
-        # and 2 genders each = 242 CharStartOutfit rows.
-        cbi_pairs = {(r[0], r[1]) for r in cbi.records if r[0] in (1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12)}
-        self.assertEqual(len(cbi_pairs), 121)
-        outfit_combos = {(r[1], r[2], r[3]) for r in cso.records}
-        for rid in (1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12):
-            for cid in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11):
-                self.assertIn((rid, cid, 0), outfit_combos)
-                self.assertIn((rid, cid, 1), outfit_combos)
 
-        # Verify Spell.dbc has all 6 custom spells (90101..90102, 90110..90113)
+        # Verify Spell.dbc has all 22 custom spells (Duskborn + Runecaster + 16 Bard spells)
         sp = DBC.load(os.path.join(stage, "Spell.dbc"), fmt="<234I")
         for sid, expected_name in [
             (90101, "Lantern's Grace"),
@@ -194,16 +234,58 @@ class TestPhase3Pipeline(unittest.TestCase):
             (90111, "Lampwright's Ward"),
             (90112, "Sigil of Mending"),
             (90113, "Arcane Lantern"),
+            (90120, "Sonic Chord"),
+            (90121, "Inspire Courage"),
+            (90122, "Soothing Melody"),
+            (90123, "Fascinate"),
+            (90124, "Countersong"),
+            (90125, "Shatter"),
+            (90126, "Inspire Competence"),
+            (90127, "Sound Burst"),
+            (90128, "Resonant Mend"),
+            (90129, "Haste Tempo"),
+            (90130, "Dirge of Doom"),
+            (90131, "Inspire Greatness"),
+            (90132, "Song of Freedom"),
+            (90133, "Inspire Heroics"),
+            (90134, "Greater Shout"),
+            (90135, "Irresistible Rhythm"),
+            (90136, "Feather Fall"),
+            (90137, "Blur"),
+            (90138, "Mirror Ward"),
+            (90139, "Invisibility"),
+            (90140, "Shadow Walk"),
+            (90141, "Dimension Door"),
+            (90142, "Dispel Magic"),
+            (90143, "Silence"),
+            (90144, "Song of Rest"),
+            (90145, "Heroism"),
+            (90146, "Reviving Aria"),
+            (90147, "Mass Soothing Melody"),
+            (90148, "Good Hope"),
+            (90149, "Dissonant Chord"),
+            (90150, "Slow Tempo"),
+            (90151, "Paralytic Note"),
+            (90152, "Crescendo"),
         ]:
             row = sp.find(sid)
             self.assertIsNotNone(row, f"Missing spell {sid}")
             self.assertEqual(sp.get_string(row[136]), expected_name)
+        # Verify power_type=0 override and reagent clearing on Bard spells
+        for sid in (90137, 90140):
+            self.assertEqual(sp.find(sid)[41], 0, f"Spell {sid} should use Mana (power_type=0)")
+        for sid in (90136, 90148):
+            self.assertEqual(sp.find(sid)[52], 0, f"Spell {sid} should have reagents cleared")
 
         # Verify SQL file emitted with proper unsigned int & float formatting
         with open(spell_sql, encoding="utf-8") as fh:
             sql_text = fh.read()
         self.assertIn("DELETE FROM `spell_dbc` WHERE `ID` = 90110;", sql_text)
-        self.assertIn("'Rune Bolt'", sql_text)
+        self.assertIn("DELETE FROM `spell_dbc` WHERE `ID` = 90120;", sql_text)
+        self.assertIn("DELETE FROM `spell_dbc` WHERE `ID` = 90135;", sql_text)
+        self.assertIn("DELETE FROM `spell_dbc` WHERE `ID` = 90152;", sql_text)
+        self.assertIn("'Crescendo'", sql_text)
+        self.assertIn("'Irresistible Rhythm'", sql_text)
         self.assertIn("2147483648", sql_text)
         self.assertNotIn("-2147483648", sql_text)
         self.assertIn(", 24, ", sql_text)
@@ -213,17 +295,21 @@ class TestPhase3Pipeline(unittest.TestCase):
         with open(os.path.join(self.sql_out, "01_playercreateinfo_duskborn_runecaster.sql"), encoding="utf-8") as fh:
             p1 = fh.read()
         self.assertIn("(12, 10, 1, 215, -2917.58, -257.98, 52.9968, 0.0)", p1)
+        self.assertIn("(12, 12, 1, 215, -2917.58, -257.98, 52.9968, 0.0)", p1)
+        self.assertIn("(1, 12, 1, 215, -2917.58, -257.98, 52.9968, 0.0)", p1)
         self.assertIn("(12, 6, 609, 4298, 2355.84, -5664.77, 426.028, 3.65997)", p1)
-        self.assertIn("(1, 3, 1, 215, -2917.58, -257.98, 52.9968, 0.0)", p1)
-        self.assertIn("(10, 1, 1, 215, -2917.58, -257.98, 52.9968, 0.0)", p1)
         self.assertIn("(2048, 0, 90101,", p1)
         self.assertIn("(0, 512, 90110,", p1)
+        self.assertIn("(0, 2048, 90120,", p1)
+        self.assertIn("(0, 2048, 198,", p1)
 
         with open(os.path.join(self.sql_out, "02_player_stats_modern.sql"), encoding="utf-8") as fh:
             p2 = fh.read()
         self.assertIn("(12, -2, 0, 1, 3, 1);", p2)
-        self.assertIn("(10, 80, 7450, 3500,", p2)
+        self.assertIn("(10, 1, 40, 110,", p2)
         self.assertIn("(10, 100, ", p2)
+        self.assertIn("(12, 1, 50, 110,", p2)
+        self.assertIn("(12, 100, 51057107, 8203080, 38700, 44810, 42773, 46847, 44810);", p2)
 
         with open(os.path.join(self.sql_out, "03_player_stats_legacy.sql"), encoding="utf-8") as fh:
             p3 = fh.read()
@@ -232,8 +318,9 @@ class TestPhase3Pipeline(unittest.TestCase):
 
         with open(os.path.join(self.sql_out, "99_rollback_phase3.sql"), encoding="utf-8") as fh:
             p99 = fh.read()
-        self.assertIn("DELETE FROM `playercreateinfo` WHERE `race` = 12 OR `class` = 10;", p99)
-
+        self.assertIn("DELETE FROM `playercreateinfo` WHERE `race` = 12 OR `class` IN (10, 12);", p99)
+        self.assertIn("90135", p99)
+        self.assertIn("90152", p99)
 
     def test_allow_partial_dbcs(self):
         partial_dir = os.path.join(self.tmp, "partial_in")

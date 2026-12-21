@@ -20,6 +20,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 
 SPELL_FIELDS = 234
+F_POWER_TYPE = 41
+F_REAGENT_START, F_REAGENT_END = 52, 68
 F_DIESIDES, F_BASEPTS = 74, 80
 F_NAME, F_RANK, F_DESC, F_TIP = 136, 153, 170, 187
 MIN_CUSTOM_SPELL_ID = 90000
@@ -118,7 +120,7 @@ def patch_chr_classes(dbc, classes_cfg):
 
 
 ALL_PLAYABLE_RACES = [1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12]
-ALL_PLAYABLE_CLASSES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+ALL_PLAYABLE_CLASSES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
 ALL_PLAYABLE_RACE_MASK = sum(1 << (r - 1) for r in ALL_PLAYABLE_RACES)  # 3839
 
 # Racial / language / racial-mount skills stay race-locked on purpose.
@@ -154,8 +156,7 @@ def patch_char_start_outfit(dbc, races_cfg, classes_cfg):
     """
     race = races_cfg["races"][0]
     clone_race = int(race["clone_from_race"])
-    class_id = int(classes_cfg["classes"][0]["id"])
-    clone_class = int(classes_cfg["classes"][0]["clone_from_class"])
+    custom_clone = {int(c["id"]): int(c["clone_from_class"]) for c in classes_cfg["classes"]}
 
     existing = {(r[1], r[2], r[3]) for r in dbc.records}
     next_id = dbc.max_id(0) + 1
@@ -179,7 +180,7 @@ def patch_char_start_outfit(dbc, races_cfg, classes_cfg):
             for gender in (0, 1):
                 if (rid, cid, gender) in existing:
                     continue
-                tpl_class = clone_class if cid == class_id else cid
+                tpl_class = custom_clone.get(cid, cid)
                 tpl = find(rid, tpl_class, gender)
                 if tpl is None and rid == int(race["id"]):
                     tpl = find(clone_race, tpl_class, gender)
@@ -224,17 +225,26 @@ def patch_char_sections(dbc, races_cfg):
 
 
 def patch_skill_race_class_info(dbc, races_cfg, classes_cfg):
-    """Open class, weapon, armor and profession skills to all 11 races and to Runecaster.
+    """Open class, weapon, armor and profession skills to all 11 races and custom classes.
 
     - RaceMask: for every row that is not a racial/language/racial-mount skill and that
       allows at least one stock playable race, add all 11 playable race bits (incl. Duskborn 2048).
-    - ClassMask: rows that include Mage (bit 128) also get Runecaster (bit 512), except the
-      Mage talent trees (Arcane 237, Fire 8, Frost 6), so Runecaster keeps its own spells.
+    - ClassMask:
+      - Runecaster (ID 10, bit 512): rows that include Mage (bit 128), except Mage talent trees
+        (Arcane 237, Fire 8, Frost 6).
+      - Bard (ID 12, bit 2048): Bard weapon/armor/riding/defense skills (Cloth 415, Leather 414,
+        Swords 43, Daggers 173, Maces 54, Bows 45, Crossbows 226, Wands 228, Staves 136,
+        Defense 95, Unarmed 162, Riding 762) plus shared profession/secondary skills (rows allowing both
+        Warrior and Mage).
     Returns the number of rows changed.
     """
+    warrior_bit = 1 << (1 - 1)
     mage_bit = 1 << (8 - 1)
-    runecaster_bit = 1 << (int(classes_cfg["classes"][0]["id"]) - 1)
+    custom_ids = {int(c["id"]) for c in classes_cfg["classes"]}
+    runecaster_bit = (1 << (10 - 1)) if 10 in custom_ids else 0
+    bard_bit = (1 << (12 - 1)) if 12 in custom_ids else 0
     mage_trees = {6, 8, 237}
+    bard_skills = {415, 414, 43, 173, 54, 45, 226, 228, 136, 95, 162, 762}
     stock_mask = ALL_PLAYABLE_RACE_MASK & ~(1 << 11)
     changed = 0
     for rec in dbc.records:
@@ -242,8 +252,11 @@ def patch_skill_race_class_info(dbc, races_cfg, classes_cfg):
         skill_id = rec[1]
         if skill_id not in RACE_LOCKED_SKILLS and rec[2] != 0 and (rec[2] & stock_mask):
             rec[2] |= ALL_PLAYABLE_RACE_MASK
-        if rec[3] != 0 and (rec[3] & mage_bit) and skill_id not in mage_trees:
+        if runecaster_bit and rec[3] != 0 and (rec[3] & mage_bit) and skill_id not in mage_trees:
             rec[3] |= runecaster_bit
+        if bard_bit and rec[3] != 0:
+            if skill_id in bard_skills or ((rec[3] & mage_bit) and (rec[3] & warrior_bit)):
+                rec[3] |= bard_bit
         if (rec[2], rec[3]) != before:
             changed += 1
     return changed
@@ -267,6 +280,11 @@ def patch_spells(dbc, spells_cfg):
         for field, key in ((F_NAME, "name"), (F_RANK, "rank"), (F_DESC, "description"), (F_TIP, "tooltip")):
             if key in s:
                 rec[field] = dbc.add_string(s[key])
+        if "power_type" in s:
+            rec[F_POWER_TYPE] = int(s["power_type"]) & 0xFFFFFFFF
+        if s.get("clear_reagents"):
+            for ridx in range(F_REAGENT_START, F_REAGENT_END):
+                rec[ridx] = 0
         for eff in s.get("effects", []):
             i = int(eff["index"])
             if "base_points" in eff:
