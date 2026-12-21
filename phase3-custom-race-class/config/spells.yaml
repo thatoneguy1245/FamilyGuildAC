@@ -1,7 +1,9 @@
-# Family Guild Phase 3 — Custom Racial & Class Spells (IDs 90101–90113)
-# Cleanly separated from Phase 1 Fireball IDs (90001–90003).
-# Each entry clones a proven built-in 3.3.5a Spell.dbc row so animations,
-# sounds, and client tooltips render reliably without custom art.
+# Family Guild Phase 3 — Custom Racial & Class Spells (WotLK 3.3.5a)
+# Reserved ID ranges:
+#   90101–90102 : Duskborn racials
+#   90110–90113 : Runecaster starter spells
+#   90120–90152 : Bard D&D 3.5e / Overlord spell kit (33 spells; reserved 90120–90155)
+# Never overlaps Phase 5 custom spells (90001–90065).
 
 spells:
   # --- Duskborn Racials (90101–90102) ---
@@ -67,3 +69,309 @@ spells:
       - index: 0
         base_points: 29      # 30–36 AoE damage at Rank 1
         die_sides: 7
+
+  # --- Bard D&D 3.5e / Overlord Spell Kit (90120–90152) ---
+  - id: 90120
+    clone_from: 585          # Smite (Rank 1, Mana)
+    name: "Sonic Chord"
+    rank: "Bard Level 1"
+    description: "Strikes a sharp harmonic chord that lances into the enemy, dealing $s1 sonic damage."
+    tooltip: ""
+    effects:
+      - index: 0
+        base_points: 23      # 24–30 sonic damage
+        die_sides: 7
+
+  - id: 90121
+    clone_from: 20217        # Blessing of Kings (Mana, +10% all stats, scales cleanly to lvl 100)
+    name: "Inspire Courage"
+    rank: "Bardic Music"
+    description: "Sings a rousing battle anthem that bolsters an ally's resolve, increasing all attributes by $s1% for 10 min."
+    tooltip: "All attributes increased by $s1%."
+    effects:
+      - index: 0
+        base_points: 9       # +10% all stats
+        die_sides: 1
+
+  - id: 90122
+    clone_from: 2050         # Lesser Heal (Rank 1, Mana)
+    name: "Soothing Melody"
+    rank: "Bard Level 1"
+    description: "Weaves a gentle restorative ballad (Cure Light Wounds) around a friendly target, healing them for $s1."
+    tooltip: ""
+    effects:
+      - index: 0
+        base_points: 53      # 54–63 healing
+        die_sides: 10
+
+  - id: 90123
+    clone_from: 20066        # Repentance (Mana, broad incapacitate)
+    name: "Fascinate"
+    rank: "Bardic Music"
+    description: "Captivates the target with a mesmerizing cadence, incapacitating them in a musical trance. Any damage breaks the effect."
+    tooltip: "Entranced by bardic music."
+
+  - id: 90124
+    clone_from: 988          # Dispel Magic (Rank 2, Mana, 0 reagents)
+    name: "Countersong"
+    rank: "Bardic Music"
+    description: "Projects a resonant counter-melody that shatters hostile enchantments, dispelling up to 2 magical effects from the target."
+    tooltip: ""
+
+  - id: 90125
+    clone_from: 2136         # Fire Blast (Rank 1, Mana, instant)
+    name: "Shatter"
+    rank: "Bard Level 14"
+    description: "Unleashes a sudden discordant shockwave that rattles armor and blasts the target for $s1 sonic damage."
+    tooltip: ""
+    effects:
+      - index: 0
+        base_points: 84      # 85–102 instant sonic burst
+        die_sides: 18
+
+  - id: 90126
+    clone_from: 10060        # Power Infusion (Mana, +20% spell haste & -20% mana cost)
+    name: "Inspire Competence"
+    rank: "Bardic Music"
+    description: "Quickens an ally's focus with a crisp rhythmic cadence, increasing spell casting speed by $s1% and reducing mana costs by 20% for 15 sec."
+    tooltip: "Spell casting speed increased by $s1% and mana cost reduced by 20%."
+
+  - id: 90127
+    clone_from: 30283        # Shadowfury (Rank 1, Mana, AoE damage + 3 sec stun)
+    name: "Sound Burst"
+    rank: "Bard Level 22"
+    description: "Detonates a concussive sonic chord at the target area, dealing $s1 damage and stunning all enemies within 8 yards for 3 sec."
+    tooltip: "Stunned by a concussive sonic blast."
+    effects:
+      - index: 0
+        base_points: 349     # 350–399 AoE sonic damage
+        die_sides: 50
+
+  - id: 90128
+    clone_from: 1064         # Chain Heal (Rank 1, Mana, arcs to nearby allies)
+    name: "Resonant Mend"
+    rank: "Bard Level 28"
+    description: "Sings a rich harmonic chord (Cure Serious Wounds) that heals a friendly target for $s1 and echoes to nearby wounded allies."
+    tooltip: ""
+    effects:
+      - index: 0
+        base_points: 379     # 380–429 harmonic heal
+        die_sides: 50
+
+  - id: 90129
+    clone_from: 32182        # Heroism (Mana, party-wide +30% haste for 40 sec)
+    name: "Haste Tempo"
+    rank: "Bardic Music"
+    description: "Drives the party into a blistering war-march tempo, increasing melee, ranged, and spell casting speed by $s1% for 40 sec."
+    tooltip: "Melee, ranged, and spell haste increased by $s1%."
+
+  - id: 90130
+    clone_from: 8122         # Psychic Scream (Rank 1, Mana, AoE fear)
+    name: "Dirge of Doom"
+    rank: "Bardic Music"
+    description: "Plays an ominous funeral chord that strikes nearby enemies with overwhelming dread, causing them to flee in terror."
+    tooltip: "Stricken with dread by a bardic dirge."
+
+  - id: 90131
+    clone_from: 48161        # Power Word: Fortitude (Rank 8, Mana, 0 reagents)
+    name: "Inspire Greatness"
+    rank: "Bardic Music"
+    description: "Sings an epic saga of heroism that swells a friendly target's vitality, increasing Stamina by $s1 for 30 min."
+    tooltip: "Stamina increased by $s1."
+    effects:
+      - index: 0
+        base_points: 199     # +200 Stamina
+        die_sides: 1
+
+  - id: 90132
+    clone_from: 1044         # Hand of Freedom (Mana, removes & prevents roots/snares)
+    name: "Song of Freedom"
+    rank: "Bardic Music"
+    description: "Chants a liberating melody over a friendly target, freeing them from roots and snares and granting immunity to movement-impairing effects for 6 sec."
+    tooltip: "Immune to movement-impairing effects."
+
+  - id: 90133
+    clone_from: 48469        # Mark of the Wild (Rank 9, Mana, 0 reagents, armor+stats+resists)
+    name: "Inspire Heroics"
+    rank: "Bardic Music"
+    description: "Performs a grand heroic symphony that bolsters an ally's defenses, increasing Armor by $s1, all attributes by $s2, and all resistances by $s3 for 30 min."
+    tooltip: "Armor increased by $s1, all attributes by $s2, and all resistances by $s3."
+    effects:
+      - index: 0
+        base_points: 999     # +1000 Armor
+        die_sides: 1
+      - index: 1
+        base_points: 49      # +50 all attributes
+        die_sides: 1
+      - index: 2
+        base_points: 74      # +75 all resistances
+        die_sides: 1
+
+  - id: 90134
+    clone_from: 31661        # Dragon's Breath (Rank 1, Mana, frontal cone damage + disorient)
+    name: "Greater Shout"
+    rank: "Bard Level 66"
+    description: "Projects a thunderous cone of focused sound in front of the Bard, dealing $s1 sonic damage and disorienting foes caught in the blast."
+    tooltip: "Disoriented by a thunderous sonic shout."
+    effects:
+      - index: 0
+        base_points: 699     # 700–799 cone sonic damage
+        die_sides: 100
+
+  - id: 90135
+    clone_from: 10308        # Hammer of Justice (Rank 4, Mana, 6 sec stun)
+    name: "Irresistible Rhythm"
+    rank: "Bard Level 75"
+    description: "Forces an infectious, impossible-to-resist beat upon the enemy, locking them in a helpless rhythmic trance for 6 sec."
+    tooltip: "Compelled by an irresistible rhythm (stunned)."
+
+  # --- Expanded Bard Kit: Defensives, Illusion, Mobility, Utility, Healing, Buffs, Offense & Control (90136–90152) ---
+  - id: 90136
+    clone_from: 130          # Slow Fall (Mage, Mana; reagents cleared)
+    clear_reagents: true
+    name: "Feather Fall"
+    rank: "Bard Level 4"
+    description: "Weaves a buoyant breeze around a friendly target, slowing falling speed for 30 sec."
+    tooltip: "Falling speed slowed."
+
+  - id: 90137
+    clone_from: 26669        # Evasion (Rank 2; converted to Mana)
+    power_type: 0
+    name: "Blur"
+    rank: "Bard Level 12"
+    description: "Shifts the Bard's silhouette in an illusory haze, increasing Dodge chance by $s1% and reducing the chance ranged attacks hit you by 25% for 15 sec."
+    tooltip: "Dodge chance increased by $s1% and ranged hit chance against you reduced by 25%."
+
+  - id: 90138
+    clone_from: 43039        # Ice Barrier (Rank 8, Mana, 0 reagents)
+    name: "Mirror Ward"
+    rank: "Bard Level 24"
+    description: "Surrounds the Bard in shimmering illusory duplicates that absorb $s1 damage for 1 min."
+    tooltip: "Absorbs $s1 damage."
+    effects:
+      - index: 0
+        base_points: 2499    # Absorbs 2,500 damage
+        die_sides: 1
+
+  - id: 90139
+    clone_from: 66           # Invisibility (Mage, Mana, 0 reagents)
+    name: "Invisibility"
+    rank: "Bard Level 36"
+    description: "Fades from sight over 3 sec, turning invisible for 20 sec and shedding threat from enemies."
+    tooltip: "Fading into invisibility."
+
+  - id: 90140
+    clone_from: 11305        # Sprint (Rank 3; converted to Mana)
+    power_type: 0
+    name: "Shadow Walk"
+    rank: "Bard Level 8"
+    description: "Steps lightly along the edge of shadow, increasing movement speed by $s1% for 15 sec."
+    tooltip: "Movement speed increased by $s1%."
+
+  - id: 90141
+    clone_from: 1953         # Blink (Mage, Mana, 0 reagents)
+    name: "Dimension Door"
+    rank: "Bard Level 20"
+    description: "Steps through an arcane fold in space, teleporting 20 yards forward and freeing the Bard from stuns and bonds."
+    tooltip: ""
+
+  - id: 90142
+    clone_from: 8012         # Purge (Rank 2, Mana, 0 reagents)
+    name: "Dispel Magic"
+    rank: "Bard Level 26"
+    description: "Unravels hostile enchantments on an enemy target, removing up to 2 beneficial magical effects."
+    tooltip: ""
+
+  - id: 90143
+    clone_from: 15487        # Silence (Priest, Mana, 0 reagents)
+    name: "Silence"
+    rank: "Bard Level 32"
+    description: "Weaves a zone of dead air around an enemy, silencing them for 5 sec and interrupting non-player spellcasting."
+    tooltip: "Silenced by a zone of dead air."
+
+  - id: 90144
+    clone_from: 29166        # Innervate (Druid, Mana, 0 reagents)
+    name: "Song of Rest"
+    rank: "Bardic Music"
+    description: "Plays a restorative lullaby over a friendly target, surging their mana regeneration by $s1% of base mana over 10 sec."
+    tooltip: "Mana regeneration surged by Song of Rest."
+
+  - id: 90145
+    clone_from: 48932        # Blessing of Might (Rank 10, Mana, 0 reagents)
+    name: "Heroism"
+    rank: "Bardic Music"
+    description: "Inspires heroic martial prowess in an ally, increasing melee and ranged Attack Power by $s1 for 10 min."
+    tooltip: "Attack Power increased by $s1."
+    effects:
+      - index: 0
+        base_points: 549     # +550 melee AP
+        die_sides: 1
+      - index: 1
+        base_points: 549     # +550 ranged AP
+        die_sides: 1
+
+  - id: 90146
+    clone_from: 48171        # Resurrection (Rank 7, Priest, Mana, 0 reagents)
+    name: "Reviving Aria"
+    rank: "Bard Level 30"
+    description: "Performs a solemn chord of return over a fallen ally, bringing them back to life with health and mana restored. Cannot be cast in combat."
+    tooltip: ""
+
+  - id: 90147
+    clone_from: 48072        # Prayer of Healing (Rank 7, Mana, 0 reagents, party AoE heal)
+    name: "Mass Soothing Melody"
+    rank: "Bard Level 44"
+    description: "Sings a sweeping restorative chorus (Mass Cure Moderate Wounds) that heals all party members within 30 yards for $s1."
+    tooltip: ""
+    effects:
+      - index: 0
+        base_points: 2090    # 2,091–2,208 party AoE heal
+        die_sides: 118
+
+  - id: 90148
+    clone_from: 43002        # Arcane Brilliance (Rank 3, Mana, party-wide Intellect; reagents cleared)
+    clear_reagents: true
+    name: "Good Hope"
+    rank: "Bardic Music"
+    description: "Lifts the entire party's spirits with a radiant anthem, increasing Intellect by $s1 for 1 hour."
+    tooltip: "Intellect increased by $s1."
+    effects:
+      - index: 0
+        base_points: 119     # +120 party-wide Intellect
+        die_sides: 1
+
+  - id: 90149
+    clone_from: 589          # Shadow Word: Pain (Rank 1, Mana, 0 reagents, instant DoT)
+    name: "Dissonant Chord"
+    rank: "Bard Level 3"
+    description: "Strikes a lingering discordant note that echoes painfully in the enemy's mind, dealing sonic damage over 18 sec."
+    tooltip: "Taking periodic sonic damage."
+    effects:
+      - index: 0
+        base_points: 14      # 15 sonic damage per tick (instant DoT filler)
+        die_sides: 1
+
+  - id: 90150
+    clone_from: 31589        # Slow (Mage, Mana, 0 reagents)
+    name: "Slow Tempo"
+    rank: "Bard Level 48"
+    description: "Warps the rhythm of battle around an enemy, reducing movement speed by 60%, melee attack speed by 60%, and increasing spell casting time by 30% for 15 sec."
+    tooltip: "Movement, melee attack, and spell casting speed slowed."
+
+  - id: 90151
+    clone_from: 53308        # Entangling Roots (Rank 8, Mana, 0 reagents)
+    name: "Paralytic Note"
+    rank: "Bard Level 62"
+    description: "Strikes a piercing harmonic note (Hold Person) that locks the enemy in place, rooting them and dealing periodic sonic damage over 27 sec."
+    tooltip: "Rooted in place by a paralytic chord."
+
+  - id: 90152
+    clone_from: 44781        # Arcane Barrage (Rank 3, Mana, 0 reagents, instant nuke)
+    name: "Crescendo"
+    rank: "Bard Level 80"
+    description: "Unleashes a devastating capstone sonic detonation, instantly blasting the target for $s1 sonic damage."
+    tooltip: ""
+    effects:
+      - index: 0
+        base_points: 1999    # 2,000–2,249 instant sonic capstone nuke
+        die_sides: 250
