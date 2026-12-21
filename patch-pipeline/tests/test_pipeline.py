@@ -4,7 +4,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 import build_patch as bp
 from wdbc import DBC
 
-def synthetic(path, ids=(133, 116)):
+def synthetic(path, ids=(133, 116, 403, 421, 11426, 30455, 42926, 44425, 47860, 48127, 48135, 48465)):
     d = DBC(bp.SPELL_FIELDS, [], b"\0")
     for i in ids:
         r = [0] * bp.SPELL_FIELDS; r[0] = i
@@ -66,7 +66,7 @@ class T(unittest.TestCase):
         self.assertEqual(f[71], fb[71])  # effect cloned from Fireball
         self.assertEqual(fb[bp.F_BASEPTS], 13)
         sql = open(self.sql).read()
-        self.assertIn("'Flare'", sql); self.assertEqual(sql.count("INSERT INTO `spell_dbc`"), 3)
+        self.assertIn("'Flare'", sql); self.assertEqual(sql.count("INSERT INTO `spell_dbc`"), 15)
         import re
         for ins in [l for l in sql.splitlines() if l.startswith("INSERT INTO `spell_dbc`")]:
             self.assertEqual(re.sub(r"'(?:[^']|'')*'", "S", ins).count(",") + 1, bp.SPELL_FIELDS)
@@ -87,6 +87,37 @@ class T(unittest.TestCase):
         self.assertEqual((x[73], x[28], x[47], x[209], x[211]), (0, 1, 0, 0, 0))
         sql = open(self.sql).read()
         self.assertIn("VALUES (90002, 0.123, 0.0", sql); self.assertIn("VALUES (90003, 0.123, 0.0", sql)
+
+    def test_overlord_spell_pack(self):
+        self.run_build("--no-mpq")
+        d = DBC.load(os.path.join(self.tmp, "b", "stage", "DBFilesClient", "Spell.dbc"))
+        expected = {
+            90010: ("Magic Arrow", "Tier 1", 64),
+            90011: ("Acid Arrow", "Tier 2", 8),
+            90012: ("Lightning", "Tier 3", 8),
+            90013: ("Crystal Lance", "Tier 4", 16),
+            90014: ("Dragon Lightning", "Tier 5", 8),
+            90015: ("Wall of Force", "Tier 6", 64),
+            90016: ("Vermilion Nova", "Tier 7", 4),
+            90017: ("Astral Smite", "Tier 8", 2),
+            90018: ("Energy Drain", "Tier 8", 32),
+            90019: ("Grasp Heart", "Tier 9", 32),
+            90020: ("Reality Slash", "Tier 10", 64),
+            90021: ("Fallen Down", "Super-Tier", 2),
+        }
+        for sid, (name, rank, school) in expected.items():
+            row = d.find(sid)
+            self.assertIsNotNone(row, f"missing spell {sid}")
+            self.assertEqual(d.get_string(row[bp.F_NAME]), name)
+            self.assertEqual(d.get_string(row[bp.F_RANK]), rank)
+            self.assertEqual(row[225], school)
+            self.assertEqual(row[1], 0)  # category cleared
+        gh = d.find(90019)
+        self.assertEqual((gh[72], gh[96], gh[87]), (6, 12, 6))  # Grasp Heart stun aura
+        fd = d.find(90021)
+        self.assertEqual(fd[29], 180000)  # Fallen Down 3-min cooldown
+        sql = open(self.sql).read()
+        self.assertEqual(sql.count("INSERT INTO `spell_bonus_data`"), 14)
 
     def test_rejects_missing_trigger(self):
         import yaml
