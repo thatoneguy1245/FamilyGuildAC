@@ -1,222 +1,212 @@
-# Level 100 preview: smooth scaling tables (Phase 5)
+# Level 100 preview: one smooth Overlord-style curve for levels 1-100 (Phase 5)
 
-**Status: preview only. Nothing has been applied to Tower or the live database.**
+**Status: prepared for review.** David asked for steeper scaling, so that being 5-10 levels higher makes beating someone almost impossible, and for one smooth XP curve. Nothing in this branch has been applied to Tower.
 
-This shows the exact numbers that `sql/phase5/level100/10_level100_apply.sql` would write, so David can review them before they go on a test copy.
+## The curve
 
-## How to read this
+One rule for every level from 1 to 100: **each level is the level before it plus the same percentage.**
 
-- **XP to next level** is the experience needed to go from that level to the next one. Row 80 is new: it is the XP to go from 80 to 81.
-- **Total XP from level 1** adds up every level before it, so you can see the whole climb.
-- Health and mana are the *base* values from the class table. Stamina, Intellect and gear add more on top in game.
-- Primary stats are class values before the race bonus (AzerothCore adds each race's small bonus on top, the same at every level).
+`value at level L = level-1 value x (1 + rate) ^ (L - 1)`
 
-## What changes
+| What | Growth every level | 5 levels higher | 10 levels higher | 20 levels higher |
+|---|---:|---:|---:|---:|
+| XP needed for the next level | **+9.0%** | x1.54 | x2.37 | x5.60 |
+| Base health | **+15.0%** | x2.01 | x4.05 | x16.37 |
+| Base mana | **+12.0%** | x1.76 | x3.11 | x9.65 |
+| Strength, Agility, Stamina, Intellect, Spirit | **+8.0%** | x1.47 | x2.16 | x4.66 |
+| **Combined edge** (more health AND more damage from stats) | | **x2.96** | **x8.73** | x76.28 |
 
-| Part | Levels 1-80 | Levels 81-100 |
-|---|---|---|
-| XP per level | unchanged (stock WotLK) | new, continues the level 71-79 trend and slowly speeds up |
-| Base health / mana | unchanged (stock) | new, each class keeps its own level 75-80 growth rate |
-| Primary stats | unchanged (stock) | new, each class keeps its own level 70-80 growth |
+Why a 5-10 level gap is brutal: a character 5 levels higher has about 2.0x the base health and 1.5x the base stats, so roughly 3.0x the staying power in a fight. At 10 levels higher it is about 4.0x health and 2.2x stats, roughly 8.7x overall. Gear adds on top of these base values.
 
-An optional file, `11_level100_smooth_1_80_optional.sql`, smooths the two big stock XP jumps at levels 60 and 70. It is separate so David can decide on it by itself.
+The default file `sql/phase5/level100/10_level100_apply.sql` applies this curve. (`12_level100_option_b_full_1_100.sql` is the same file under its older name.) The earlier Option A (stock 1-80, gentle 81-100) is still available as `10_level100_option_a_81_100.sql` but is no longer the default.
 
-Note on table names: older AzerothCore used `player_levelstats` and `player_classlevelstats`. Current AzerothCore (including the Family Guild build) stores both in `player_class_stats`, with race bonuses in `player_race_stats`, so the SQL targets `player_class_stats`.
+## Server limits (checked against AzerothCore playerbots commit 2a2211cd8)
 
-## XP milestones
+| Value | Database column | Database type | Server code type | Safe maximum | Largest value in this curve | OK? |
+|---|---|---|---|---:|---:|---|
+| XP | `player_xp_for_level.Experience` | int unsigned | uint32 | 4,294,967,295 | 1,861,473 | yes |
+| BaseHP | `player_class_stats.BaseHP` (was `player_classlevelstats.basehp`) | int unsigned | uint32 | 4,294,967,295 | 53,099,391 | yes |
+| BaseMana | `player_class_stats.BaseMana` (was `player_classlevelstats.basemana`) | int unsigned | uint32 | 4,294,967,295 | 7,457,345 | yes |
+| Strength | `player_class_stats.Strength` (was `player_levelstats`) | int unsigned | read as uint16 | 65,535 | 46,847 | yes |
+| Agility | `player_class_stats.Agility` (was `player_levelstats`) | int unsigned | read as uint16 | 65,535 | 46,847 | yes |
+| Stamina | `player_class_stats.Stamina` (was `player_levelstats`) | int unsigned | read as uint16 | 65,535 | 44,810 | yes |
+| Intellect | `player_class_stats.Intellect` (was `player_levelstats`) | int unsigned | read as uint16 | 65,535 | 46,847 | yes |
+| Spirit | `player_class_stats.Spirit` (was `player_levelstats`) | int unsigned | read as uint16 | 65,535 | 46,847 | yes |
 
-| Level | Stock XP to next | Proposed XP to next | Change vs stock | Proposed total XP from level 1 | Optional smoothed XP to next |
-|---:|---:|---:|---:|---:|---:|
-| 1 | 400 | 400 | same | 0 | 400 |
-| 10 | 7,600 | 7,600 | same | 27,600 | 7,600 |
-| 20 | 20,800 | 20,800 | same | 159,100 | 20,800 |
-| 40 | 74,300 | 74,300 | same | 977,700 | 74,300 |
-| 60 | 290,000 | 290,000 | same | 3,379,400 | 244,900 |
-| 80 | - (was level cap) | 1,687,900 | - | 24,067,200 | 1,687,900 |
-| 85 | - (was level cap) | 1,857,600 | - | 32,786,700 | 1,857,600 |
-| 90 | - (was level cap) | 2,203,700 | - | 42,682,800 | 2,203,700 |
-| 95 | - (was level cap) | 2,817,800 | - | 54,794,600 | 2,817,800 |
-| 100 | - | - (level cap) | - | 70,780,000 | - |
+Notes:
 
-Proposed XP to next level, every level from 78 to 99:
+- The old tables `player_levelstats` and `player_classlevelstats` were merged into `player_class_stats` in 2023. All of these columns are `int unsigned` in the database.
 
-| Level | 78 | 79 | 80 | 81 | 82 | 83 | 84 | 85 | 86 | 87 | 88 | 89 | 90 | 91 | 92 | 93 | 94 | 95 | 96 | 97 | 98 | 99 |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| XP | 1,653,900 | 1,670,800 | 1,687,900 | 1,710,200 | 1,738,100 | 1,771,800 | 1,811,500 | 1,857,600 | 1,910,700 | 1,971,200 | 2,039,700 | 2,116,900 | 2,203,700 | 2,300,900 | 2,409,600 | 2,531,000 | 2,666,600 | 2,817,800 | 2,986,600 | 3,175,000 | 3,385,400 | 3,620,600 |
-| Growth vs previous level | 1.0% | 1.0% | 1.0% | 1.3% | 1.6% | 1.9% | 2.2% | 2.5% | 2.9% | 3.2% | 3.5% | 3.8% | 4.1% | 4.4% | 4.7% | 5.0% | 5.4% | 5.7% | 6.0% | 6.3% | 6.6% | 6.9% |
+- The server reads the five primary stats with `Get<uint16>()`. A value above 65,535 is not cut down; the read fails and the stat becomes **0**. So primary stats must stay at or below 65,535. At +8.0% per level the largest stat at level 100 is 46,847. +8.5% would reach about 74,000 and break, so +8.0% is the steepest clean rate.
 
-Why smoothing 1-80 is optional: the stock curve jumps at level 60 (XP x1.69 vs level 59) and level 70 (x2.13 vs level 69), then barely grows from 71 to 79 (about +1% per level). The optional file replaces levels 56-74 with a smooth bridge.
+- Health and mana are `uint32` and are computed in floating point, so they have far more room. Base health reaches about 53 million at level 100, well under 4.29 billion.
 
-| Level | 55 | 56 | 57 | 58 | 59 | 60 | 61 | 62 | 63 | 64 | 65 | 66 | 67 | 68 | 69 | 70 | 71 | 72 | 73 | 74 | 75 | 76 | 77 | 78 | 79 |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Stock | 148,200 | 154,000 | 159,900 | 165,800 | 172,000 | 290,000 | 317,000 | 349,000 | 386,000 | 428,000 | 475,000 | 527,000 | 585,000 | 648,000 | 717,000 | 1,523,800 | 1,539,600 | 1,555,700 | 1,571,800 | 1,587,900 | 1,604,200 | 1,620,700 | 1,637,400 | 1,653,900 | 1,670,800 |
-| Optional smoothed | 148,200 | 157,800 | 171,700 | 190,300 | 214,400 | 244,900 | 282,800 | 329,400 | 385,900 | 453,700 | 533,800 | 626,800 | 732,900 | 851,000 | 978,700 | 1,112,100 | 1,245,100 | 1,370,200 | 1,478,200 | 1,559,300 | 1,604,200 | 1,620,700 | 1,637,400 | 1,653,900 | 1,670,800 |
+- Health and mana in game also grow from Stamina and Intellect, including gear. With +8.0% stats, stamina bonuses grow too.
 
-## Base health and mana milestones
+## Milestones
+
+### XP
+
+"XP to next" is the experience needed to go from that level to the next one.
+
+| Level | 1 | 20 | 50 | 80 | 90 |
+|---|---:|---:|---:|---:|---:|
+| Stock WotLK XP to next | 400 | 20,800 | 120,900 | - | - |
+| New curve XP to next | 400 | 2,057 | 27,287 | 362,037 | 857,074 |
+| New curve growth vs previous level | - | 9.0% | 9.0% | 9.0% | 9.0% |
+
+| Total XP to reach level | Stock | Old PR #11 curve | New curve |
+|---:|---:|---:|---:|
+| 20 | 159,100 | 159,100 | 18,407 |
+| 50 | 1,921,500 | 1,921,500 | 298,747 |
+| 80 | 24,067,200 | 24,067,200 | 4,018,192 |
+| 90 | - (cap was 80) | 42,682,800 | 9,518,599 |
+| 100 | - (cap was 80) | 70,780,000 | 22,540,066 |
+
+XP grows by exactly +9.0% every level from 1 to 100, with no jumps at 60 or 70. Reaching 100 takes about 22.5 million XP, close to the 24.1 million stock WotLK needed to reach 80. Early levels need less XP than stock, so the early game is faster.
 
 ### Base health
 
-| Class | 1 | 10 | 20 | 40 | 60 | 80 | 85 | 90 | 95 | 100 | 80 to 100 |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Warrior | 20 | 97 | 199 | 649 | 1,689 | 8,121 | 10,977 | 14,838 | 20,056 | 27,110 | x3.34 |
-| Paladin | 28 | 100 | 191 | 621 | 1,381 | 6,934 | 9,936 | 14,238 | 20,402 | 29,235 | x4.22 |
-| Hunter | 46 | 109 | 207 | 667 | 1,467 | 7,324 | 10,493 | 15,034 | 21,539 | 30,859 | x4.21 |
-| Rogue | 25 | 118 | 233 | 703 | 1,523 | 7,604 | 10,895 | 15,611 | 22,368 | 32,049 | x4.21 |
-| Priest | 52 | 137 | 247 | 637 | 1,397 | 6,960 | 9,969 | 14,280 | 20,455 | 29,299 | x4.21 |
-| Death Knight | - | - | - | - | 1,689 | 8,121 | 10,977 | 14,838 | 20,056 | 27,110 | x3.34 |
-| Shaman | 40 | 107 | 193 | 610 | 1,423 | 6,939 | 9,942 | 14,245 | 20,410 | 29,243 | x4.21 |
-| Mage | 32 | 137 | 257 | 630 | 1,370 | 6,963 | 9,974 | 14,287 | 20,465 | 29,314 | x4.21 |
-| Warlock | 23 | 108 | 204 | 634 | 1,414 | 7,136 | 10,191 | 14,553 | 20,782 | 29,678 | x4.16 |
-| Druid | 44 | 137 | 243 | 683 | 1,483 | 7,417 | 10,628 | 15,230 | 21,824 | 31,273 | x4.22 |
+| Class | Curve | 1 | 20 | 50 | 80 | 90 | 100 |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Warrior | Stock (1-80) | 20 | 199 | 1,079 | 8,121 | - | - |
+| Warrior | New curve | 20 | 285 | 18,846 | 1,247,841 | 5,048,214 | 20,422,843 |
+| Paladin | Stock (1-80) | 28 | 191 | 966 | 6,934 | - | - |
+| Paladin | New curve | 28 | 398 | 26,385 | 1,746,978 | 7,067,500 | 28,591,980 |
+| Hunter | Stock (1-80) | 46 | 207 | 1,047 | 7,324 | - | - |
+| Hunter | New curve | 46 | 655 | 43,346 | 2,870,035 | 11,610,893 | 46,972,538 |
+| Rogue | Stock (1-80) | 25 | 233 | 1,068 | 7,604 | - | - |
+| Rogue | New curve | 25 | 356 | 23,558 | 1,559,802 | 6,310,268 | 25,528,553 |
+| Priest | Stock (1-80) | 52 | 247 | 972 | 6,960 | - | - |
+| Priest | New curve | 52 | 740 | 49,000 | 3,244,388 | 13,125,357 | 53,099,391 |
+| Death Knight | Stock (1-80) | - | - | - | 8,121 | - | - |
+| Death Knight | New curve | - | - | - | 1,247,841 | 5,048,214 | 20,422,843 |
+| Shaman | Stock (1-80) | 40 | 193 | 947 | 6,939 | - | - |
+| Shaman | New curve | 40 | 569 | 37,692 | 2,495,683 | 10,096,429 | 40,845,685 |
+| Mage | Stock (1-80) | 32 | 257 | 955 | 6,963 | - | - |
+| Mage | New curve | 32 | 455 | 30,154 | 1,996,546 | 8,077,143 | 32,676,548 |
+| Warlock | Stock (1-80) | 23 | 204 | 979 | 7,136 | - | - |
+| Warlock | New curve | 23 | 327 | 21,673 | 1,435,018 | 5,805,447 | 23,486,269 |
+| Druid | Stock (1-80) | 44 | 243 | 1,038 | 7,417 | - | - |
+| Druid | New curve | 44 | 626 | 41,462 | 2,745,251 | 11,106,072 | 44,930,254 |
 
 ### Base mana
 
-| Class | 1 | 10 | 20 | 40 | 60 | 80 | 85 | 90 | 95 | 100 | 80 to 100 |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Warrior | - | - | - | - | - | - | - | - | - | - | - |
-| Paladin | 60 | 192 | 412 | 987 | 1,512 | 4,394 | 5,257 | 6,288 | 7,523 | 8,999 | x2.05 |
-| Hunter | 65 | 206 | 451 | 1,105 | 1,720 | 5,046 | 6,041 | 7,232 | 8,658 | 10,364 | x2.05 |
-| Rogue | - | - | - | - | - | - | - | - | - | - | - |
-| Priest | 73 | 212 | 377 | 911 | 1,376 | 3,863 | 4,603 | 5,485 | 6,535 | 7,787 | x2.02 |
-| Death Knight | - | - | - | - | - | - | - | - | - | - | - |
-| Shaman | 85 | 175 | 370 | 975 | 1,520 | 4,396 | 5,256 | 6,283 | 7,512 | 8,981 | x2.04 |
-| Mage | 100 | 196 | 371 | 853 | 1,213 | 3,268 | 3,878 | 4,602 | 5,461 | 6,480 | x1.98 |
-| Warlock | 90 | 198 | 383 | 923 | 1,373 | 3,856 | 4,596 | 5,479 | 6,530 | 7,784 | x2.02 |
-| Druid | 60 | 150 | 354 | 854 | 1,244 | 3,496 | 4,167 | 4,967 | 5,920 | 7,057 | x2.02 |
+| Class | Curve | 1 | 20 | 50 | 80 | 90 | 100 |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Paladin | Stock (1-80) | 60 | 412 | 1,257 | 4,394 | - | - |
+| Paladin | New curve | 60 | 517 | 15,482 | 463,847 | 1,440,639 | 4,474,407 |
+| Hunter | Stock (1-80) | 65 | 451 | 1,420 | 5,046 | - | - |
+| Hunter | New curve | 65 | 560 | 16,772 | 502,501 | 1,560,693 | 4,847,274 |
+| Priest | Stock (1-80) | 73 | 377 | 1,166 | 3,863 | - | - |
+| Priest | New curve | 73 | 629 | 18,837 | 564,348 | 1,752,778 | 5,443,862 |
+| Shaman | Stock (1-80) | 85 | 370 | 1,255 | 4,396 | - | - |
+| Shaman | New curve | 85 | 732 | 21,933 | 657,117 | 2,040,906 | 6,338,743 |
+| Mage | Stock (1-80) | 100 | 371 | 1,048 | 3,268 | - | - |
+| Mage | New curve | 100 | 861 | 25,804 | 773,079 | 2,401,066 | 7,457,345 |
+| Warlock | Stock (1-80) | 90 | 383 | 1,163 | 3,856 | - | - |
+| Warlock | New curve | 90 | 775 | 23,223 | 695,771 | 2,160,959 | 6,711,611 |
+| Druid | Stock (1-80) | 60 | 354 | 1,064 | 3,496 | - | - |
+| Druid | New curve | 60 | 517 | 15,482 | 463,847 | 1,440,639 | 4,474,407 |
 
-## Primary stat milestones
+### Primary stats (Warrior and Mage)
 
-### Warrior
+**Warrior**
 
-| Stat | 1 | 10 | 20 | 40 | 60 | 80 | 85 | 90 | 95 | 100 |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Strength | 23 | 33 | 47 | 79 | 120 | 174 | 191 | 209 | 229 | 251 |
-| Agility | 20 | 26 | 35 | 54 | 80 | 113 | 123 | 133 | 144 | 157 |
-| Stamina | 22 | 31 | 43 | 72 | 110 | 159 | 174 | 190 | 208 | 227 |
-| Intellect | 20 | 21 | 22 | 26 | 30 | 36 | 38 | 39 | 41 | 42 |
-| Spirit | 20 | 23 | 26 | 34 | 45 | 59 | 63 | 67 | 71 | 75 |
+| Stat | Curve | 1 | 20 | 50 | 80 | 90 | 100 |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Strength | Stock (1-80) | 23 | 47 | 98 | 174 | - | - |
+| Strength | New curve | 23 | 99 | 999 | 10,051 | 21,699 | 46,847 |
+| Agility | Stock (1-80) | 20 | 35 | 66 | 113 | - | - |
+| Agility | New curve | 20 | 86 | 869 | 8,740 | 18,869 | 40,736 |
+| Stamina | Stock (1-80) | 22 | 43 | 90 | 159 | - | - |
+| Stamina | New curve | 22 | 95 | 955 | 9,614 | 20,756 | 44,810 |
+| Intellect | Stock (1-80) | 20 | 22 | 28 | 36 | - | - |
+| Intellect | New curve | 20 | 86 | 869 | 8,740 | 18,869 | 40,736 |
+| Spirit | Stock (1-80) | 20 | 26 | 39 | 59 | - | - |
+| Spirit | New curve | 20 | 86 | 869 | 8,740 | 18,869 | 40,736 |
 
-Continuation used for Warrior: Strength: exponential, Agility: exponential, Stamina: exponential, Intellect: steady gain per level, Spirit: steady gain per level.
+**Mage**
 
-### Paladin
+| Stat | Curve | 1 | 20 | 50 | 80 | 90 | 100 |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Strength | Stock (1-80) | 20 | 22 | 28 | 36 | - | - |
+| Strength | New curve | 20 | 86 | 869 | 8,740 | 18,869 | 40,736 |
+| Agility | Stock (1-80) | 20 | 24 | 32 | 43 | - | - |
+| Agility | New curve | 20 | 86 | 869 | 8,740 | 18,869 | 40,736 |
+| Stamina | Stock (1-80) | 20 | 26 | 39 | 59 | - | - |
+| Stamina | New curve | 20 | 86 | 869 | 8,740 | 18,869 | 40,736 |
+| Intellect | Stock (1-80) | 23 | 48 | 102 | 181 | - | - |
+| Intellect | New curve | 23 | 99 | 999 | 10,051 | 21,699 | 46,847 |
+| Spirit | Stock (1-80) | 22 | 46 | 98 | 174 | - | - |
+| Spirit | New curve | 22 | 95 | 955 | 9,614 | 20,756 | 44,810 |
 
-| Stat | 1 | 10 | 20 | 40 | 60 | 80 | 85 | 90 | 95 | 100 |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Strength | 22 | 31 | 42 | 70 | 105 | 151 | 165 | 181 | 198 | 217 |
-| Agility | 20 | 25 | 31 | 46 | 65 | 90 | 97 | 105 | 114 | 123 |
-| Stamina | 22 | 30 | 41 | 67 | 100 | 143 | 156 | 170 | 186 | 203 |
-| Intellect | 20 | 25 | 32 | 49 | 70 | 98 | 106 | 116 | 126 | 137 |
-| Spirit | 21 | 27 | 34 | 52 | 75 | 105 | 114 | 124 | 135 | 146 |
+## Level-gap multipliers
 
-Continuation used for Paladin: Strength: exponential, Agility: exponential, Stamina: exponential, Intellect: exponential, Spirit: exponential.
+How much stronger a character is than someone 5 or 10 levels lower, using Warrior base values.
 
-### Hunter
+| Higher level | vs 5 levels lower: health | stats | vs 10 levels lower: health | stats |
+|---:|---:|---:|---:|---:|
+| 20 | x2.01 | x1.46 | x4.07 | x2.15 |
+| 50 | x2.01 | x1.47 | x4.05 | x2.16 |
+| 80 | x2.01 | x1.47 | x4.05 | x2.16 |
+| 90 | x2.01 | x1.47 | x4.05 | x2.16 |
+| 100 | x2.01 | x1.47 | x4.05 | x2.16 |
 
-| Stat | 1 | 10 | 20 | 40 | 60 | 80 | 85 | 90 | 95 | 100 |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Strength | 20 | 24 | 29 | 40 | 55 | 74 | 79 | 84 | 89 | 94 |
-| Agility | 23 | 34 | 48 | 81 | 125 | 181 | 198 | 217 | 238 | 260 |
-| Stamina | 21 | 28 | 38 | 61 | 90 | 128 | 139 | 152 | 165 | 180 |
-| Intellect | 20 | 25 | 31 | 46 | 65 | 90 | 97 | 105 | 114 | 123 |
-| Spirit | 21 | 26 | 33 | 49 | 70 | 97 | 105 | 113 | 123 | 132 |
+For comparison, the previous curves:
 
-Continuation used for Hunter: Strength: steady gain per level, Agility: exponential, Stamina: exponential, Intellect: exponential, Spirit: exponential.
+| Curve | Health per 5 levels | Health per 10 levels | Stats per 5 levels | Stats per 10 levels |
+|---|---:|---:|---:|---:|
+| Stock WotLK, around level 70-80 | about x1.35 | about x1.82 | about x1.09 | about x1.20 |
+| Old PR #11 curve, 80 to 90 | - | x1.83 | - | x1.20 |
+| **New curve** | **x2.01** | **x4.05** | **x1.47** | **x2.16** |
 
-### Rogue
+## Proof: the growth is constant every level
 
-| Stat | 1 | 10 | 20 | 40 | 60 | 80 | 85 | 90 | 95 | 100 |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Strength | 21 | 27 | 35 | 55 | 80 | 113 | 123 | 134 | 147 | 160 |
-| Agility | 23 | 35 | 49 | 84 | 130 | 189 | 207 | 226 | 247 | 270 |
-| Stamina | 21 | 27 | 34 | 52 | 75 | 105 | 114 | 124 | 135 | 146 |
-| Intellect | 20 | 22 | 24 | 29 | 35 | 43 | 45 | 47 | 49 | 51 |
-| Spirit | 20 | 23 | 27 | 37 | 50 | 67 | 72 | 76 | 81 | 85 |
+Warrior, levels 80 to 86 (growth compared with the level before):
 
-Continuation used for Rogue: Strength: exponential, Agility: exponential, Stamina: exponential, Intellect: steady gain per level, Spirit: steady gain per level.
+| Value | 80 | 81 | 82 | 83 | 84 | 85 | 86 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| BaseHP | 1,247,841 | 1,435,018 | 1,650,270 | 1,897,811 | 2,182,482 | 2,509,855 | 2,886,333 |
+| BaseHP growth | - | 15.00% | 15.00% | 15.00% | 15.00% | 15.00% | 15.00% |
+| Stamina | 9,614 | 10,383 | 11,214 | 12,111 | 13,080 | 14,126 | 15,256 |
+| Stamina growth | - | 8.00% | 8.00% | 8.00% | 8.00% | 8.00% | 8.00% |
+| Strength | 10,051 | 10,855 | 11,723 | 12,661 | 13,674 | 14,768 | 15,949 |
+| Strength growth | - | 8.00% | 8.00% | 8.00% | 8.00% | 8.00% | 8.00% |
 
-### Priest
+Early levels, Warrior base health 1 to 8 (small whole numbers round a little):
 
-| Stat | 1 | 10 | 20 | 40 | 60 | 80 | 85 | 90 | 95 | 100 |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Strength | 20 | 22 | 24 | 29 | 35 | 43 | 45 | 47 | 49 | 51 |
-| Agility | 20 | 22 | 25 | 31 | 40 | 51 | 54 | 57 | 60 | 63 |
-| Stamina | 20 | 23 | 27 | 37 | 50 | 67 | 72 | 76 | 81 | 85 |
-| Intellect | 22 | 33 | 46 | 78 | 120 | 174 | 191 | 209 | 229 | 251 |
-| Spirit | 23 | 34 | 48 | 81 | 125 | 181 | 198 | 217 | 238 | 260 |
+| Level | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Base health | 20 | 23 | 26 | 30 | 35 | 40 | 46 | 53 |
+| Growth | - | 15.0% | 13.0% | 15.4% | 16.7% | 14.3% | 15.0% | 15.2% |
 
-Continuation used for Priest: Strength: steady gain per level, Agility: steady gain per level, Stamina: steady gain per level, Intellect: exponential, Spirit: exponential.
+The game stores whole numbers, so at low levels, where values are small (20-50), a single step can look a few percent off. Every stored value is still the exact curve rounded to the nearest whole number, and from about level 20 up the steps match the percentage closely.
 
-### Death Knight
+## Things to know
 
-| Stat | 1 | 10 | 20 | 40 | 60 | 80 | 85 | 90 | 95 | 100 |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Strength | - | - | - | - | 120 | 175 | 192 | 210 | 230 | 251 |
-| Agility | - | - | - | - | 80 | 112 | 122 | 132 | 143 | 156 |
-| Stamina | - | - | - | - | 110 | 160 | 175 | 192 | 211 | 232 |
-| Intellect | - | - | - | - | 30 | 35 | 37 | 38 | 40 | 41 |
-| Spirit | - | - | - | - | 45 | 59 | 63 | 67 | 71 | 75 |
+- Levels 1-80 change compared with stock WotLK. Level-1 values stay stock. Death Knights start at 55 and follow the Warrior curve.
 
-Continuation used for Death Knight: Strength: exponential, Agility: exponential, Stamina: exponential, Intellect: steady gain per level, Spirit: steady gain per level.
+- Existing characters keep their level, but their stats and the XP needed for the next level change after the server restarts.
 
-### Shaman
+- Mobs, quests and gear are NOT rescaled by these tables. With this steeper player curve, stock mobs above level 80 (and even some below) will become much easier for players near or above their level. Mob scaling is a separate follow-up.
 
-| Stat | 1 | 10 | 20 | 40 | 60 | 80 | 85 | 90 | 95 | 100 |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Strength | 21 | 28 | 37 | 58 | 85 | 120 | 130 | 141 | 153 | 166 |
-| Agility | 20 | 24 | 29 | 40 | 55 | 74 | 79 | 84 | 89 | 94 |
-| Stamina | 21 | 29 | 39 | 63 | 95 | 136 | 149 | 162 | 177 | 194 |
-| Intellect | 21 | 28 | 38 | 61 | 90 | 128 | 139 | 152 | 165 | 180 |
-| Spirit | 22 | 30 | 41 | 67 | 100 | 143 | 156 | 170 | 186 | 203 |
+- Quest XP rewards come from a client data table indexed by quest level; quests above level 80 may give no XP until that table is extended.
 
-Continuation used for Shaman: Strength: exponential, Agility: steady gain per level, Stamina: exponential, Intellect: exponential, Spirit: exponential.
+- Talent points keep growing by one per level, so level 100 has 91 points.
 
-### Mage
-
-| Stat | 1 | 10 | 20 | 40 | 60 | 80 | 85 | 90 | 95 | 100 |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Strength | 20 | 21 | 22 | 26 | 30 | 36 | 38 | 39 | 41 | 42 |
-| Agility | 20 | 22 | 24 | 29 | 35 | 43 | 45 | 47 | 49 | 51 |
-| Stamina | 20 | 23 | 26 | 34 | 45 | 59 | 63 | 67 | 71 | 75 |
-| Intellect | 23 | 34 | 48 | 81 | 125 | 181 | 198 | 217 | 238 | 260 |
-| Spirit | 22 | 33 | 46 | 78 | 120 | 174 | 191 | 209 | 229 | 251 |
-
-Continuation used for Mage: Strength: steady gain per level, Agility: steady gain per level, Stamina: steady gain per level, Intellect: exponential, Spirit: exponential.
-
-### Warlock
-
-| Stat | 1 | 10 | 20 | 40 | 60 | 80 | 85 | 90 | 95 | 100 |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Strength | 20 | 23 | 26 | 34 | 45 | 59 | 63 | 67 | 71 | 75 |
-| Agility | 20 | 23 | 27 | 37 | 50 | 67 | 72 | 76 | 81 | 85 |
-| Stamina | 21 | 26 | 32 | 46 | 65 | 89 | 96 | 104 | 113 | 122 |
-| Intellect | 22 | 31 | 43 | 72 | 110 | 159 | 174 | 190 | 208 | 227 |
-| Spirit | 22 | 32 | 45 | 75 | 115 | 166 | 181 | 198 | 217 | 237 |
-
-Continuation used for Warlock: Strength: steady gain per level, Agility: steady gain per level, Stamina: exponential, Intellect: exponential, Spirit: exponential.
-
-### Druid
-
-| Stat | 1 | 10 | 20 | 40 | 60 | 80 | 85 | 90 | 95 | 100 |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Strength | 21 | 26 | 32 | 46 | 65 | 89 | 96 | 104 | 113 | 122 |
-| Agility | 20 | 24 | 30 | 43 | 60 | 82 | 89 | 96 | 104 | 113 |
-| Stamina | 20 | 25 | 32 | 49 | 70 | 98 | 106 | 116 | 126 | 137 |
-| Intellect | 22 | 30 | 41 | 67 | 100 | 143 | 156 | 170 | 186 | 203 |
-| Spirit | 22 | 31 | 43 | 72 | 110 | 159 | 174 | 190 | 208 | 227 |
-
-Continuation used for Druid: Strength: exponential, Agility: exponential, Stamina: exponential, Intellect: exponential, Spirit: exponential.
-
-## Known limits to check on the test copy
-
-- The 3.3.5a client was built for level 80. The server core allows up to 100 (`MaxPlayerLevel`), but the client's XP bar, talent frame and level-up messages above 80 need an in-game test, and may need a client patch.
-- Quest XP rewards come from a client data table indexed by quest level; quests above level 80 may give no XP until that table is extended. Kill XP uses the XP table above.
-- Talent points keep growing by one per level (level - 9), so level 100 has 91 points.
 - Playerbots and dungeon balance above 80 have not been tested.
 
 ## Files
 
-- `tools/phase5/generate_level100.py`: regenerates everything in this report.
-- `sql/phase5/level100/10_level100_apply.sql`: the proposal (backs up the stock tables first).
-- `sql/phase5/level100/11_level100_smooth_1_80_optional.sql`: optional 1-80 XP smoothing.
+- `tools/phase5/generate_level100.py`: regenerates everything; the percentages are at the top.
+
+- `sql/phase5/level100/10_level100_apply.sql`: the new 1-100 curve (default).
+
+- `sql/phase5/level100/12_level100_option_b_full_1_100.sql`: identical copy of the default file.
+
+- `sql/phase5/level100/10_level100_option_a_81_100.sql`: older gentle Option A (not default).
+
 - `sql/phase5/level100/90_level100_rollback.sql`: restores the stock tables.
-- `sql/phase5/level100/level100.compose.snippet.yml`: `AC_MAX_PLAYER_LEVEL: "100"`.
+
+- `tools/phase5/verify_level100_clean.sh`: checks on a local database copy; log in `docs/level-100-verification.log`.
