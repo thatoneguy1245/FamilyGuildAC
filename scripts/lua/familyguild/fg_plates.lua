@@ -1,8 +1,14 @@
 -- Lampwrights plate ranks. A rank is earned by turning in its promotion quest to Halric Stone.
 local HALRIC = 900011
 local COPPER_CONTRACTS = { 900001, 900002, 900003, 900004 }
--- Add later ranks here (Silver, Gold, ...) when their promotion quests exist.
-local PROMOTIONS = { { quest = 900101, plate = "Iron", level = 10 } }
+-- Later ranks, in order. A rank counts once its promotion quest is turned in to Halric.
+-- Silver and Gold promotions come from sql/phase5/lampwrights/10_lampwrights_quests_silver_gold.sql.
+-- Add Platinum, Mythril, Orichalcum and Adamantite here when their promotion quests exist.
+local PROMOTIONS = {
+  { quest = 900101, plate = "Iron",   level = 10 },
+  { quest = 900102, plate = "Silver", level = 20 },
+  { quest = 900104, plate = "Gold",   level = 30 },
+}
 
 local function plateOf(player)
   local plate = "Copper"

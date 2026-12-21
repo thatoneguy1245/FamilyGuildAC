@@ -1,0 +1,63 @@
+== fresh local world DB fg_phase5_verify from /workspace/acw/data/sql
+1
+1
+stock rows: xp=79 class_stats=746
+ID	LogTitle
+900004	[Copper] Clear the Training Ring
+MenuID	OptionID	OptionText
+900030	9	Send me down to the training ring.
+PASS: ran 05_quest_900004.sql
+PASS: ran 10_lampwrights_npcs_iron_quest.sql
+PASS: ran 20_plate_gear.sql
+== level 100
+PASS: ran 10_level100_apply.sql
+PASS: ran 10_level100_apply.sql
+PASS: xp rows = 99 (levels 1-99)
+PASS: class_stats rows 81-100 = 200 (10 classes x 20)
+PASS: no duplicate xp keys
+PASS: no duplicate class_stats keys
+PASS: xp strictly rising 1-99
+PASS: xp 1-79 unchanged from stock
+PASS: class_stats 1-80 unchanged from stock
+PASS: BaseHP never drops between levels 6-100 (stock Mage/Warlock mana dips at levels 2-6 are left as they are)
+PASS: BaseMana never drops between levels 6-100 (stock Mage/Warlock mana dips at levels 2-6 are left as they are)
+PASS: Strength never drops between levels 6-100 (stock Mage/Warlock mana dips at levels 2-6 are left as they are)
+PASS: Agility never drops between levels 6-100 (stock Mage/Warlock mana dips at levels 2-6 are left as they are)
+PASS: Stamina never drops between levels 6-100 (stock Mage/Warlock mana dips at levels 2-6 are left as they are)
+PASS: Intellect never drops between levels 6-100 (stock Mage/Warlock mana dips at levels 2-6 are left as they are)
+PASS: Spirit never drops between levels 6-100 (stock Mage/Warlock mana dips at levels 2-6 are left as they are)
+PASS: xp growth rate changes smoothly from 75 to 99
+PASS: base health growth smooth from 75 to 100
+PASS: ran 11_level100_smooth_1_80_optional.sql
+PASS: optional smoothed xp strictly rising
+PASS: optional smoothed xp: no growth-rate jumps 50-99
+PASS: ran 90_level100_rollback.sql
+PASS: rollback restored stock xp
+PASS: rollback restored stock class_stats
+== magic tiers
+PASS: ran 10_magic_tiers.sql
+PASS: ran 10_magic_tiers.sql
+PASS: 11 tier rows
+PASS: Archivist spawned once
+PASS: Fireball 90002/90003 listed as Tier 3
+PASS: ran 90_magic_tiers_undo.sql
+PASS: magic tiers undo clean
+== lampwrights content
+PASS: ran 10_lampwrights_quests_silver_gold.sql
+PASS: ran 20_lampwrights_gear_silver_to_adamantite.sql
+PASS: ran 10_lampwrights_quests_silver_gold.sql
+PASS: ran 20_lampwrights_gear_silver_to_adamantite.sql
+PASS: 5 new quests
+PASS: 24 critter spawns
+PASS: 112 Lampwrights items (26 old + 86 new)
+PASS: Bryn Ledger sells 112 items
+PASS: every item has a model
+PASS: every new quest's previous quest exists
+PASS: ran 90_lampwrights_content_undo.sql
+PASS: undo left the 26 Copper/Iron items
+PASS: undo left quests 900004 and 900101
+== lua syntax
+PASS: lua syntax fg_buffer.lua
+PASS: lua syntax fg_magic_tiers.lua
+PASS: lua syntax fg_plates.lua
+ALL CHECKS PASSED
