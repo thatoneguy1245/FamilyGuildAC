@@ -1,32 +1,27 @@
-# Family Guild Phase 3 — AzerothCore 3.3.5a C++ Core Patch
-# Verified against pinned AzerothCore Playerbots fork commit 2a2211cd8f3d157da432ec0175ddd4b8a191931f (Oct 9, 2026)
-#
-# Adds:
-#   - RACE_DUSKBORN = 12      (RaceMgr::LoadRaces() dynamically reads max races & Horde/playable masks from ChrRaces.dbc)
-#   - CLASS_RUNECASTER = 10   (fills unused WotLK 3.3.5a slot 10; GameTable fallback: Mage)
-#   - CLASS_BARD = 12         (GameTable fallback: Shaman)
-#   - CLASS_MONK = 13         (Energy, jade green #00FF96; GameTable fallback: Rogue)
-#   - CLASS_NECROMANCER = 14  (Mana, bone/necrotic teal #5CE1E6; GameTable fallback: Warlock)
-#   - CLASS_BARBARIAN = 15    (Rage, crimson/burnt-orange #E05A2B; GameTable fallback: Warrior)
-#   Bumps MAX_CLASSES from 12 to 16; updates all MAX_CLASSES arrays, EnumUtils<Classes>,
-#   CLASSMASK_ALL_PLAYABLE, CLASSMASK_WAND_USERS, and all 6 GameTable DBC fallbacks.
-#
-# Apply cleanly from the AzerothCore source root:
-#   git apply phase3-custom-race-class/core-patch/azerothcore-duskborn-runecaster.patch
-
 diff --git a/src/server/game/Entities/Player/Player.cpp b/src/server/game/Entities/Player/Player.cpp
-index 138e7ea..45edc8d 100644
+index 138e7ea..2499ab7 100644
 --- a/src/server/game/Entities/Player/Player.cpp
 +++ b/src/server/game/Entities/Player/Player.cpp
-@@ -687,6 +687,7 @@ bool Player::Create(ObjectGuid::LowType guidlow, CharacterCreateInfo* createInfo
+@@ -687,6 +687,18 @@ bool Player::Create(ObjectGuid::LowType guidlow, CharacterCreateInfo* createInfo
                  case RACE_TROLL:
                      voucherId = 14649; break; // Razor Hill Gift Voucher
                  case RACE_TAUREN:
++                case RACE_GOBLIN:
 +                case RACE_DUSKBORN:
++                case RACE_LIZARDFOLK:
++                case RACE_SKELETON:
++                case RACE_VRYKUL:
++                case RACE_TAUNKA:
++                case RACE_BLOODBORN:
++                case RACE_FIENDBORN:
++                case RACE_DARKELF:
++                case RACE_FROSTDWARF:
++                case RACE_MURLOC:
++                case RACE_WORGEN:
                      voucherId = 14650; break; // Bloodhoof Village Gift Voucher
                  case RACE_UNDEAD_PLAYER:
                      voucherId = 14651; break; // Brill Gift Voucher
-@@ -5267,16 +5268,30 @@ uint32 Player::GetShieldBlockValue() const
+@@ -5267,16 +5279,30 @@ uint32 Player::GetShieldBlockValue() const
      return uint32(value);
  }
  
@@ -59,7 +54,7 @@ index 138e7ea..45edc8d 100644
      if (!critBase || !critRatio)
          return 0.0f;
  
-@@ -5298,8 +5313,12 @@ void Player::GetDodgeFromAgility(float& diminishing, float& nondiminishing)
+@@ -5298,8 +5324,12 @@ void Player::GetDodgeFromAgility(float& diminishing, float& nondiminishing)
          0.021080f, // Shaman
          0.036587f, // Mage
          0.024211f, // Warlock
@@ -74,7 +69,7 @@ index 138e7ea..45edc8d 100644
      };
      // Crit/agility to dodge/agility coefficient multipliers; 3.2.0 increased required agility by 15%
      const float crit_to_dodge[MAX_CLASSES] =
-@@ -5313,19 +5332,24 @@ void Player::GetDodgeFromAgility(float& diminishing, float& nondiminishing)
+@@ -5313,19 +5343,24 @@ void Player::GetDodgeFromAgility(float& diminishing, float& nondiminishing)
          1.60f / 1.15f,  // Shaman
          1.00f / 1.15f,  // Mage
          0.97f / 1.15f,  // Warlock (?)
@@ -103,7 +98,7 @@ index 138e7ea..45edc8d 100644
          return;
  
      /// @todo: research if talents/effects that increase total agility by x% should increase non-diminishing part
-@@ -5341,12 +5365,13 @@ float Player::GetSpellCritFromIntellect()
+@@ -5341,12 +5376,13 @@ float Player::GetSpellCritFromIntellect()
  {
      uint8 level = GetLevel();
      uint32 pclass = getClass();
@@ -119,7 +114,7 @@ index 138e7ea..45edc8d 100644
      if (!critBase || !critRatio)
          return 0.0f;
  
-@@ -5357,13 +5382,15 @@ float Player::GetSpellCritFromIntellect()
+@@ -5357,13 +5393,15 @@ float Player::GetSpellCritFromIntellect()
  float Player::GetRatingMultiplier(CombatRating cr) const
  {
      uint8 level = GetLevel();
@@ -136,7 +131,7 @@ index 138e7ea..45edc8d 100644
      if (!Rating || !classRating)
          return 1.0f;                                        // By default use minimum coefficient (not must be called)
  
-@@ -5393,12 +5420,13 @@ float Player::OCTRegenHPPerSpirit()
+@@ -5393,12 +5431,13 @@ float Player::OCTRegenHPPerSpirit()
  {
      uint8 level = GetLevel();
      uint32 pclass = getClass();
@@ -152,7 +147,7 @@ index 138e7ea..45edc8d 100644
      if (!baseRatio || !moreRatio)
          return 0.0f;
  
-@@ -5416,12 +5444,13 @@ float Player::OCTRegenMPPerSpirit()
+@@ -5416,12 +5455,13 @@ float Player::OCTRegenMPPerSpirit()
  {
      uint8 level = GetLevel();
      uint32 pclass = getClass();
@@ -168,7 +163,7 @@ index 138e7ea..45edc8d 100644
      if (!moreRatio)
          return 0.0f;
  
-@@ -16710,6 +16739,11 @@ std::string Player::GetPlayerName()
+@@ -16710,6 +16750,11 @@ std::string Player::GetPlayerName()
          case CLASS_ROGUE:        color = "|cffFFF569"; break;
          case CLASS_SHAMAN:       color = "|cff0070DE"; break;
          case CLASS_WARLOCK:      color = "|cff9482C9"; break;
@@ -181,17 +176,28 @@ index 138e7ea..45edc8d 100644
      }
  
 diff --git a/src/server/game/Entities/Player/PlayerTaxi.cpp b/src/server/game/Entities/Player/PlayerTaxi.cpp
-index 6cf62c9..ae59763 100644
+index 6cf62c9..1db75a0 100644
 --- a/src/server/game/Entities/Player/PlayerTaxi.cpp
 +++ b/src/server/game/Entities/Player/PlayerTaxi.cpp
-@@ -53,8 +53,9 @@ void PlayerTaxi::InitTaxiNodesForLevel(uint32 race, uint32 chrClass, uint8 level
+@@ -53,8 +53,20 @@ void PlayerTaxi::InitTaxiNodesForLevel(uint32 race, uint32 chrClass, uint8 level
              SetTaximaskNode(11);
              break;// Undead
          case RACE_TAUREN:
++        case RACE_GOBLIN:
 +        case RACE_DUSKBORN:
++        case RACE_LIZARDFOLK:
++        case RACE_SKELETON:
++        case RACE_VRYKUL:
++        case RACE_TAUNKA:
++        case RACE_BLOODBORN:
++        case RACE_FIENDBORN:
++        case RACE_DARKELF:
++        case RACE_FROSTDWARF:
++        case RACE_MURLOC:
++        case RACE_WORGEN:
              SetTaximaskNode(22);
 -            break;     // Tauren
-+            break;     // Tauren / Duskborn (Mulgore start)
++            break;     // Tauren / Family Guild custom races (Mulgore start)
          case RACE_GNOME:
              SetTaximaskNode(6);
              break;     // Gnome
@@ -292,19 +298,55 @@ index 24c025a..1475a68 100644
  
      float diminishing = 0.0f, nondiminishing = 0.0f;
 diff --git a/src/server/game/Handlers/CharacterHandler.cpp b/src/server/game/Handlers/CharacterHandler.cpp
-index d7123a9..19ff12f 100644
+index d7123a9..598b9c3 100644
 --- a/src/server/game/Handlers/CharacterHandler.cpp
 +++ b/src/server/game/Handlers/CharacterHandler.cpp
-@@ -2224,6 +2224,7 @@ void WorldSession::HandleCharFactionOrRaceChangeCallback(std::shared_ptr<Charact
+@@ -2203,29 +2203,43 @@ void WorldSession::HandleCharFactionOrRaceChangeCallback(std::shared_ptr<Charact
+             switch (factionChangeInfo->Race)
+             {
+             case RACE_DWARF:
++            case RACE_FROSTDWARF:
+                 stmt->SetData(1, 111);
+                 break;
+             case RACE_DRAENEI:
++            case RACE_FIENDBORN:
+                 stmt->SetData(1, 759);
+                 break;
+             case RACE_GNOME:
+                 stmt->SetData(1, 313);
+                 break;
+             case RACE_NIGHTELF:
++            case RACE_DARKELF:
+                 stmt->SetData(1, 113);
+                 break;
+             case RACE_UNDEAD_PLAYER:
++            case RACE_SKELETON:
+                 stmt->SetData(1, 673);
+                 break;
+             case RACE_TAUREN:
++            case RACE_TAUNKA:
++            case RACE_LIZARDFOLK:
+                 stmt->SetData(1, 115);
+                 break;
+             case RACE_TROLL:
++            case RACE_GOBLIN:
                  stmt->SetData(1, 315);
                  break;
              case RACE_BLOODELF:
 +            case RACE_DUSKBORN:
++            case RACE_BLOODBORN:
                  stmt->SetData(1, 137);
                  break;
++            case RACE_VRYKUL:
++            case RACE_MURLOC:
++            case RACE_WORGEN:
++                stmt->SetData(1, 98);
++                break;
              }
+ 
+             trans->Append(stmt);
 diff --git a/src/server/scripts/Commands/cs_lookup.cpp b/src/server/scripts/Commands/cs_lookup.cpp
-index 4fb3c66..8fa1f5f 100644
+index 4fb3c66..a46f2fa 100644
 --- a/src/server/scripts/Commands/cs_lookup.cpp
 +++ b/src/server/scripts/Commands/cs_lookup.cpp
 @@ -1672,7 +1672,7 @@ public:
@@ -312,25 +354,61 @@ index 4fb3c66..8fa1f5f 100644
                      }
  
 -                    if (plevel > 0 && prace > 0 && prace <= RACE_DRAENEI && pclass > 0 && pclass <= CLASS_DRUID)
-+                    if (plevel > 0 && prace > 0 && prace <= RACE_DUSKBORN && pclass > 0 && pclass <= CLASS_BARBARIAN)
++                    if (plevel > 0 && prace > 0 && prace <= RACE_WORGEN && EnumUtils::IsValid(Races(prace)) && pclass > 0 && pclass <= CLASS_BARBARIAN)
                      {
                          handler->PSendSysMessage("  {} (GUID {}) - {} - {} - {}{}", name, guid, EnumUtils::ToTitle(Races(prace)), EnumUtils::ToTitle(Classes(pclass)), plevel, (online ? " - [ONLINE]" : ""));
                      }
 diff --git a/src/server/scripts/Commands/cs_misc.cpp b/src/server/scripts/Commands/cs_misc.cpp
-index 647a380..690e446 100644
+index 647a380..165005c 100644
 --- a/src/server/scripts/Commands/cs_misc.cpp
 +++ b/src/server/scripts/Commands/cs_misc.cpp
-@@ -2407,6 +2407,9 @@ public:
+@@ -2404,9 +2404,45 @@ public:
+             case RACE_BLOODELF:
+                 raceStr = "Blood Elf";
+                 break;
++            case RACE_GOBLIN:
++                raceStr = "Goblin";
++                break;
              case RACE_DRAENEI:
                  raceStr = "Draenei";
                  break;
 +            case RACE_DUSKBORN:
 +                raceStr = "Duskborn";
 +                break;
++            case RACE_LIZARDFOLK:
++                raceStr = "Lizardfolk";
++                break;
++            case RACE_SKELETON:
++                raceStr = "Skeleton";
++                break;
++            case RACE_VRYKUL:
++                raceStr = "Vrykul";
++                break;
++            case RACE_TAUNKA:
++                raceStr = "Taunka";
++                break;
++            case RACE_BLOODBORN:
++                raceStr = "Bloodborn";
++                break;
++            case RACE_FIENDBORN:
++                raceStr = "Fiendborn";
++                break;
++            case RACE_DARKELF:
++                raceStr = "Dark Elf";
++                break;
++            case RACE_FROSTDWARF:
++                raceStr = "Frost Dwarf";
++                break;
++            case RACE_MURLOC:
++                raceStr = "Murloc";
++                break;
++            case RACE_WORGEN:
++                raceStr = "Worgen";
++                break;
          }
  
          switch (classid)
-@@ -2438,9 +2441,24 @@ public:
+@@ -2438,9 +2474,24 @@ public:
              case CLASS_WARLOCK:
                  classStr = "Warlock";
                  break;
@@ -412,20 +490,44 @@ index 62c9e83..eb45a9c 100644
  
          PreventDefaultAction();
 diff --git a/src/server/shared/SharedDefines.h b/src/server/shared/SharedDefines.h
-index 502a8a7..b64509d 100644
+index 502a8a7..ead690a 100644
 --- a/src/server/shared/SharedDefines.h
 +++ b/src/server/shared/SharedDefines.h
-@@ -78,7 +78,8 @@ enum Races
+@@ -76,19 +76,25 @@ enum Races
+     RACE_TAUREN             = 6,  // TITLE Tauren
+     RACE_GNOME              = 7,  // TITLE Gnome
      RACE_TROLL              = 8,  // TITLE Troll
-     //RACE_GOBLIN             = 9,
+-    //RACE_GOBLIN             = 9,
++    RACE_GOBLIN             = 9,  // TITLE Goblin (Family Guild Phase 3)
      RACE_BLOODELF           = 10, // TITLE Blood Elf
 -    RACE_DRAENEI            = 11 //, TITLE Draenei
+-    //RACE_FEL_ORC        = 12,
+-    //RACE_NAGA           = 13,
 +    RACE_DRAENEI            = 11, // TITLE Draenei
-+    RACE_DUSKBORN           = 12  // TITLE Duskborn (Family Guild Phase 3)
-     //RACE_FEL_ORC        = 12,
-     //RACE_NAGA           = 13,
++    RACE_DUSKBORN           = 12, // TITLE Duskborn (Family Guild Phase 3)
++    RACE_LIZARDFOLK         = 13, // TITLE Lizardfolk (Family Guild Phase 3; stock Naga row)
      //RACE_BROKEN         = 14,
-@@ -132,23 +133,28 @@ enum Classes
+-    //RACE_SKELETON       = 15,
+-    //RACE_VRYKUL         = 16,
++    RACE_SKELETON           = 15, // TITLE Skeleton (Family Guild Phase 3)
++    RACE_VRYKUL             = 16, // TITLE Vrykul (Family Guild Phase 3)
+     //RACE_TUSKARR        = 17,
+     //RACE_FOREST_TROLL   = 18,
+-    //RACE_TAUNKA         = 19,
++    RACE_TAUNKA             = 19, // TITLE Taunka (Family Guild Phase 3)
+     //RACE_NORTHREND_SKELETON = 20,
+-    //RACE_ICE_TROLL      = 21
++    //RACE_ICE_TROLL      = 21,
++    RACE_BLOODBORN          = 22, // TITLE Bloodborn (Family Guild Phase 3)
++    RACE_FIENDBORN          = 23, // TITLE Fiendborn (Family Guild Phase 3)
++    RACE_DARKELF            = 24, // TITLE Dark Elf (Family Guild Phase 3)
++    RACE_FROSTDWARF         = 25, // TITLE Frost Dwarf (Family Guild Phase 3)
++    RACE_MURLOC             = 26, // TITLE Murloc (Family Guild Phase 3)
++    RACE_WORGEN             = 27  // TITLE Worgen (Family Guild Phase 3)
+ };
+ 
+ // DisplayRace values from CreatureDisplayInfoExtra.dbc
+@@ -132,23 +138,28 @@ enum Classes
      CLASS_SHAMAN        = 7, // TITLE Shaman
      CLASS_MAGE          = 8, // TITLE Mage
      CLASS_WARLOCK       = 9, // TITLE Warlock
@@ -460,41 +562,84 @@ index 502a8a7..b64509d 100644
  #define PLAYER_MAX_BATTLEGROUND_QUEUES 2
  
 diff --git a/src/server/shared/enuminfo_SharedDefines.cpp b/src/server/shared/enuminfo_SharedDefines.cpp
-index bb68abf..4313d9d 100644
+index bb68abf..f41d1b5 100644
 --- a/src/server/shared/enuminfo_SharedDefines.cpp
 +++ b/src/server/shared/enuminfo_SharedDefines.cpp
-@@ -42,12 +42,13 @@ AC_API_EXPORT EnumText EnumUtils<Races>::ToString(Races value)
+@@ -40,14 +40,26 @@ AC_API_EXPORT EnumText EnumUtils<Races>::ToString(Races value)
+         case RACE_TAUREN: return { "RACE_TAUREN", "Tauren", "" };
+         case RACE_GNOME: return { "RACE_GNOME", "Gnome", "" };
          case RACE_TROLL: return { "RACE_TROLL", "Troll", "" };
++        case RACE_GOBLIN: return { "RACE_GOBLIN", "Goblin", "" };
          case RACE_BLOODELF: return { "RACE_BLOODELF", "Blood Elf", "" };
          case RACE_DRAENEI: return { "RACE_DRAENEI", "Draenei", "" };
 +        case RACE_DUSKBORN: return { "RACE_DUSKBORN", "Duskborn", "" };
++        case RACE_LIZARDFOLK: return { "RACE_LIZARDFOLK", "Lizardfolk", "" };
++        case RACE_SKELETON: return { "RACE_SKELETON", "Skeleton", "" };
++        case RACE_VRYKUL: return { "RACE_VRYKUL", "Vrykul", "" };
++        case RACE_TAUNKA: return { "RACE_TAUNKA", "Taunka", "" };
++        case RACE_BLOODBORN: return { "RACE_BLOODBORN", "Bloodborn", "" };
++        case RACE_FIENDBORN: return { "RACE_FIENDBORN", "Fiendborn", "" };
++        case RACE_DARKELF: return { "RACE_DARKELF", "Dark Elf", "" };
++        case RACE_FROSTDWARF: return { "RACE_FROSTDWARF", "Frost Dwarf", "" };
++        case RACE_MURLOC: return { "RACE_MURLOC", "Murloc", "" };
++        case RACE_WORGEN: return { "RACE_WORGEN", "Worgen", "" };
          default: throw std::out_of_range("value");
      }
  }
  
  template <>
 -AC_API_EXPORT std::size_t EnumUtils<Races>::Count() { return 10; }
-+AC_API_EXPORT std::size_t EnumUtils<Races>::Count() { return 11; }
++AC_API_EXPORT std::size_t EnumUtils<Races>::Count() { return 22; }
  
  template <>
  AC_API_EXPORT Races EnumUtils<Races>::FromIndex(std::size_t index)
-@@ -64,6 +65,7 @@ AC_API_EXPORT Races EnumUtils<Races>::FromIndex(std::size_t index)
+@@ -62,8 +74,20 @@ AC_API_EXPORT Races EnumUtils<Races>::FromIndex(std::size_t index)
+         case 5: return RACE_TAUREN;
+         case 6: return RACE_GNOME;
          case 7: return RACE_TROLL;
-         case 8: return RACE_BLOODELF;
-         case 9: return RACE_DRAENEI;
-+        case 10: return RACE_DUSKBORN;
+-        case 8: return RACE_BLOODELF;
+-        case 9: return RACE_DRAENEI;
++        case 8: return RACE_GOBLIN;
++        case 9: return RACE_BLOODELF;
++        case 10: return RACE_DRAENEI;
++        case 11: return RACE_DUSKBORN;
++        case 12: return RACE_LIZARDFOLK;
++        case 13: return RACE_SKELETON;
++        case 14: return RACE_VRYKUL;
++        case 15: return RACE_TAUNKA;
++        case 16: return RACE_BLOODBORN;
++        case 17: return RACE_FIENDBORN;
++        case 18: return RACE_DARKELF;
++        case 19: return RACE_FROSTDWARF;
++        case 20: return RACE_MURLOC;
++        case 21: return RACE_WORGEN;
          default: throw std::out_of_range("index");
      }
  }
-@@ -83,6 +85,7 @@ AC_API_EXPORT std::size_t EnumUtils<Races>::ToIndex(Races value)
+@@ -81,8 +105,20 @@ AC_API_EXPORT std::size_t EnumUtils<Races>::ToIndex(Races value)
+         case RACE_TAUREN: return 5;
+         case RACE_GNOME: return 6;
          case RACE_TROLL: return 7;
-         case RACE_BLOODELF: return 8;
-         case RACE_DRAENEI: return 9;
-+        case RACE_DUSKBORN: return 10;
+-        case RACE_BLOODELF: return 8;
+-        case RACE_DRAENEI: return 9;
++        case RACE_GOBLIN: return 8;
++        case RACE_BLOODELF: return 9;
++        case RACE_DRAENEI: return 10;
++        case RACE_DUSKBORN: return 11;
++        case RACE_LIZARDFOLK: return 12;
++        case RACE_SKELETON: return 13;
++        case RACE_VRYKUL: return 14;
++        case RACE_TAUNKA: return 15;
++        case RACE_BLOODBORN: return 16;
++        case RACE_FIENDBORN: return 17;
++        case RACE_DARKELF: return 18;
++        case RACE_FROSTDWARF: return 19;
++        case RACE_MURLOC: return 20;
++        case RACE_WORGEN: return 21;
          default: throw std::out_of_range("value");
      }
  }
-@@ -104,13 +107,18 @@ AC_API_EXPORT EnumText EnumUtils<Classes>::ToString(Classes value)
+@@ -104,13 +140,18 @@ AC_API_EXPORT EnumText EnumUtils<Classes>::ToString(Classes value)
          case CLASS_SHAMAN: return { "CLASS_SHAMAN", "Shaman", "" };
          case CLASS_MAGE: return { "CLASS_MAGE", "Mage", "" };
          case CLASS_WARLOCK: return { "CLASS_WARLOCK", "Warlock", "" };
@@ -514,7 +659,7 @@ index bb68abf..4313d9d 100644
  
  template <>
  AC_API_EXPORT Classes EnumUtils<Classes>::FromIndex(std::size_t index)
-@@ -126,7 +134,12 @@ AC_API_EXPORT Classes EnumUtils<Classes>::FromIndex(std::size_t index)
+@@ -126,7 +167,12 @@ AC_API_EXPORT Classes EnumUtils<Classes>::FromIndex(std::size_t index)
          case 6: return CLASS_SHAMAN;
          case 7: return CLASS_MAGE;
          case 8: return CLASS_WARLOCK;
@@ -528,7 +673,7 @@ index bb68abf..4313d9d 100644
          default: throw std::out_of_range("index");
      }
  }
-@@ -145,7 +158,12 @@ AC_API_EXPORT std::size_t EnumUtils<Classes>::ToIndex(Classes value)
+@@ -145,7 +191,12 @@ AC_API_EXPORT std::size_t EnumUtils<Classes>::ToIndex(Classes value)
          case CLASS_SHAMAN: return 6;
          case CLASS_MAGE: return 7;
          case CLASS_WARLOCK: return 8;

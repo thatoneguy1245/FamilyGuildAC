@@ -3,9 +3,20 @@
 -- Levels 1..100 use the Family Guild Overlord smooth exponential curve:
 --   BaseHP +15.0%/lvl, BaseMana +12.0%/lvl, Primary Stats +8.0%/lvl (matches PR #13).
 
-DELETE FROM `player_race_stats` WHERE `Race` = 12;
+DELETE FROM `player_race_stats` WHERE `Race` IN (12, 9, 13, 15, 16, 19, 22, 23, 24, 25, 26, 27);
 INSERT INTO `player_race_stats` (`Race`, `Strength`, `Agility`, `Stamina`, `Intellect`, `Spirit`) VALUES
-(12, -2, 0, 1, 3, 1);
+(12, -2, 0, 1, 3, 1),
+(9, -3, 2, 0, 3, 0),
+(13, 2, 1, 2, -1, -1),
+(15, -1, -1, 1, 3, 3),
+(16, 5, -2, 3, -3, 0),
+(19, 4, -3, 3, -3, 2),
+(22, 0, 2, 1, 2, -1),
+(23, 1, -1, 1, 2, 1),
+(24, -2, 4, -1, 2, 0),
+(25, 4, -3, 3, -1, 0),
+(26, -2, 4, 0, 1, 1),
+(27, 3, 3, 1, -2, -2);
 
 DELETE FROM `player_class_stats` WHERE `Class` IN (10, 12, 13, 14, 15);
 INSERT INTO `player_class_stats` (`Class`, `Level`, `BaseHP`, `BaseMana`, `Strength`, `Agility`, `Stamina`, `Intellect`, `Spirit`) VALUES

@@ -1123,3 +1123,327 @@ spells:
     clear_stances: true
     description: "Become an unstoppable spinning cyclone of steel, immune to crowd control while cleaving all nearby foes."
     tooltip: "Capstone unstoppable AoE whirlwind."
+
+  # ---------------------------------------------------------------------------
+  # 11 Overlord & D&D Playable Races — Racials (90400 - 90421)
+  # 2 clean racials per race (1 passive + 1 active), zero cost, zero reagents.
+  # ---------------------------------------------------------------------------
+
+  # Goblin (Race 9)
+  - id: 90400
+    clone_from: 20591               # Expansive Mind (+5% Intellect)
+    name: "Scrapper's Wit"
+    rank: "Racial Passive"
+    description: "Sharp tinkering instincts increase your Intellect by $s1%."
+    tooltip: "Intellect increased by $s1%."
+    power_type: 0
+    power_cost: 0
+    power_cost_pct: 0
+    clear_reagents: true
+    clear_stances: true
+    clear_equipped_item: true
+    clear_rune_cost: true
+
+  - id: 90401
+    clone_from: 2983                # Sprint (speed burst)
+    name: "Rocket Dash"
+    rank: "Racial"
+    description: "Fires makeshift alchemical thrusters, increasing your movement speed by $s1% for $d."
+    tooltip: "Movement speed increased by $s1%."
+    power_type: 0
+    power_cost: 0
+    power_cost_pct: 0
+    clear_reagents: true
+    clear_stances: true
+    clear_equipped_item: true
+    clear_rune_cost: true
+
+  # Lizardfolk (Race 13)
+  - id: 90402
+    clone_from: 20550               # Endurance (+5% Base Health)
+    name: "Armored Scales"
+    rank: "Racial Passive"
+    description: "Thick overlapping scales increase your Base Health by $s1%."
+    tooltip: "Base Health increased by $s1%."
+    power_type: 0
+    power_cost: 0
+    power_cost_pct: 0
+    clear_reagents: true
+    clear_stances: true
+    clear_equipped_item: true
+    clear_rune_cost: true
+
+  - id: 90403
+    clone_from: 5697                # Unending Breath (underwater breathing)
+    name: "Tideborn Lungs"
+    rank: "Racial"
+    description: "Draws upon amphibious lungs, allowing the target to breathe underwater for $d."
+    tooltip: "Can breathe underwater."
+    power_type: 0
+    power_cost: 0
+    power_cost_pct: 0
+    clear_reagents: true
+    clear_stances: true
+    clear_equipped_item: true
+    clear_rune_cost: true
+
+  # Skeleton (Race 15)
+  - id: 90404
+    clone_from: 20579               # Shadow Resistance
+    name: "Deathless Frame"
+    rank: "Racial Passive"
+    description: "An unliving skeletal body reduces the chance you will be hit by Shadow spells by $s1%."
+    tooltip: "Reduces chance to be hit by Shadow spells by $s1%."
+    power_type: 0
+    power_cost: 0
+    power_cost_pct: 0
+    clear_reagents: true
+    clear_stances: true
+    clear_equipped_item: true
+    clear_rune_cost: true
+
+  - id: 90405
+    clone_from: 7744                # Will of the Forsaken (breaks Charm, Fear, Sleep)
+    name: "Undying Resolve"
+    rank: "Racial"
+    description: "Steel your unliving mind, removing any Charm, Fear, and Sleep effect."
+    tooltip: "Removes Charm, Fear, and Sleep effects."
+    power_type: 0
+    power_cost: 0
+    power_cost_pct: 0
+    clear_reagents: true
+    clear_stances: true
+    clear_equipped_item: true
+    clear_rune_cost: true
+
+  # Vrykul (Race 16)
+  - id: 90406
+    clone_from: 20573               # Hardiness (Stun duration reduction)
+    name: "Giantkin Might"
+    rank: "Racial Passive"
+    description: "Towering giantkin stature reduces the duration of Stun effects by an additional $s1%."
+    tooltip: "Duration of Stun effects reduced by $s1%."
+    power_type: 0
+    power_cost: 0
+    power_cost_pct: 0
+    clear_reagents: true
+    clear_stances: true
+    clear_equipped_item: true
+    clear_rune_cost: true
+
+  - id: 90407
+    clone_from: 20572               # Blood Fury (burst AP)
+    name: "Nordic Warcry"
+    rank: "Racial"
+    description: "Unleash a thunderous warcry, increasing attack power by $s1 for $d."
+    tooltip: "Attack power increased by $s1."
+    power_type: 0
+    power_cost: 0
+    power_cost_pct: 0
+    clear_reagents: true
+    clear_stances: true
+    clear_equipped_item: true
+    clear_rune_cost: true
+
+  # Taunka (Race 19)
+  - id: 90408
+    clone_from: 20596               # Frost Resistance
+    name: "Tundra Endurance"
+    rank: "Racial Passive"
+    description: "Boreal resilience reduces the chance you will be hit by Frost spells by $s1%."
+    tooltip: "Reduces chance to be hit by Frost spells by $s1%."
+    power_type: 0
+    power_cost: 0
+    power_cost_pct: 0
+    clear_reagents: true
+    clear_stances: true
+    clear_equipped_item: true
+    clear_rune_cost: true
+
+  - id: 90409
+    clone_from: 20549               # War Stomp (AoE stun)
+    name: "Glacial Stomp"
+    rank: "Racial"
+    description: "Slams the frozen earth, stunning up to $i enemies within $a1 yards for $d."
+    tooltip: "Stuns nearby enemies."
+    power_type: 0
+    power_cost: 0
+    power_cost_pct: 0
+    clear_reagents: true
+    clear_stances: true
+    clear_equipped_item: true
+    clear_rune_cost: true
+
+  # Bloodborn (Race 22)
+  - id: 90410
+    clone_from: 20555               # Regeneration (+10% health regen, in-combat regen)
+    name: "Crimson Vitality"
+    rank: "Racial Passive"
+    description: "Vampiric vigor increases health regeneration by $s1%, with $s2% continuing during combat."
+    tooltip: "Health regeneration increased by $s1%."
+    power_type: 0
+    power_cost: 0
+    power_cost_pct: 0
+    clear_reagents: true
+    clear_stances: true
+    clear_equipped_item: true
+    clear_rune_cost: true
+
+  - id: 90411
+    clone_from: 689                 # Drain Life (siphons health)
+    name: "Sanguine Siphon"
+    rank: "Racial"
+    description: "Drains vitality from the enemy, transferring $s1 health every $t1 sec for $d."
+    tooltip: "Draining health from the target."
+    power_type: 0
+    power_cost: 0
+    power_cost_pct: 0
+    clear_reagents: true
+    clear_stances: true
+    clear_equipped_item: true
+    clear_rune_cost: true
+
+  # Fiendborn (Race 23)
+  - id: 90412
+    clone_from: 822                 # Magic Resistance
+    name: "Infernal Ward"
+    rank: "Racial Passive"
+    description: "Otherworldly blood reduces the chance you will be hit by spells by $s1%."
+    tooltip: "Reduces chance to be hit by spells by $s1%."
+    power_type: 0
+    power_cost: 0
+    power_cost_pct: 0
+    clear_reagents: true
+    clear_stances: true
+    clear_equipped_item: true
+    clear_rune_cost: true
+
+  - id: 90413
+    clone_from: 28730               # Arcane Torrent (AoE silence + mana restore)
+    name: "Hellfire Surge"
+    rank: "Racial"
+    description: "Unleashes a pulse of infernal energy, silencing enemies within $a1 yards for $d and restoring $s2% mana."
+    tooltip: "Silences nearby enemies and restores mana."
+    power_type: 0
+    power_cost: 0
+    power_cost_pct: 0
+    clear_reagents: true
+    clear_stances: true
+    clear_equipped_item: true
+    clear_rune_cost: true
+
+  # Dark Elf (Race 24)
+  - id: 90414
+    clone_from: 20582               # Quickness (dodge / miss chance)
+    name: "Underdark Reflexes"
+    rank: "Racial Passive"
+    description: "Lithe subterranean agility reduces the chance melee and ranged attackers will hit you by $s1%."
+    tooltip: "Reduces chance to be hit by melee and ranged attacks by $s1%."
+    power_type: 0
+    power_cost: 0
+    power_cost_pct: 0
+    clear_reagents: true
+    clear_stances: true
+    clear_equipped_item: true
+    clear_rune_cost: true
+
+  - id: 90415
+    clone_from: 58984               # Shadowmeld (stealth in place)
+    name: "Veil of Shadows"
+    rank: "Racial"
+    description: "Slip seamlessly into the shadows while still, making you difficult for enemies to detect."
+    tooltip: "Stealthed in shadow."
+    power_type: 0
+    power_cost: 0
+    power_cost_pct: 0
+    clear_reagents: true
+    clear_stances: true
+    clear_equipped_item: true
+    clear_rune_cost: true
+
+  # Frost Dwarf (Race 25)
+  - id: 90416
+    clone_from: 20596               # Frost Resistance
+    name: "Rimeborn Blood"
+    rank: "Racial Passive"
+    description: "Ice-forged blood reduces the chance you will be hit by Frost spells by $s1%."
+    tooltip: "Reduces chance to be hit by Frost spells by $s1%."
+    power_type: 0
+    power_cost: 0
+    power_cost_pct: 0
+    clear_reagents: true
+    clear_stances: true
+    clear_equipped_item: true
+    clear_rune_cost: true
+
+  - id: 90417
+    clone_from: 20594               # Stoneform (cleanse poison/disease/bleed + armor)
+    name: "Glacierform"
+    rank: "Racial"
+    description: "Hardens your skin into living rime, removing all poison, disease, and bleed effects and increasing armor by $s2% for $d."
+    tooltip: "Cleanses poison, disease, and bleed effects and boosts armor."
+    power_type: 0
+    power_cost: 0
+    power_cost_pct: 0
+    clear_reagents: true
+    clear_stances: true
+    clear_equipped_item: true
+    clear_rune_cost: true
+
+  # Murloc (Race 26)
+  - id: 90418
+    clone_from: 20582               # Quickness
+    name: "Slippery Fin"
+    rank: "Racial Passive"
+    description: "Slick amphibious scales reduce the chance melee and ranged attackers will hit you by $s1%."
+    tooltip: "Reduces chance to be hit by melee and ranged attacks by $s1%."
+    power_type: 0
+    power_cost: 0
+    power_cost_pct: 0
+    clear_reagents: true
+    clear_stances: true
+    clear_equipped_item: true
+    clear_rune_cost: true
+
+  - id: 90419
+    clone_from: 20589               # Escape Artist (breaks roots & snares)
+    name: "Tidal Wriggle"
+    rank: "Racial"
+    description: "Wriggle free from any immobilization or movement speed reduction effect."
+    tooltip: "Breaks roots and movement slows."
+    power_type: 0
+    power_cost: 0
+    power_cost_pct: 0
+    clear_reagents: true
+    clear_stances: true
+    clear_equipped_item: true
+    clear_rune_cost: true
+
+  # Worgen (Race 27)
+  - id: 90420
+    clone_from: 20557               # Beast Slaying (+5% damage vs Beasts)
+    name: "Pack Hunter"
+    rank: "Racial Passive"
+    description: "Predatory instincts increase damage dealt to Beasts by $s1%."
+    tooltip: "Damage dealt to Beasts increased by $s1%."
+    power_type: 0
+    power_cost: 0
+    power_cost_pct: 0
+    clear_reagents: true
+    clear_stances: true
+    clear_equipped_item: true
+    clear_rune_cost: true
+
+  - id: 90421
+    clone_from: 26297               # Berserking (+20% attack & casting speed)
+    name: "Feral Frenzy"
+    rank: "Racial"
+    description: "Embrace lupine ferocity, increasing attack and casting speed by $s1% for $d."
+    tooltip: "Attack and casting speed increased by $s1%."
+    power_type: 0
+    power_cost: 0
+    power_cost_pct: 0
+    clear_reagents: true
+    clear_stances: true
+    clear_equipped_item: true
+    clear_rune_cost: true

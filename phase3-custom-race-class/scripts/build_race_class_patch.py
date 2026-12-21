@@ -72,6 +72,9 @@ def patch_chr_races(dbc, races_cfg):
         rid = int(race["id"])
         src = dbc.find(int(race["clone_from_race"]))
         if src is None:
+            # Synthetic test DBCs may only include stock playable races (1..8, 10, 11)
+            src = dbc.find(10 if int(race["alliance"]) == 1 else 1)
+        if src is None:
             raise SystemExit(f"ChrRaces.dbc: clone_from_race {race['clone_from_race']} not found")
         rec = list(src)
         rec[0] = rid
@@ -124,9 +127,11 @@ def patch_chr_classes(dbc, classes_cfg):
     return added
 
 
-ALL_PLAYABLE_RACES = [1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12]
+STOCK_PLAYABLE_RACES = [1, 2, 3, 4, 5, 6, 7, 8, 10, 11]
+ALL_PLAYABLE_RACES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 16, 19, 22, 23, 24, 25, 26, 27]
 ALL_PLAYABLE_CLASSES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
-ALL_PLAYABLE_RACE_MASK = sum(1 << (r - 1) for r in ALL_PLAYABLE_RACES)  # 3839
+STOCK_PLAYABLE_RACE_MASK = sum(1 << (r - 1) for r in STOCK_PLAYABLE_RACES)  # 1791
+ALL_PLAYABLE_RACE_MASK = sum(1 << (r - 1) for r in ALL_PLAYABLE_RACES)      # 132440063 (0x07E4DFFF)
 
 # Racial / language / racial-mount skills stay race-locked on purpose.
 RACE_LOCKED_SKILLS = {
@@ -159,8 +164,7 @@ def patch_char_start_outfit(dbc, races_cfg, classes_cfg):
       3. any race of that class, same gender
       4. same race Mage, then same race Warrior, then any Mage / Warrior
     """
-    race = races_cfg["races"][0]
-    clone_race = int(race["clone_from_race"])
+    custom_race_clone = {int(r["id"]): int(r["clone_from_race"]) for r in races_cfg["races"]}
     custom_clone = {int(c["id"]): int(c["clone_from_class"]) for c in classes_cfg["classes"]}
 
     existing = {(r[1], r[2], r[3]) for r in dbc.records}
@@ -187,8 +191,10 @@ def patch_char_start_outfit(dbc, races_cfg, classes_cfg):
                     continue
                 tpl_class = custom_clone.get(cid, cid)
                 tpl = find(rid, tpl_class, gender)
-                if tpl is None and rid == int(race["id"]):
-                    tpl = find(clone_race, tpl_class, gender)
+                if tpl is None and rid in custom_race_clone:
+                    cr = custom_race_clone[rid]
+                    if cr != rid:
+                        tpl = find(cr, tpl_class, gender)
                 if tpl is None:
                     tpl = find_any_race(tpl_class, gender)
                 for fb in (8, 1):
@@ -213,9 +219,21 @@ def patch_char_sections(dbc, races_cfg):
     for race in races_cfg["races"]:
         rid = int(race["id"])
         src_rid = int(race["clone_from_race"])
-        # Real 3.3.5a CharSections.dbc already contains NPC rows for Race 12 (Fel Orc);
-        # replace them cleanly with clones of clone_from_race (Blood Elf) so character
-        # creation textures and hairstyles match Duskborn.
+        mode = race.get("char_sections_mode", "clone")
+
+        if mode == "keep_playable":
+            own_rows = [r for r in dbc.records if r[1] == rid]
+            if own_rows:
+                # Keep native 3.3.5a textures (Goblin, Naga/Lizardfolk, Skeleton, Vrykul, Taunka)
+                # and clear NPC-only bit (0x8) while setting playable bit (0x1).
+                for r in own_rows:
+                    r[7] = (r[7] & ~0x8) | 0x1
+                    added += 1
+                continue
+            # Fallback for synthetic test DBCs without stock NPC race rows
+            src_rid = 10 if int(race["alliance"]) == 1 else 1
+
+        # Replace existing rows for rid (e.g., Fel Orc on Race 12) with clones of src_rid
         dbc.records = [r for r in dbc.records if r[1] != rid]
         next_id = dbc.max_id(0) + 1
         src_rows = [r for r in dbc.records if r[1] == src_rid]
@@ -223,6 +241,12 @@ def patch_char_sections(dbc, races_cfg):
             rec = list(sr)
             rec[0] = next_id
             rec[1] = rid
+            if mode == "clone_unlock_npc" and (rec[7] & 0x8):
+                # Unlock built-in NPC skin variants (e.g. Darkfallen / Frostborn) for character creation
+                rec[7] = (rec[7] & ~0x8) | 0x1
+            elif mode == "clone_unlock_dk" and (rec[7] & 0x4):
+                # Unlock dark/ashen DK skins for all classes on Dark Elf
+                rec[7] = (rec[7] & ~0x4) | 0x1
             dbc.records.append(rec)
             next_id += 1
             added += 1
@@ -256,7 +280,7 @@ def patch_skill_race_class_info(dbc, races_cfg, classes_cfg):
     monk_skills = {415, 414, 162, 473, 136, 43, 54, 44, 229, 95, 762}
     necro_skills = {415, 136, 173, 43, 228, 95, 162, 762}
     barb_skills = {415, 414, 413, 44, 172, 54, 160, 43, 55, 229, 176, 45, 95, 162, 762}
-    stock_mask = ALL_PLAYABLE_RACE_MASK & ~(1 << 11)
+    stock_mask = STOCK_PLAYABLE_RACE_MASK
     changed = 0
     for rec in dbc.records:
         before = (rec[2], rec[3])

@@ -29,8 +29,11 @@ def make_synthetic_dbcs(dbc_dir):
     r = DBC("<69I", 69, [])
     for rid, name, prefix, fstr, m_id, f_id, fac, ally in [
         (1,  "Human",    "Hu", "Human",    49,    50,    1,    0),
+        (3,  "Dwarf",    "Dw", "Dwarf",    53,    54,    3,    0),
+        (4,  "Night Elf","Ni", "NightElf", 55,    56,    4,    0),
         (5,  "Undead",   "Sc", "Scourge",  57,    58,    5,    1),
         (10, "Blood Elf","Be", "BloodElf", 15476, 15475, 1610, 1),
+        (11, "Draenei",  "Dr", "Draenei",  16125, 16126, 1629, 0),
         (12, "Fel Orc",  "Or", "Orc",      51,    52,    2,    1),
     ]:
         row = [0] * 69
@@ -87,6 +90,10 @@ def make_synthetic_dbcs(dbc_dir):
     cs = DBC("<10I", 10, [])
     cs.records.append([100, 10, 0, 0, cs.add_string("Skin1"), 0, 0, 1, 0, 0])
     cs.records.append([101, 10, 1, 0, cs.add_string("Skin2"), 0, 0, 1, 0, 0])
+    cs.records.append([102, 1,  0, 0, cs.add_string("HuSkin1"), 0, 0, 1, 0, 0])
+    cs.records.append([103, 3,  0, 0, cs.add_string("DwSkin1"), 0, 0, 8, 0, 0])
+    cs.records.append([104, 4,  0, 0, cs.add_string("NeSkin1"), 0, 0, 4, 0, 0])
+    cs.records.append([105, 11, 0, 0, cs.add_string("DrSkin1"), 0, 0, 1, 0, 0])
     cs.records.append([200, 12, 0, 0, cs.add_string("FelOrcOld"), 0, 0, 1, 0, 0])
     cs.save(os.path.join(dbc_dir, "CharSections.dbc"))
 
@@ -210,6 +217,21 @@ def make_synthetic_dbcs(dbc_dir):
         (53308, "Stock_53308"),
         (55694, "Stock_55694"),
         (59172, "Stock_59172"),
+        (822, "Stock_822"),
+        (5697, "Stock_5697"),
+        (7744, "Stock_7744"),
+        (20550, "Stock_20550"),
+        (20555, "Stock_20555"),
+        (20557, "Stock_20557"),
+        (20572, "Stock_20572"),
+        (20573, "Stock_20573"),
+        (20582, "Stock_20582"),
+        (20589, "Stock_20589"),
+        (20591, "Stock_20591"),
+        (20594, "Stock_20594"),
+        (20596, "Stock_20596"),
+        (26297, "Stock_26297"),
+        (58984, "Stock_58984"),
     ]:
         row = [0] * 234
         row[0] = sid
@@ -282,10 +304,15 @@ class TestPhase3Pipeline(unittest.TestCase):
         self.assertEqual(barb[2], 1)  # Rage
         self.assertEqual(classes.get_string(barb[55]), "BARBARIAN")
 
-        # Verify CharBaseInfo.dbc has all 11 races x 12 classes = 132 pairs
+        # Verify CharBaseInfo.dbc has all 22 races x 15 classes = 330 pairs
+        all_races = (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 16, 19, 22, 23, 24, 25, 26, 27)
         cbi = DBC.load(os.path.join(stage, "CharBaseInfo.dbc"), fmt="<2B")
-        cbi_pairs = {(r[0], r[1]) for r in cbi.records if r[0] in (1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12)}
-        self.assertEqual(len(cbi_pairs), 165)
+        cbi_pairs = {(r[0], r[1]) for r in cbi.records if r[0] in all_races}
+        self.assertEqual(len(cbi_pairs), 330)
+        for rid in (9, 13, 15, 16, 19, 22, 23, 24, 25, 26, 27):
+            self.assertIn((rid, 1), cbi_pairs)
+            self.assertIn((rid, 13), cbi_pairs)
+            self.assertIn((rid, 15), cbi_pairs)
         self.assertIn((12, 13), cbi_pairs)
         self.assertIn((12, 14), cbi_pairs)
         self.assertIn((12, 15), cbi_pairs)
@@ -296,7 +323,7 @@ class TestPhase3Pipeline(unittest.TestCase):
         # Verify CharStartOutfit.dbc has all 132 combos x 2 genders = 264 rows
         cso = DBC.load(os.path.join(stage, "CharStartOutfit.dbc"), fmt="<I4B72i")
         outfit_combos = {(r[1], r[2], r[3]) for r in cso.records}
-        for rid in (1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12):
+        for rid in all_races:
             for cid in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15):
                 self.assertIn((rid, cid, 0), outfit_combos)
                 self.assertIn((rid, cid, 1), outfit_combos)
@@ -373,6 +400,28 @@ class TestPhase3Pipeline(unittest.TestCase):
             (90260, "Brutal Strike"),
             (90273, "Iron Hide"),
             (90285, "Bladestorm Rampage"),
+            (90400, "Scrapper's Wit"),
+            (90401, "Rocket Dash"),
+            (90402, "Armored Scales"),
+            (90403, "Tideborn Lungs"),
+            (90404, "Deathless Frame"),
+            (90405, "Undying Resolve"),
+            (90406, "Giantkin Might"),
+            (90407, "Nordic Warcry"),
+            (90408, "Tundra Endurance"),
+            (90409, "Glacial Stomp"),
+            (90410, "Crimson Vitality"),
+            (90411, "Sanguine Siphon"),
+            (90412, "Infernal Ward"),
+            (90413, "Hellfire Surge"),
+            (90414, "Underdark Reflexes"),
+            (90415, "Veil of Shadows"),
+            (90416, "Rimeborn Blood"),
+            (90417, "Glacierform"),
+            (90418, "Slippery Fin"),
+            (90419, "Tidal Wriggle"),
+            (90420, "Pack Hunter"),
+            (90421, "Feral Frenzy"),
         ]:
             row = sp.find(sid)
             self.assertIsNotNone(row, f"Missing spell {sid}")
@@ -420,7 +469,8 @@ class TestPhase3Pipeline(unittest.TestCase):
 
         with open(os.path.join(self.sql_out, "02_player_stats_modern.sql"), encoding="utf-8") as fh:
             p2 = fh.read()
-        self.assertIn("(12, -2, 0, 1, 3, 1);", p2)
+        self.assertIn("(12, -2, 0, 1, 3, 1),", p2)
+        self.assertIn("(27, 3, 3, 1, -2, -2);", p2)
         self.assertIn("(10, 1, 40, 110,", p2)
         self.assertIn("(10, 100, ", p2)
         self.assertIn("(12, 1, 50, 110,", p2)
@@ -439,7 +489,9 @@ class TestPhase3Pipeline(unittest.TestCase):
 
         with open(os.path.join(self.sql_out, "99_rollback_phase3.sql"), encoding="utf-8") as fh:
             p99 = fh.read()
-        self.assertIn("DELETE FROM `playercreateinfo` WHERE `race` = 12 OR `class` IN (10, 12, 13, 14, 15);", p99)
+        self.assertIn("DELETE FROM `playercreateinfo` WHERE `race` IN (12, 9, 13, 15, 16, 19, 22, 23, 24, 25, 26, 27) OR `class` IN (10, 12, 13, 14, 15);", p99)
+        self.assertIn("90400", p99)
+        self.assertIn("90421", p99)
         self.assertIn("90227", p99)
         self.assertIn("90255", p99)
         self.assertIn("90285", p99)

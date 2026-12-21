@@ -1,8 +1,12 @@
 #!/usr/bin/env python3
-"""Generate AzerothCore 3.3.5a server SQL files for Phase 3 (Duskborn + Runecaster + Bard + Monk + Necromancer + Barbarian).
+"""Generate AzerothCore 3.3.5a server SQL files for Phase 3.
+
+Supports all 22 playable races (10 stock + Duskborn + 11 Overlord/D&D races)
+x all 15 playable classes (10 stock + Runecaster + Bard + Monk + Necromancer + Barbarian)
+= 330 combinations.
 
 Produces:
-  - sql/01_playercreateinfo_duskborn_runecaster.sql  (all 11 races x 15 classes = 165 combos)
+  - sql/01_playercreateinfo_duskborn_runecaster.sql  (all 22 races x 15 classes = 330 combos)
   - sql/02_player_stats_modern.sql   (player_race_stats + player_class_stats, levels 1..100 Overlord curve)
   - sql/03_player_stats_legacy.sql   (player_levelstats + player_classlevelstats)
   - sql/99_rollback_phase3.sql
@@ -15,17 +19,15 @@ import yaml
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 
-# Overlord Option B smooth 1-100 exponential curve (matches tools/phase5/generate_level100.py):
-#   value(L) = rint(level1_value * (1 + rate) ** (L - 1))
 OVERLORD_RATES = {
-    "BaseHP":   0.150,  # +15.0% per level (x2.01 / 5 levels, x4.05 / 10 levels)
-    "BaseMana": 0.120,  # +12.0% per level (x1.76 / 5 levels, x3.11 / 10 levels)
-    "Stats":    0.080,  # +8.0%  per level (x1.47 / 5 levels, x2.16 / 10 levels)
+    "BaseHP":   0.150,
+    "BaseMana": 0.120,
+    "Stats":    0.080,
 }
 STAT_LIMITS = {
     "BaseHP": 4294967295,
     "BaseMana": 4294967295,
-    "Stats": 65535,  # AzerothCore loads primary stats with Get<uint16>()
+    "Stats": 65535,
 }
 
 
@@ -34,29 +36,29 @@ def rint(v):
 
 
 STOCK_RACE_MODS = {
-    1:  (0,  0,  0,  0,  0),   # Human
-    2:  (3,  -3, 1,  -3, 2),   # Orc
-    3:  (5,  -4, 1,  -1, -1),  # Dwarf
-    4:  (-4, 4,  0,  0,  0),   # Night Elf
-    6:  (5,  -4, 1,  -4, 2),   # Tauren
-    8:  (1,  2,  0,  -4, 1),   # Troll
-    5:  (-1, -2, 0,  -2, 5),   # Undead
-    7:  (-5, 2,  0,  3,  0),   # Gnome
-    10: (-3, 2,  0,  3,  -2),  # Blood Elf
-    11: (1,  -3, 0,  0,  2),   # Draenei
+    1:  (0,  0,  0,  0,  0),
+    2:  (3,  -3, 1,  -3, 2),
+    3:  (5,  -4, 1,  -1, -1),
+    4:  (-4, 4,  0,  0,  0),
+    6:  (5,  -4, 1,  -4, 2),
+    8:  (1,  2,  0,  -4, 1),
+    5:  (-1, -2, 0,  -2, 5),
+    7:  (-5, 2,  0,  3,  0),
+    10: (-3, 2,  0,  3,  -2),
+    11: (1,  -3, 0,  0,  2),
 }
 
 STOCK_CLASS_CURVES = {
-    1:  ((45, 0,   23, 20, 22, 20, 20), (8121, 0,    174, 113, 160, 36,  59)),   # Warrior
-    2:  ((42, 80,  22, 20, 22, 20, 21), (7800, 2800, 150, 100, 150, 60,  80)),   # Paladin (approx.)
-    3:  ((42, 80,  20, 23, 21, 20, 21), (7700, 2900, 80,  180, 130, 60,  80)),   # Hunter (approx.)
-    6:  ((60, 100, 24, 20, 22, 20, 20), (8500, 3200, 170, 110, 160, 40,  60)),   # Death Knight (approx.)
-    7:  ((40, 110, 21, 20, 21, 21, 22), (7300, 3400, 70,  60,  110, 140, 150)),  # Shaman (approx.)
-    11: ((40, 100, 20, 20, 20, 22, 22), (7400, 3300, 70,  70,  110, 150, 150)),  # Druid (approx.)
-    4:  ((45, 0,   21, 23, 21, 20, 20), (7604, 0,    113, 189, 105, 43,  67)),   # Rogue
-    5:  ((32, 130, 20, 20, 20, 22, 23), (6960, 3863, 43,  51,  67,  174, 181)),  # Priest
-    8:  ((32, 100, 20, 20, 20, 23, 22), (6963, 3268, 36,  43,  59,  181, 174)),  # Mage
-    9:  ((38, 110, 20, 20, 21, 22, 22), (7164, 3856, 51,  67,  89,  159, 166)),  # Warlock
+    1:  ((45, 0,   23, 20, 22, 20, 20), (8121, 0,    174, 113, 160, 36,  59)),
+    2:  ((42, 80,  22, 20, 22, 20, 21), (7800, 2800, 150, 100, 150, 60,  80)),
+    3:  ((42, 80,  20, 23, 21, 20, 21), (7700, 2900, 80,  180, 130, 60,  80)),
+    6:  ((60, 100, 24, 20, 22, 20, 20), (8500, 3200, 170, 110, 160, 40,  60)),
+    7:  ((40, 110, 21, 20, 21, 21, 22), (7300, 3400, 70,  60,  110, 140, 150)),
+    11: ((40, 100, 20, 20, 20, 22, 22), (7400, 3300, 70,  70,  110, 150, 150)),
+    4:  ((45, 0,   21, 23, 21, 20, 20), (7604, 0,    113, 189, 105, 43,  67)),
+    5:  ((32, 130, 20, 20, 20, 22, 23), (6960, 3863, 43,  51,  67,  174, 181)),
+    8:  ((32, 100, 20, 20, 20, 23, 22), (6963, 3268, 36,  43,  59,  181, 174)),
+    9:  ((38, 110, 20, 20, 21, 22, 22), (7164, 3856, 51,  67,  89,  159, 166)),
 }
 
 
@@ -82,11 +84,11 @@ def interp_hp(v1, v80, level):
     return int(round(v60 + (v80 - v60) * (t ** 1.65)))
 
 
-ALL_PLAYABLE_RACES = [1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12]
+STOCK_PLAYABLE_RACES = [1, 2, 3, 4, 5, 6, 7, 8, 10, 11]
+ALL_PLAYABLE_RACES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 16, 19, 22, 23, 24, 25, 26, 27]
 ALL_PLAYABLE_CLASSES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
-ALL_PLAYABLE_RACE_MASK = sum(1 << (r - 1) for r in ALL_PLAYABLE_RACES)  # 3839
+ALL_PLAYABLE_RACE_MASK = sum(1 << (r - 1) for r in ALL_PLAYABLE_RACES)  # 132440063 (0x07E4DFFF)
 
-# Stock 3.3.5a race/class pairs (same 62 rows as live Family Guild playercreateinfo).
 STOCK_COMBOS = {
     1: [1, 2, 4, 5, 6, 8, 9],
     2: [1, 3, 4, 6, 7, 9],
@@ -100,7 +102,6 @@ STOCK_COMBOS = {
     11: [1, 2, 3, 5, 6, 7, 8],
 }
 
-# Stock Death Knight start positions (Acherus, map 609) per race.
 DK_STARTS = {
     1:  (2355.84, -5664.77, 426.028, 3.65997),
     2:  (2358.44, -5666.9,  426.023, 3.65997),
@@ -110,33 +111,40 @@ DK_STARTS = {
     6:  (2358.17, -5663.21, 426.027, 3.65997),
     7:  (2355.05, -5661.7,  426.026, 3.65997),
     8:  (2355.05, -5661.7,  426.026, 3.65997),
+    9:  (2358.44, -5666.9,  426.023, 3.65997),
     10: (2355.84, -5664.77, 426.028, 3.65997),
     11: (2358.17, -5663.21, 426.027, 3.65997),
-    12: (2355.84, -5664.77, 426.028, 3.65997),  # Duskborn (Blood Elf look) uses the Blood Elf DK spot
+    12: (2355.84, -5664.77, 426.028, 3.65997),
+    13: (2358.17, -5663.21, 426.027, 3.65997),
+    15: (2356.21, -5662.21, 426.026, 3.65997),
+    16: (2355.84, -5664.77, 426.028, 3.65997),
+    19: (2358.17, -5663.21, 426.027, 3.65997),
+    22: (2355.84, -5664.77, 426.028, 3.65997),
+    23: (2358.17, -5663.21, 426.027, 3.65997),
+    24: (2356.21, -5662.21, 426.026, 3.65997),
+    25: (2358.44, -5666.9,  426.023, 3.65997),
+    26: (2355.05, -5661.7,  426.026, 3.65997),
+    27: (2355.84, -5664.77, 426.028, 3.65997),
 }
 
-# Racial spells that sit on stock action bars; stripped when copying a bar to another race.
 RACIAL_ACTION_SPELLS = [
     59752, 20572, 20594, 2481, 58984, 20577, 20549, 26297, 28730, 25046,
     28880, 59542, 59543, 59544, 59545, 59547, 59548, 50613, 20589,
 ]
 
-# playercreateinfo_skills rows whose raceMask limits a class weapon skill to some races.
-# (classMask, skill, original live raceMask)
 RACE_LIMITED_CLASS_SKILLS = [
-    (4, 46, 36),      # Guns (Hunter) - Dwarf/Tauren
-    (4, 45, 650),     # Bows (Hunter)
-    (4, 226, 1024),   # Crossbows (Hunter) - Draenei
-    (1293, 173, 735), # Daggers
-    (3, 160, 1061),   # Two-Handed Maces
+    (4, 46, 36),
+    (4, 45, 650),
+    (4, 226, 1024),
+    (1293, 173, 735),
+    (3, 160, 1061),
 ]
 
 
-def newly_unlocked_stock_combos(custom_class_ids):
-    """Stock race x stock class pairs that were not in stock playercreateinfo."""
+def newly_unlocked_stock_combos(custom_race_ids, custom_class_ids):
     out = []
     for rid in ALL_PLAYABLE_RACES:
-        if rid == 12:
+        if rid in custom_race_ids:
             continue
         for cid in ALL_PLAYABLE_CLASSES:
             if cid in custom_class_ids:
@@ -147,35 +155,40 @@ def newly_unlocked_stock_combos(custom_class_ids):
 
 
 def build_playercreateinfo_sql(races_cfg, classes_cfg):
-    race = races_cfg["races"][0]
+    custom_races = races_cfg["races"]
     custom_classes = classes_cfg["classes"]
-    race_id = int(race["id"])
+    custom_race_ids = [int(r["id"]) for r in custom_races]
+    custom_race_set = set(custom_race_ids)
+    custom_race_by_id = {int(r["id"]): r for r in custom_races}
     custom_class_ids = [int(c["id"]) for c in custom_classes]
     custom_class_set = set(custom_class_ids)
-    race_mask = 1 << (race_id - 1)
+    race_masks = [1 << (rid - 1) for rid in custom_race_ids]
     class_masks = [1 << (cid - 1) for cid in custom_class_ids]
+    race_id_in = ", ".join(str(rid) for rid in custom_race_ids)
+    race_mask_in = ", ".join(str(rm) for rm in race_masks)
     class_id_in = ", ".join(str(cid) for cid in custom_class_ids)
     class_mask_in = ", ".join(str(cm) for cm in class_masks)
-    sp = race["start_point"]
+    sp = custom_races[0]["start_point"]
     mulgore = f"{sp['map']}, {sp['zone']}, {sp['position_x']}, {sp['position_y']}, {sp['position_z']}, {sp['orientation']}"
 
-    extra = newly_unlocked_stock_combos(custom_class_set)
+    extra = newly_unlocked_stock_combos(custom_race_set, custom_class_set)
     lines = [
-        "-- Family Guild Phase 3: Custom Race (Duskborn, ID 12) & Classes (Runecaster 10, Bard 12, Monk 13, Necromancer 14, Barbarian 15)",
+        "-- Family Guild Phase 3: 12 Custom/Unlocked Races (Duskborn + 11 Overlord & D&D Races)",
+        "-- + 5 Custom Classes (Runecaster 10, Bard 12, Monk 13, Necromancer 14, Barbarian 15)",
         f"-- + ANY RACE CAN BE ANY CLASS ({len(ALL_PLAYABLE_RACES)} races x {len(ALL_PLAYABLE_CLASSES)} classes = {len(ALL_PLAYABLE_RACES) * len(ALL_PLAYABLE_CLASSES)} combinations).",
         "-- Generated by phase3-custom-race-class/scripts/generate_sql.py",
         "-- Non-DK characters start at Family Guild's shared Mulgore start; Death Knights keep the stock Acherus start.",
         "",
         "-- 1. playercreateinfo (spawn point for every race/class combination)",
-        f"DELETE FROM `playercreateinfo` WHERE `race` = {race_id} OR `class` IN ({class_id_in});",
+        f"DELETE FROM `playercreateinfo` WHERE `race` IN ({race_id_in}) OR `class` IN ({class_id_in});",
         "DELETE FROM `playercreateinfo` WHERE (`race`, `class`) IN (" + ", ".join(f"({r}, {c})" for r, c in extra) + ");",
         "INSERT INTO `playercreateinfo` (`race`, `class`, `map`, `zone`, `position_x`, `position_y`, `position_z`, `orientation`) VALUES",
     ]
     rows = []
     for rid in ALL_PLAYABLE_RACES:
         for cid in ALL_PLAYABLE_CLASSES:
-            if rid != race_id and cid not in custom_class_set and cid in STOCK_COMBOS.get(rid, []):
-                continue  # stock row already present; leave it untouched
+            if rid not in custom_race_set and cid not in custom_class_set and cid in STOCK_COMBOS.get(rid, []):
+                continue
             if cid == 6:
                 x, y, z, o = DK_STARTS[rid]
                 rows.append(f"({rid}, {cid}, 609, 4298, {x}, {y}, {z}, {o})")
@@ -186,13 +199,17 @@ def build_playercreateinfo_sql(races_cfg, classes_cfg):
 
     lines += [
         "",
-        "-- 2. playercreateinfo_spell_custom (Duskborn racials + Runecaster & Bard starter spells)",
-        f"DELETE FROM `playercreateinfo_spell_custom` WHERE `racemask` = {race_mask} OR `classmask` IN ({class_mask_in});",
+        "-- 2. playercreateinfo_spell_custom (All 12 custom race racials + custom class starter spells)",
+        f"DELETE FROM `playercreateinfo_spell_custom` WHERE `racemask` IN ({race_mask_in}) OR `classmask` IN ({class_mask_in});",
         "INSERT INTO `playercreateinfo_spell_custom` (`racemask`, `classmask`, `Spell`, `Note`) VALUES",
     ]
     spell_rows = []
-    for sid in race["racial_spells"]:
-        spell_rows.append((race_mask, 0, int(sid), f"Duskborn racial spell {sid}"))
+    for race in custom_races:
+        rid = int(race["id"])
+        rm = 1 << (rid - 1)
+        rname = race["name"].replace("'", "''")
+        for sid in race["racial_spells"]:
+            spell_rows.append((rm, 0, int(sid), f"{rname} racial spell {sid}"))
     for cls in custom_classes:
         cm = 1 << (int(cls["id"]) - 1)
         for s in cls["starter_spells"]:
@@ -203,7 +220,7 @@ def build_playercreateinfo_sql(races_cfg, classes_cfg):
 
     lines += [
         "",
-        "-- 3. playercreateinfo_item (Runecaster & Bard starter gear & consumables, every race)",
+        "-- 3. playercreateinfo_item (Custom class starter gear & consumables, all 22 races)",
         f"DELETE FROM `playercreateinfo_item` WHERE `class` IN ({class_id_in});",
         "INSERT INTO `playercreateinfo_item` (`race`, `class`, `itemid`, `amount`, `Note`) VALUES",
     ]
@@ -219,61 +236,81 @@ def build_playercreateinfo_sql(races_cfg, classes_cfg):
 
     lines += [
         "",
-        "-- 4a. playercreateinfo_action (Runecaster & Bard starter action bars, every race)",
+        "-- 4a. playercreateinfo_action (Custom class starter action bars, all 22 races)",
         f"DELETE FROM `playercreateinfo_action` WHERE `class` IN ({class_id_in});",
         "INSERT INTO `playercreateinfo_action` (`race`, `class`, `button`, `action`, `type`) VALUES",
     ]
+    active_racial_by_race = {
+        int(r["id"]): int(r["racial_spells"][1])
+        for r in custom_races
+        if len(r.get("racial_spells", [])) >= 2
+    }
     act_rows = []
     for cls in custom_classes:
         cid = int(cls["id"])
         for rid in ALL_PLAYABLE_RACES:
+            used_buttons = set()
             for a in cls["starter_actions"]:
-                if int(a["action"]) == 90102 and rid != race_id:
+                act_id = int(a["action"])
+                btn = int(a["button"])
+                if act_id == 90102 and rid != 12:
                     continue
-                act_rows.append((rid, cid, int(a["button"]), int(a["action"]), int(a["type"])))
+                act_rows.append((rid, cid, btn, act_id, int(a["type"])))
+                used_buttons.add(btn)
+            if rid in active_racial_by_race and rid != 12:
+                btn = 11 if 11 not in used_buttons else max(used_buttons) + 1
+                act_rows.append((rid, cid, btn, active_racial_by_race[rid], 0))
     for i, (rid, cid, btn, act, typ) in enumerate(act_rows):
         sep = ";" if i == len(act_rows) - 1 else ","
         lines.append(f"({rid}, {cid}, {btn}, {act}, {typ}){sep}")
 
     lines += [
         "",
-        "-- 4b. Action bars for newly unlocked stock race/class pairs and Duskborn stock classes:",
-        "--     copy the bar of a race that already has that class, without that race's racial buttons.",
-        f"DELETE FROM `playercreateinfo_action` WHERE `race` = {race_id} AND `class` NOT IN ({class_id_in});",
-        "DELETE FROM `playercreateinfo_action` WHERE (`race`, `class`) IN (" +
-        ", ".join(f"({r}, {c})" for r, c in extra) + ");",
+        "-- 4b. Action bars for newly unlocked stock race/class pairs and custom-race stock classes:",
+        "--     copy the bar of a stock race that already has that class, stripping stock racials.",
+        f"DELETE FROM `playercreateinfo_action` WHERE `race` IN ({race_id_in}) AND `class` NOT IN ({class_id_in});",
+        "DELETE FROM `playercreateinfo_action` WHERE (`race`, `class`) IN (" + ", ".join(f"({r}, {c})" for r, c in extra) + ");",
     ]
     racial_list = ", ".join(str(x) for x in RACIAL_ACTION_SPELLS)
-    targets = list(extra) + [(race_id, c) for c in ALL_PLAYABLE_CLASSES if c not in custom_class_set]
+    targets = list(extra) + [
+        (rid, c)
+        for rid in custom_race_ids
+        for c in ALL_PLAYABLE_CLASSES
+        if c not in custom_class_set
+    ]
     for rid, cid in targets:
-        if rid == race_id:
-            donors = [10] + [d for d in ALL_PLAYABLE_RACES if d not in (10, 12)]
+        if rid in custom_race_by_id:
+            pref = int(custom_race_by_id[rid]["clone_from_race"])
+            donors = ([pref] if pref in STOCK_PLAYABLE_RACES else []) + [
+                d for d in STOCK_PLAYABLE_RACES if d != pref
+            ]
         else:
-            donors = [d for d in ALL_PLAYABLE_RACES if d != 12]
+            donors = list(STOCK_PLAYABLE_RACES)
         donor = next(d for d in donors if cid in STOCK_COMBOS.get(d, []))
         lines.append(
             f"INSERT INTO `playercreateinfo_action` (`race`, `class`, `button`, `action`, `type`) "
             f"SELECT {rid}, {cid}, `button`, `action`, `type` FROM `playercreateinfo_action` "
             f"WHERE `race` = {donor} AND `class` = {cid} AND NOT (`type` = 0 AND `action` IN ({racial_list}));"
         )
-    lines.append(
-        "-- Duskborn active racial on every Duskborn stock-class bar (button 11); custom classes already include it"
-    )
-    lines.append(
-        f"INSERT INTO `playercreateinfo_action` (`race`, `class`, `button`, `action`, `type`) "
-        f"SELECT {race_id}, c.class, 11, 90102, 0 FROM (SELECT DISTINCT `class` FROM `playercreateinfo` WHERE `race` = {race_id} AND `class` NOT IN ({class_id_in})) c "
-        f"WHERE NOT EXISTS (SELECT 1 FROM `playercreateinfo_action` a WHERE a.`race` = {race_id} AND a.`class` = c.class AND a.`button` = 11);"
-    )
+    lines.append("-- Active racial on every custom race's stock-class action bars (button 11 if free)")
+    for rid, active_spell in active_racial_by_race.items():
+        lines.append(
+            f"INSERT INTO `playercreateinfo_action` (`race`, `class`, `button`, `action`, `type`) "
+            f"SELECT {rid}, c.class, 11, {active_spell}, 0 FROM (SELECT DISTINCT `class` FROM `playercreateinfo` WHERE `race` = {rid} AND `class` NOT IN ({class_id_in})) c "
+            f"WHERE NOT EXISTS (SELECT 1 FROM `playercreateinfo_action` a WHERE a.`race` = {rid} AND a.`class` = c.class AND a.`button` = 11);"
+        )
 
     lines += [
         "",
-        "-- 5. playercreateinfo_skills (Duskborn languages + Runecaster & Bard proficiencies)",
-        f"DELETE FROM `playercreateinfo_skills` WHERE `raceMask` = {race_mask} OR `classMask` IN ({class_mask_in});",
+        "-- 5. playercreateinfo_skills (All 12 custom race languages + custom class proficiencies)",
+        f"DELETE FROM `playercreateinfo_skills` WHERE `raceMask` IN ({race_mask_in}) OR `classMask` IN ({class_mask_in});",
         "INSERT INTO `playercreateinfo_skills` (`raceMask`, `classMask`, `skill`, `rank`, `comment`) VALUES",
     ]
     sk_rows = []
-    for sk in race["skills"]:
-        sk_rows.append((race_mask, 0, int(sk["skill"]), int(sk["rank"]), sk["comment"].replace("'", "''")))
+    for race in custom_races:
+        rm = 1 << (int(race["id"]) - 1)
+        for sk in race["skills"]:
+            sk_rows.append((rm, 0, int(sk["skill"]), int(sk["rank"]), sk["comment"].replace("'", "''")))
     for cls in custom_classes:
         cm = 1 << (int(cls["id"]) - 1)
         for sk in cls["starter_skills"]:
@@ -301,10 +338,9 @@ def build_playercreateinfo_sql(races_cfg, classes_cfg):
 
 
 def build_modern_stats_sql(races_cfg, classes_cfg):
-    race = races_cfg["races"][0]
+    custom_races = races_cfg["races"]
     custom_classes = classes_cfg["classes"]
-    race_id = int(race["id"])
-    rm = race["stat_modifiers"]
+    race_id_in = ", ".join(str(int(r["id"])) for r in custom_races)
     class_id_in = ", ".join(str(int(c["id"])) for c in custom_classes)
 
     lines = [
@@ -313,9 +349,20 @@ def build_modern_stats_sql(races_cfg, classes_cfg):
         "-- Levels 1..100 use the Family Guild Overlord smooth exponential curve:",
         "--   BaseHP +15.0%/lvl, BaseMana +12.0%/lvl, Primary Stats +8.0%/lvl (matches PR #13).",
         "",
-        f"DELETE FROM `player_race_stats` WHERE `Race` = {race_id};",
+        f"DELETE FROM `player_race_stats` WHERE `Race` IN ({race_id_in});",
         "INSERT INTO `player_race_stats` (`Race`, `Strength`, `Agility`, `Stamina`, `Intellect`, `Spirit`) VALUES",
-        f"({race_id}, {rm['strength']}, {rm['agility']}, {rm['stamina']}, {rm['intellect']}, {rm['spirit']});",
+    ]
+    race_stat_rows = []
+    for race in custom_races:
+        rid = int(race["id"])
+        rm = race["stat_modifiers"]
+        race_stat_rows.append(
+            f"({rid}, {rm['strength']}, {rm['agility']}, {rm['stamina']}, {rm['intellect']}, {rm['spirit']})"
+        )
+    for i, r in enumerate(race_stat_rows):
+        lines.append(r + (";" if i == len(race_stat_rows) - 1 else ","))
+
+    lines += [
         "",
         f"DELETE FROM `player_class_stats` WHERE `Class` IN ({class_id_in});",
         "INSERT INTO `player_class_stats` (`Class`, `Level`, `BaseHP`, `BaseMana`, `Strength`, `Agility`, `Stamina`, `Intellect`, `Spirit`) VALUES",
@@ -348,14 +395,20 @@ def build_modern_stats_sql(races_cfg, classes_cfg):
 
 
 def build_legacy_stats_sql(races_cfg, classes_cfg):
-    race = races_cfg["races"][0]
+    custom_races = races_cfg["races"]
     custom_classes = classes_cfg["classes"]
-    race_id = int(race["id"])
+    custom_race_ids = [int(r["id"]) for r in custom_races]
     custom_class_ids = [int(c["id"]) for c in custom_classes]
     custom_class_set = set(custom_class_ids)
+    race_id_in = ", ".join(str(rid) for rid in custom_race_ids)
     class_id_in = ", ".join(str(cid) for cid in custom_class_ids)
-    rm = race["stat_modifiers"]
-    dusk_mod = (rm["strength"], rm["agility"], rm["stamina"], rm["intellect"], rm["spirit"])
+
+    all_race_mods = dict(STOCK_RACE_MODS)
+    for race in custom_races:
+        rm = race["stat_modifiers"]
+        all_race_mods[int(race["id"])] = (
+            rm["strength"], rm["agility"], rm["stamina"], rm["intellect"], rm["spirit"]
+        )
 
     lines = [
         "-- Family Guild Phase 3: Legacy AzerothCore Stats Tables",
@@ -379,7 +432,7 @@ def build_legacy_stats_sql(races_cfg, classes_cfg):
 
     lines += [
         "",
-        f"DELETE FROM `player_levelstats` WHERE `race` = {race_id} OR `class` IN ({class_id_in});",
+        f"DELETE FROM `player_levelstats` WHERE `race` IN ({race_id_in}) OR `class` IN ({class_id_in});",
         "INSERT INTO `player_levelstats` (`race`, `class`, `level`, `str`, `agi`, `sta`, `inte`, `spi`) VALUES",
     ]
     rows = []
@@ -389,7 +442,7 @@ def build_legacy_stats_sql(races_cfg, classes_cfg):
         l80 = cls["stats_curve"]["level_80"]
         for rid in cls["playable_races"]:
             rid = int(rid)
-            mod = dusk_mod if rid == race_id else STOCK_RACE_MODS[rid]
+            mod = all_race_mods[rid]
             for lvl in range(1, 81):
                 s = max(1, interp_stat(l1["strength"], l80["strength"], lvl, 1.20) + mod[0])
                 a = max(1, interp_stat(l1["agility"], l80["agility"], lvl, 1.20) + mod[1])
@@ -398,18 +451,21 @@ def build_legacy_stats_sql(races_cfg, classes_cfg):
                 sp = max(1, interp_stat(l1["spirit"], l80["spirit"], lvl, 1.35) + mod[4])
                 rows.append((rid, cid, lvl, s, a, st, it, sp))
 
-    for cid in race["playable_classes"]:
-        cid = int(cid)
-        if cid in custom_class_set:
-            continue
-        c1, c80 = STOCK_CLASS_CURVES[cid]
-        for lvl in range(1, 81):
-            s = max(1, interp_stat(c1[2], c80[2], lvl, 1.25) + dusk_mod[0])
-            a = max(1, interp_stat(c1[3], c80[3], lvl, 1.25) + dusk_mod[1])
-            st = max(1, interp_stat(c1[4], c80[4], lvl, 1.25) + dusk_mod[2])
-            it = max(1, interp_stat(c1[5], c80[5], lvl, 1.30) + dusk_mod[3])
-            sp = max(1, interp_stat(c1[6], c80[6], lvl, 1.30) + dusk_mod[4])
-            rows.append((race_id, cid, lvl, s, a, st, it, sp))
+    for race in custom_races:
+        rid = int(race["id"])
+        mod = all_race_mods[rid]
+        for cid in race["playable_classes"]:
+            cid = int(cid)
+            if cid in custom_class_set:
+                continue
+            c1, c80 = STOCK_CLASS_CURVES[cid]
+            for lvl in range(1, 81):
+                s = max(1, interp_stat(c1[2], c80[2], lvl, 1.25) + mod[0])
+                a = max(1, interp_stat(c1[3], c80[3], lvl, 1.25) + mod[1])
+                st = max(1, interp_stat(c1[4], c80[4], lvl, 1.25) + mod[2])
+                it = max(1, interp_stat(c1[5], c80[5], lvl, 1.30) + mod[3])
+                sp = max(1, interp_stat(c1[6], c80[6], lvl, 1.30) + mod[4])
+                rows.append((rid, cid, lvl, s, a, st, it, sp))
 
     for i, r in enumerate(rows):
         sep = ";" if i == len(rows) - 1 else ","
@@ -420,31 +476,35 @@ def build_legacy_stats_sql(races_cfg, classes_cfg):
 
 
 def build_rollback_sql(races_cfg, classes_cfg, spells_cfg):
-    race_id = int(races_cfg["races"][0]["id"])
-    custom_class_ids = [int(c["id"]) for c in classes_cfg["classes"]]
+    custom_races = races_cfg["races"]
+    custom_classes = classes_cfg["classes"]
+    custom_race_ids = [int(r["id"]) for r in custom_races]
+    custom_race_set = set(custom_race_ids)
+    custom_class_ids = [int(c["id"]) for c in custom_classes]
     custom_class_set = set(custom_class_ids)
-    race_mask = 1 << (race_id - 1)
+    race_masks = [1 << (rid - 1) for rid in custom_race_ids]
     class_masks = [1 << (cid - 1) for cid in custom_class_ids]
+    race_id_in = ", ".join(str(rid) for rid in custom_race_ids)
+    race_mask_in = ", ".join(str(rm) for rm in race_masks)
     class_id_in = ", ".join(str(cid) for cid in custom_class_ids)
     class_mask_in = ", ".join(str(cm) for cm in class_masks)
     spell_ids = ", ".join(str(int(s["id"])) for s in spells_cfg["spells"])
-    extra = newly_unlocked_stock_combos(custom_class_set)
+    extra = newly_unlocked_stock_combos(custom_race_set, custom_class_set)
     extra_in = ", ".join(f"({r}, {c})" for r, c in extra)
+
     return "\n".join([
-        "-- Family Guild Phase 3: Full Rollback (removes Duskborn, Runecaster, Bard, any-race/any-class unlocks, and spells)",
-        "-- NOTE: Delete or migrate any Duskborn/Runecaster/Bard characters first.",
-        "",
-        f"DELETE FROM `playercreateinfo` WHERE `race` = {race_id} OR `class` IN ({class_id_in});",
+        "-- Family Guild Phase 3 Rollback (safe, targeted deletes only)",
+        f"DELETE FROM `playercreateinfo` WHERE `race` IN ({race_id_in}) OR `class` IN ({class_id_in});",
         f"DELETE FROM `playercreateinfo` WHERE (`race`, `class`) IN ({extra_in});",
-        f"DELETE FROM `playercreateinfo_spell_custom` WHERE `racemask` = {race_mask} OR `classmask` IN ({class_mask_in});",
+        f"DELETE FROM `playercreateinfo_spell_custom` WHERE `racemask` IN ({race_mask_in}) OR `classmask` IN ({class_mask_in});",
         f"DELETE FROM `playercreateinfo_item` WHERE `class` IN ({class_id_in});",
-        f"DELETE FROM `playercreateinfo_action` WHERE `race` = {race_id} OR `class` IN ({class_id_in});",
+        f"DELETE FROM `playercreateinfo_action` WHERE `race` IN ({race_id_in}) OR `class` IN ({class_id_in});",
         f"DELETE FROM `playercreateinfo_action` WHERE (`race`, `class`) IN ({extra_in});",
-        f"DELETE FROM `playercreateinfo_skills` WHERE `raceMask` = {race_mask} OR `classMask` IN ({class_mask_in});",
+        f"DELETE FROM `playercreateinfo_skills` WHERE `raceMask` IN ({race_mask_in}) OR `classMask` IN ({class_mask_in});",
         f"DELETE FROM `spell_dbc` WHERE `ID` IN ({spell_ids});",
         "",
-        "-- Modern AzerothCore stats tables:",
-        f"DELETE FROM `player_race_stats` WHERE `Race` = {race_id};",
+        "-- Modern AzerothCore (comment out if your server uses legacy tables):",
+        f"DELETE FROM `player_race_stats` WHERE `Race` IN ({race_id_in});",
         f"DELETE FROM `player_class_stats` WHERE `Class` IN ({class_id_in});",
         "",
         "-- Restore race-limited class weapon skill masks (only if the backup table exists):",
@@ -452,7 +512,7 @@ def build_rollback_sql(races_cfg, classes_cfg, spells_cfg):
         "DROP TABLE IF EXISTS `fg_phase3_skill_backup`;",
         "",
         "-- Legacy AzerothCore (uncomment if your server uses player_levelstats/player_classlevelstats):",
-        f"-- DELETE FROM `player_levelstats` WHERE `race` = {race_id} OR `class` IN ({class_id_in});",
+        f"-- DELETE FROM `player_levelstats` WHERE `race` IN ({race_id_in}) OR `class` IN ({class_id_in});",
         f"-- DELETE FROM `player_classlevelstats` WHERE `class` IN ({class_id_in});",
         "",
     ])
