@@ -1,0 +1,60 @@
+Stock: creature_classlevelstats rows=400, creature_template rows=29947, creature rows=149879
+Stock entries 900200-900299 in use: 0
+== Apply mob scaling + zones (run 1)
+== Apply again (run 2, idempotency)
+PASS: running both apply scripts twice gives the same result
+PASS: creature_classlevelstats rows (400)
+PASS: levels present (100)
+PASS: rows for levels 81-100 (4 classes x 20) (80)
+PASS: classes per level (1,2,4,8)
+PASS: zero/negative health, armor or damage (0)
+PASS: values above uint32 max (0)
+Largest values: hp=85546 mana=8948814 armor=16295 ap=9190279 rap=10211421 dmg=243134
+PASS: backup table holds the stock rows (400)
+PASS: HP growth per level outside 7.5%-8.5% (levels 20-100) (0)
+PASS: damage growth per level outside 14.5%-15.5% (levels 20-100) (0)
+== Level 81-100 zones
+PASS: custom templates 900200-900299 (20)
+PASS: custom model rows (20)
+PASS: custom spawns (96)
+PASS: custom spawns on map 571 (96)
+PASS: templates with bad faction/exp/level (0)
+PASS: templates whose model is unknown to creature_model_info (0)
+PASS: spawns whose id has no template (0)
+PASS: Lampwrights templates/spawns untouched (0)
+Band 81-85: templates=5, spawns=24, spawns by rank (normal, elite, rare)=21,1,2
+Band 86-90: templates=5, spawns=24, spawns by rank (normal, elite, rare)=21,1,2
+Band 91-95: templates=5, spawns=24, spawns by rank (normal, elite, rare)=21,1,2
+Band 96-100: templates=5, spawns=24, spawns by rank (normal, elite, rare)=21,1,2
+900200	Nazarick Forest Watcher	81	82	0	14	2	1	1	1	11078	7
+900201	Nazarick Spirit Wisp	82	83	0	14	2	2	1	1	27518	7
+900202	Nazarick Corrupted Ent	83	85	0	14	2	2	1	1	10621	7
+900203	Verdant Warden of the Grove	85	85	4	14	2	2	2	1.2	9590	2
+900204	Shizu, Keeper of the Grove	85	85	1	14	2	2	4	1.5	27478	1
+900210	Nazarick Steppe Revenant	86	87	0	14	2	2	1	1	26177	7
+900211	Nazarick Iron Footman	87	88	0	14	2	1	1	1	25952	7
+900212	Nazarick Jormungar Brood	88	90	0	14	2	1	1	1	26262	7
+900213	Frost-Eye of the Steppe	90	90	4	14	2	1	2	1.2	26065	2
+900214	Cocytus, the Frozen Warlord	90	90	1	14	2	1	4	1.5	24531	1
+900220	Nazarick Bone Legionnaire	91	92	0	14	2	1	1	1	414	7
+900221	Nazarick Frostskull Magus	92	93	0	14	2	2	1	1	27538	7
+900222	Nazarick Ravaged Ghoul	93	95	0	14	2	1	1	1	24993	7
+900223	Bonelord of the Pale Court	95	95	4	14	2	1	2	1.2	27702	2
+900224	Iguva, Death Knight of Nazarick	95	95	1	14	2	1	4	1.5	27984	1
+900230	Nazarick Sapphire Hive Wasp	96	97	0	14	2	1	1	1	25860	7
+900231	Nazarick Hive Drone	97	98	0	14	2	1	1	1	29113	7
+900232	Nazarick Emperor Cobra	98	100	0	14	2	1	1	1	25156	7
+900233	Hive Queen of the Sapphire Depths	100	100	4	14	2	1	2	1.2	25860	2
+900234	Ainz Ooal Gown's Deathguard	100	100	1	14	2	1	4	1.5	15145	1
+PASS: custom spawns not within 5 yd (3D) of a stock phase-1 spawn with same height (0)
+== Rollback
+PASS: rollback restored creature_classlevelstats exactly (88669fbdb8ad20ab04b00567d2cc1278)
+PASS: rollback restored creature_template exactly (a6d453058435d9874daaf88196eca693)
+PASS: rollback restored creature spawns exactly (98f62c7177ce07a03f1996f278ba69a8)
+PASS: rollback restored creature_template_model exactly (a2d9adace153823c8576f45c8b716443)
+PASS: rollback twice is harmless (classlevelstats) (88669fbdb8ad20ab04b00567d2cc1278)
+== Re-apply after rollback
+PASS: re-apply after rollback gives the same result as the first apply
+PASS: final rollback restored stock (88669fbdb8ad20ab04b00567d2cc1278a6d453058435d9874daaf88196eca69398f62c7177ce07a03f1996f278ba69a8)
+
+RESULT: 26 passed, 0 failed
