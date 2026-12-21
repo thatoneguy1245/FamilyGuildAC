@@ -1,0 +1,47 @@
+# Family Guild Phase 3 — Custom Playable Race Specification (WotLK 3.3.5a)
+# Theme: Overlord / Lampwrights Guild (original names, no trademarked IP)
+#
+# Model choice:
+#   Default uses Blood Elf (clone_from_race: 10) for intact robes/armor and
+#   glowing arcane eyes. To switch to the skeletal Undead look instead, change
+#   clone_from_race to 5, client_prefix to "Sc", client_file_string to "Scourge",
+#   male_display_id to 57, and female_display_id to 58.
+
+races:
+  - id: 12                          # Replaces unused non-playable Fel Orc row in 3.3.5a ChrRaces.dbc
+    enum_name: RACE_DUSKBORN
+    name: Duskborn
+    name_male: Duskborn
+    name_female: Duskborn
+    clone_from_race: 10             # Blood Elf (10) default; swap to 5 (Undead) for skeletal look
+    flags: 0                        # 0 = playable (clears bit 0x1 "Not playable")
+    faction_id: 1610                # Blood Elf faction template (Horde-aligned; friendly to both in Family Guild)
+    alliance: 1                     # 0 = Alliance, 1 = Horde
+    base_language: 1                # 1 = Horde (Orcish), 7 = Alliance (Common)
+    male_display_id: 15476          # Built-in 3.3.5a Blood Elf Male (alt Undead Male: 57)
+    female_display_id: 15475        # Built-in 3.3.5a Blood Elf Female (alt Undead Female: 58)
+    client_prefix: "Be"             # Helmet/geoset prefix (alt Undead: "Sc")
+    client_file_string: "BloodElf"  # Model path & char-create backdrop (alt Undead: "Scourge")
+    cinematic_sequence_id: 0        # Family Guild skips intro cinematics
+    required_expansion: 1           # 0 = Classic, 1 = TBC, 2 = WotLK
+    playable_classes: [1, 4, 5, 8, 9, 10]  # Warrior, Rogue, Priest, Mage, Warlock, Runecaster
+    start_point:
+      # Family Guild shared Mulgore starting point (Camp Narache)
+      map: 1
+      zone: 215
+      position_x: -2917.58
+      position_y: -257.98
+      position_z: 52.9968
+      orientation: 0.0
+    stat_modifiers:                 # player_race_stats offsets (added to class base stats)
+      strength: -2
+      agility: 0
+      stamina: 1
+      intellect: 3
+      spirit: 1
+    racial_spells:
+      - 90101                       # Lantern's Grace (Passive)
+      - 90102                       # Dusklight Pulse (Active)
+    skills:
+      - { skill: 109, rank: 300, comment: "Language: Orcish" }
+      - { skill: 98,  rank: 300, comment: "Language: Common (cross-faction Family Guild)" }

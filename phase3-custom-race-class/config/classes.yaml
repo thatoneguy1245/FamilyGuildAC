@@ -1,0 +1,68 @@
+# Family Guild Phase 3 — Custom Playable Class Specification (WotLK 3.3.5a)
+# Uses Class ID 10 — the unused slot in WotLK 3.3.5a ChrClasses.dbc (between Warlock=9 and Druid=11).
+# Because MAX_CLASSES is already 12 in AzerothCore, ID 10 fits existing class bitmasks cleanly.
+
+classes:
+  - id: 10                          # Unused slot in 3.3.5a ChrClasses.dbc (ClassMask = 1 << 9 = 512)
+    enum_name: CLASS_RUNECASTER
+    name: Runecaster
+    name_male: Runecaster
+    name_female: Runecaster
+    filename: "RUNECASTER"          # Uppercase token used by GlueXML / FrameXML
+    clone_from_class: 8             # Mage (8) as base template for DBC fields & outfit
+    power_type: 0                   # 0 = Mana
+    spell_class_set: 3              # 3 = Mage family (0 = Generic also works)
+    required_expansion: 0           # Available to all accounts
+    ui_color:
+      r: 0.58
+      g: 0.44
+      b: 0.96
+      hex: "9470f5"                 # Twilight lantern-violet
+    playable_races: [1, 5, 7, 10, 11, 12]  # Human, Undead, Gnome, Blood Elf, Draenei, Duskborn
+    start_point:
+      # Family Guild shared Mulgore starting point (Camp Narache)
+      map: 1
+      zone: 215
+      position_x: -2917.58
+      position_y: -257.98
+      position_z: 52.9968
+      orientation: 0.0
+    # Level 1 and Level 80 anchor stats (smoothly interpolated for levels 1..80 in generate_sql.py)
+    stats_curve:
+      level_1:  { base_hp: 40,   base_mana: 110, strength: 19, agility: 19, stamina: 21, intellect: 24, spirit: 23 }
+      level_80: { base_hp: 7450, base_mana: 3500, strength: 38, agility: 42, stamina: 68, intellect: 185, spirit: 176 }
+    starter_spells:
+      - { id: 90110, note: "Runecaster: Rune Bolt (Rank 1)" }
+      - { id: 90111, note: "Runecaster: Lampwright's Ward (Rank 1)" }
+      - { id: 90112, note: "Runecaster: Sigil of Mending (Rank 1)" }
+      - { id: 90113, note: "Runecaster: Arcane Lantern (Rank 1)" }
+      - { id: 6603,  note: "Auto Attack" }
+      - { id: 5019,  note: "Shoot (Wand)" }
+      - { id: 9078,  note: "Armor Proficiency: Cloth" }
+      - { id: 227,   note: "Weapon Proficiency: Staves" }
+      - { id: 1180,  note: "Weapon Proficiency: Daggers" }
+      - { id: 5009,  note: "Weapon Proficiency: Wands" }
+    starter_skills:
+      - { skill: 415, rank: 1, comment: "Cloth" }
+      - { skill: 136, rank: 1, comment: "Staves" }
+      - { skill: 173, rank: 1, comment: "Daggers" }
+      - { skill: 228, rank: 1, comment: "Wands" }
+      - { skill: 95,  rank: 1, comment: "Defense" }
+      - { skill: 162, rank: 1, comment: "Unarmed" }
+    starter_items:
+      # Valid stock 3.3.5a starter items (cloth caster + bent staff + hearthstone + food/water)
+      - { itemid: 6948, amount: 1, note: "Hearthstone" }
+      - { itemid: 35,   amount: 1, note: "Bent Staff" }
+      - { itemid: 56,   amount: 1, note: "Apprentice's Robe" }
+      - { itemid: 1395, amount: 1, note: "Apprentice's Pants" }
+      - { itemid: 55,   amount: 1, note: "Apprentice's Boots" }
+      - { itemid: 159,  amount: 4, note: "Refreshing Spring Water" }
+      - { itemid: 2070, amount: 2, note: "Darnassian Bleu" }
+    starter_actions:
+      # Action bar slots (0-based): type 0 = spell, type 128 = item
+      - { button: 0, action: 6603,  type: 0 }
+      - { button: 1, action: 90110, type: 0 }
+      - { button: 2, action: 90111, type: 0 }
+      - { button: 3, action: 90112, type: 0 }
+      - { button: 4, action: 90113, type: 0 }
+      - { button: 5, action: 90102, type: 0 }

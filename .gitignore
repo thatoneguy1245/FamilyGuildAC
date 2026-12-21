@@ -35,3 +35,8 @@ npm_modules
 patch-pipeline/build/
 patch-pipeline/tools/
 __pycache__/
+
+# Phase 3 custom race/class build artifacts (never commit Blizzard DBCs/MPQs)
+phase3-custom-race-class/build/
+phase3-custom-race-class/tools/
+phase3-custom-race-class/**/__pycache__/
