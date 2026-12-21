@@ -15,14 +15,45 @@ def synthetic(path, ids=(133, 116)):
         d.records.append(r)
     d.save(path)
 
+def synthetic_kind(kind, path, rows):
+    """rows: {id: {field: value}} ; string fields get plain strings."""
+    k = bp.DBC_KINDS[kind]
+    d = DBC(k["fields"], [], b"\0")
+    strf = set(k["text"].values()) | set(k["loc"].values())
+    for rid, vals in rows.items():
+        r = [0] * k["fields"]; r[0] = rid
+        for f, v in vals.items():
+            r[f] = d.add_string(v) if f in strf else v
+        for f in k["loc"].values():
+            r[f + 16] = 0xFF
+        d.records.append(r)
+    d.save(path)
+
+def write(path, text):
+    with open(path, "w") as fh:
+        fh.write(text)
+
+MPQCLI = shutil.which("mpqcli") or os.path.join(bp.HERE, "tools", "mpqcli")
+
 class T(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp(); self.src = os.path.join(self.tmp, "Spell.dbc")
         synthetic(self.src); self.sql = os.path.join(self.tmp, "flare.sql")
+        self.empty = os.path.join(self.tmp, "empty")
+        os.makedirs(self.empty)
     def tearDown(self): shutil.rmtree(self.tmp)
 
     def run_build(self, *extra):
-        bp.main(["--spell-dbc", self.src, "--out", os.path.join(self.tmp, "b"), "--sql-out", self.sql, *extra])
+        # point optional specs at missing files unless the test supplies them
+        args = []
+        for kind in bp.DBC_KINDS:
+            if f"--{kind}-spec" not in extra:
+                args += [f"--{kind}-spec", os.path.join(self.tmp, f"none-{kind}.yaml")]
+        if "--extra-dir" not in extra:
+            args += ["--extra-dir", self.empty]
+        if "--items-sql-out" not in extra:
+            args += ["--items-sql-out", os.path.join(self.tmp, "items.sql")]
+        bp.main(["--spell-dbc", self.src, "--out", os.path.join(self.tmp, "b"), "--sql-out", self.sql, *args, *extra])
 
     def test_flare_added_and_source_untouched(self):
         before = open(self.src, "rb").read()
@@ -68,12 +99,60 @@ class T(unittest.TestCase):
         synthetic(self.src, ids=(133, 90002))
         with self.assertRaises(SystemExit): self.run_build("--no-mpq")
 
-    @unittest.skipUnless(os.path.exists(bp.os.path.join(bp.HERE, "tools", "mpqcli")) or shutil.which("mpqcli"), "mpqcli missing")
+    def test_custom_item_race_class_and_extra_files(self):
+        item = os.path.join(self.tmp, "Item.dbc")
+        synthetic_kind("items", item, {25: {1: 2, 2: 7, 5: 1542, 6: 21}})
+        races = os.path.join(self.tmp, "ChrRaces.dbc")
+        synthetic_kind("races", races, {1: {6: "Hu", 11: "Human", 14: "Human", 13: 0}})
+        classes = os.path.join(self.tmp, "ChrClasses.dbc")
+        synthetic_kind("classes", classes, {8: {4: "Mage", 55: "MAGE", 57: 3}})
+        ispec, rspec, cspec = (os.path.join(self.tmp, n) for n in ("i.yaml", "r.yaml", "c.yaml"))
+        write(ispec, "items:\n  - id: 900301\n    clone_from: 25\n    display_id: 99\n"
+                     "    server: {name: \"Lampwright's Blade\", Quality: 2}\n")
+        write(rspec, "races:\n  - id: 22\n    clone_from: 1\n    name: Lampwright\n")
+        write(cspec, "classes:\n  - id: 12\n    clone_from: 8\n    name: Runecaller\n    filename: RUNECALLER\n")
+        extra = os.path.join(self.tmp, "files", "Interface", "Icons")
+        os.makedirs(extra); write(os.path.join(extra, "fg.blp"), "x")
+        isql = os.path.join(self.tmp, "items.sql")
+        self.run_build("--no-mpq", "--item-dbc", item, "--race-dbc", races, "--class-dbc", classes,
+                       "--items-spec", ispec, "--races-spec", rspec, "--classes-spec", cspec,
+                       "--extra-dir", os.path.join(self.tmp, "files"), "--items-sql-out", isql)
+        st = os.path.join(self.tmp, "b", "stage")
+        d = DBC.load(os.path.join(st, "DBFilesClient", "Item.dbc"))
+        self.assertEqual(d.find(900301)[1:], [2, 7, 0, 0, 99, 21, 0])
+        d = DBC.load(os.path.join(st, "DBFilesClient", "ChrRaces.dbc"))
+        r = d.find(22)
+        self.assertEqual((d.get_string(r[14]), d.get_string(r[11])), ("Lampwright", "Human"))
+        d = DBC.load(os.path.join(st, "DBFilesClient", "ChrClasses.dbc"))
+        c = d.find(12)
+        self.assertEqual((d.get_string(c[4]), d.get_string(c[55]), c[57]), ("Runecaller", "RUNECALLER", 3))
+        self.assertTrue(os.path.exists(os.path.join(st, "Interface", "Icons", "fg.blp")))
+        sql = open(isql).read()
+        self.assertIn("WHERE `entry` = 25", sql)
+        self.assertIn("`entry` = 900301, `name` = 'Lampwright''s Blade', `Quality` = 2", sql)
+
+    def test_rejects_used_race_id_and_unknown_key(self):
+        races = os.path.join(self.tmp, "ChrRaces.dbc")
+        synthetic_kind("races", races, {1: {14: "Human"}, 12: {14: "Fel Orc"}})
+        spec = os.path.join(self.tmp, "r.yaml")
+        write(spec, "races:\n  - id: 12\n    clone_from: 1\n")
+        with self.assertRaises(SystemExit):
+            self.run_build("--no-mpq", "--race-dbc", races, "--races-spec", spec)
+        write(spec, "races:\n  - id: 22\n    clone_from: 1\n    colour: red\n")
+        with self.assertRaises(SystemExit):
+            self.run_build("--no-mpq", "--race-dbc", races, "--races-spec", spec)
+
+    def test_extra_file_cannot_overwrite_generated(self):
+        files = os.path.join(self.tmp, "files", "DBFilesClient")
+        os.makedirs(files); write(os.path.join(files, "Spell.dbc"), "x")
+        with self.assertRaises(SystemExit):
+            self.run_build("--no-mpq", "--extra-dir", os.path.join(self.tmp, "files"))
+
+    @unittest.skipUnless(os.path.exists(MPQCLI), "mpqcli missing")
     def test_mpq_contains_spell_dbc(self):
         self.run_build()
         mpq = os.path.join(self.tmp, "b", "Patch-A.MPQ")
-        cli = shutil.which("mpqcli") or os.path.join(bp.HERE, "tools", "mpqcli")
-        out = subprocess.run([cli, "list", mpq], capture_output=True, text=True, check=True).stdout
+        out = subprocess.run([MPQCLI, "list", mpq], capture_output=True, text=True, check=True).stdout
         self.assertIn("DBFilesClient\\Spell.dbc", out.replace("/", "\\"))
 
 if __name__ == "__main__": unittest.main()
