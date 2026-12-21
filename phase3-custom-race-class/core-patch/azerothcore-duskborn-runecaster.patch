@@ -2,16 +2,20 @@
 # Verified against pinned AzerothCore Playerbots fork commit 2a2211cd8f3d157da432ec0175ddd4b8a191931f (Oct 9, 2026)
 #
 # Adds:
-#   - RACE_DUSKBORN = 12    (RaceMgr::LoadRaces() dynamically reads max races & Horde/playable masks from ChrRaces.dbc)
-#   - CLASS_RUNECASTER = 10 (fills unused WotLK 3.3.5a slot 10)
-#   - CLASS_BARD = 12       (bumps MAX_CLASSES from 12 to 13; updates all MAX_CLASSES arrays, EnumUtils,
-#                            CLASSMASK_ALL_PLAYABLE, CLASSMASK_WAND_USERS, and GameTable DBC fallbacks)
+#   - RACE_DUSKBORN = 12      (RaceMgr::LoadRaces() dynamically reads max races & Horde/playable masks from ChrRaces.dbc)
+#   - CLASS_RUNECASTER = 10   (fills unused WotLK 3.3.5a slot 10; GameTable fallback: Mage)
+#   - CLASS_BARD = 12         (GameTable fallback: Shaman)
+#   - CLASS_MONK = 13         (Energy, jade green #00FF96; GameTable fallback: Rogue)
+#   - CLASS_NECROMANCER = 14  (Mana, bone/necrotic teal #5CE1E6; GameTable fallback: Warlock)
+#   - CLASS_BARBARIAN = 15    (Rage, crimson/burnt-orange #E05A2B; GameTable fallback: Warrior)
+#   Bumps MAX_CLASSES from 12 to 16; updates all MAX_CLASSES arrays, EnumUtils<Classes>,
+#   CLASSMASK_ALL_PLAYABLE, CLASSMASK_WAND_USERS, and all 6 GameTable DBC fallbacks.
 #
 # Apply cleanly from the AzerothCore source root:
 #   git apply phase3-custom-race-class/core-patch/azerothcore-duskborn-runecaster.patch
 
 diff --git a/src/server/game/Entities/Player/Player.cpp b/src/server/game/Entities/Player/Player.cpp
-index 138e7ea..45a9d58 100644
+index 138e7ea..45edc8d 100644
 --- a/src/server/game/Entities/Player/Player.cpp
 +++ b/src/server/game/Entities/Player/Player.cpp
 @@ -687,6 +687,7 @@ bool Player::Create(ObjectGuid::LowType guidlow, CharacterCreateInfo* createInfo
@@ -22,11 +26,28 @@ index 138e7ea..45a9d58 100644
                      voucherId = 14650; break; // Bloodhoof Village Gift Voucher
                  case RACE_UNDEAD_PLAYER:
                      voucherId = 14651; break; // Brill Gift Voucher
-@@ -5271,12 +5272,13 @@ float Player::GetMeleeCritFromAgility()
+@@ -5267,16 +5268,30 @@ uint32 Player::GetShieldBlockValue() const
+     return uint32(value);
+ }
+ 
++static uint32 GetGameTableClass(uint32 pclass)
++{
++    switch (pclass)
++    {
++        case CLASS_RUNECASTER:  return CLASS_MAGE;
++        case CLASS_BARD:        return CLASS_SHAMAN;
++        case CLASS_MONK:        return CLASS_ROGUE;
++        case CLASS_NECROMANCER: return CLASS_WARLOCK;
++        case CLASS_BARBARIAN:   return CLASS_WARRIOR;
++        default:                return pclass;
++    }
++}
++
+ float Player::GetMeleeCritFromAgility()
  {
      uint8 level = GetLevel();
      uint32 pclass = getClass();
-+    uint32 gtClass = (pclass == CLASS_BARD) ? CLASS_SHAMAN : (pclass == CLASS_RUNECASTER ? CLASS_MAGE : pclass);
++    uint32 gtClass = GetGameTableClass(pclass);
  
      if (level > GT_MAX_LEVEL)
          level = GT_MAX_LEVEL;
@@ -38,7 +59,7 @@ index 138e7ea..45a9d58 100644
      if (!critBase || !critRatio)
          return 0.0f;
  
-@@ -5298,8 +5300,9 @@ void Player::GetDodgeFromAgility(float& diminishing, float& nondiminishing)
+@@ -5298,8 +5313,12 @@ void Player::GetDodgeFromAgility(float& diminishing, float& nondiminishing)
          0.021080f, // Shaman
          0.036587f, // Mage
          0.024211f, // Warlock
@@ -46,11 +67,14 @@ index 138e7ea..45a9d58 100644
 -        0.056097f  // Druid
 +        0.036587f, // Runecaster
 +        0.056097f, // Druid
-+        0.021080f  // Bard
++        0.021080f, // Bard
++        0.020957f, // Monk
++        0.024211f, // Necromancer
++        0.036640f  // Barbarian
      };
      // Crit/agility to dodge/agility coefficient multipliers; 3.2.0 increased required agility by 15%
      const float crit_to_dodge[MAX_CLASSES] =
-@@ -5313,19 +5316,21 @@ void Player::GetDodgeFromAgility(float& diminishing, float& nondiminishing)
+@@ -5313,19 +5332,24 @@ void Player::GetDodgeFromAgility(float& diminishing, float& nondiminishing)
          1.60f / 1.15f,  // Shaman
          1.00f / 1.15f,  // Mage
          0.97f / 1.15f,  // Warlock (?)
@@ -58,12 +82,15 @@ index 138e7ea..45a9d58 100644
 -        2.00f / 1.15f   // Druid
 +        1.00f / 1.15f,  // Runecaster
 +        2.00f / 1.15f,  // Druid
-+        1.60f / 1.15f   // Bard
++        1.60f / 1.15f,  // Bard
++        2.00f / 1.15f,  // Monk
++        0.97f / 1.15f,  // Necromancer
++        0.85f / 1.15f   // Barbarian
      };
  
      uint8 level = GetLevel();
      uint32 pclass = getClass();
-+    uint32 gtClass = (pclass == CLASS_BARD) ? CLASS_SHAMAN : (pclass == CLASS_RUNECASTER ? CLASS_MAGE : pclass);
++    uint32 gtClass = GetGameTableClass(pclass);
  
      if (level > GT_MAX_LEVEL)
          level = GT_MAX_LEVEL;
@@ -76,11 +103,11 @@ index 138e7ea..45a9d58 100644
          return;
  
      /// @todo: research if talents/effects that increase total agility by x% should increase non-diminishing part
-@@ -5341,12 +5346,13 @@ float Player::GetSpellCritFromIntellect()
+@@ -5341,12 +5365,13 @@ float Player::GetSpellCritFromIntellect()
  {
      uint8 level = GetLevel();
      uint32 pclass = getClass();
-+    uint32 gtClass = (pclass == CLASS_BARD) ? CLASS_SHAMAN : (pclass == CLASS_RUNECASTER ? CLASS_MAGE : pclass);
++    uint32 gtClass = GetGameTableClass(pclass);
  
      if (level > GT_MAX_LEVEL)
          level = GT_MAX_LEVEL;
@@ -92,12 +119,12 @@ index 138e7ea..45a9d58 100644
      if (!critBase || !critRatio)
          return 0.0f;
  
-@@ -5357,13 +5363,15 @@ float Player::GetSpellCritFromIntellect()
+@@ -5357,13 +5382,15 @@ float Player::GetSpellCritFromIntellect()
  float Player::GetRatingMultiplier(CombatRating cr) const
  {
      uint8 level = GetLevel();
 +    uint32 pclass = getClass();
-+    uint32 gtClass = (pclass == CLASS_BARD) ? CLASS_SHAMAN : (pclass == CLASS_RUNECASTER ? CLASS_MAGE : pclass);
++    uint32 gtClass = GetGameTableClass(pclass);
  
      if (level > GT_MAX_LEVEL)
          level = GT_MAX_LEVEL;
@@ -109,11 +136,11 @@ index 138e7ea..45a9d58 100644
      if (!Rating || !classRating)
          return 1.0f;                                        // By default use minimum coefficient (not must be called)
  
-@@ -5393,12 +5401,13 @@ float Player::OCTRegenHPPerSpirit()
+@@ -5393,12 +5420,13 @@ float Player::OCTRegenHPPerSpirit()
  {
      uint8 level = GetLevel();
      uint32 pclass = getClass();
-+    uint32 gtClass = (pclass == CLASS_BARD) ? CLASS_SHAMAN : (pclass == CLASS_RUNECASTER ? CLASS_MAGE : pclass);
++    uint32 gtClass = GetGameTableClass(pclass);
  
      if (level > GT_MAX_LEVEL)
          level = GT_MAX_LEVEL;
@@ -125,11 +152,11 @@ index 138e7ea..45a9d58 100644
      if (!baseRatio || !moreRatio)
          return 0.0f;
  
-@@ -5416,12 +5425,13 @@ float Player::OCTRegenMPPerSpirit()
+@@ -5416,12 +5444,13 @@ float Player::OCTRegenMPPerSpirit()
  {
      uint8 level = GetLevel();
      uint32 pclass = getClass();
-+    uint32 gtClass = (pclass == CLASS_BARD) ? CLASS_SHAMAN : (pclass == CLASS_RUNECASTER ? CLASS_MAGE : pclass);
++    uint32 gtClass = GetGameTableClass(pclass);
  
      if (level > GT_MAX_LEVEL)
          level = GT_MAX_LEVEL;
@@ -141,12 +168,15 @@ index 138e7ea..45a9d58 100644
      if (!moreRatio)
          return 0.0f;
  
-@@ -16710,6 +16720,8 @@ std::string Player::GetPlayerName()
+@@ -16710,6 +16739,11 @@ std::string Player::GetPlayerName()
          case CLASS_ROGUE:        color = "|cffFFF569"; break;
          case CLASS_SHAMAN:       color = "|cff0070DE"; break;
          case CLASS_WARLOCK:      color = "|cff9482C9"; break;
 +        case CLASS_RUNECASTER:   color = "|cff9470F5"; break;
 +        case CLASS_BARD:         color = "|cffF5C242"; break;
++        case CLASS_MONK:         color = "|cff00FF96"; break;
++        case CLASS_NECROMANCER:  color = "|cff5CE1E6"; break;
++        case CLASS_BARBARIAN:    color = "|cffE05A2B"; break;
          case CLASS_WARRIOR:      color = "|cffC79C6E"; break;
      }
  
@@ -166,7 +196,7 @@ index 6cf62c9..ae59763 100644
              SetTaximaskNode(6);
              break;     // Gnome
 diff --git a/src/server/game/Entities/Unit/StatSystem.cpp b/src/server/game/Entities/Unit/StatSystem.cpp
-index 24c025a..8145d31 100644
+index 24c025a..1475a68 100644
 --- a/src/server/game/Entities/Unit/StatSystem.cpp
 +++ b/src/server/game/Entities/Unit/StatSystem.cpp
 @@ -367,7 +367,7 @@ void Player::UpdateAttackPowerAndDamage(bool ranged)
@@ -174,16 +204,21 @@ index 24c025a..8145d31 100644
              val2 = level * 2.0f + GetStat(STAT_AGILITY) - 10.0f;
          }
 -        else if (IsClass(CLASS_ROGUE, CLASS_CONTEXT_STATS) || IsClass(CLASS_WARRIOR, CLASS_CONTEXT_STATS))
-+        else if (IsClass(CLASS_ROGUE, CLASS_CONTEXT_STATS) || IsClass(CLASS_WARRIOR, CLASS_CONTEXT_STATS) || IsClass(CLASS_BARD, CLASS_CONTEXT_STATS))
++        else if (IsClass(CLASS_ROGUE, CLASS_CONTEXT_STATS) || IsClass(CLASS_WARRIOR, CLASS_CONTEXT_STATS) || IsClass(CLASS_BARD, CLASS_CONTEXT_STATS) || IsClass(CLASS_MONK, CLASS_CONTEXT_STATS) || IsClass(CLASS_BARBARIAN, CLASS_CONTEXT_STATS))
          {
              val2 = level + GetStat(STAT_AGILITY) - 10.0f;
          }
-@@ -396,7 +396,7 @@ void Player::UpdateAttackPowerAndDamage(bool ranged)
+@@ -392,11 +392,11 @@ void Player::UpdateAttackPowerAndDamage(bool ranged)
+     }
+     else
+     {
+-        if (IsClass(CLASS_PALADIN, CLASS_CONTEXT_STATS) || IsClass(CLASS_DEATH_KNIGHT, CLASS_CONTEXT_STATS) || IsClass(CLASS_WARRIOR, CLASS_CONTEXT_STATS))
++        if (IsClass(CLASS_PALADIN, CLASS_CONTEXT_STATS) || IsClass(CLASS_DEATH_KNIGHT, CLASS_CONTEXT_STATS) || IsClass(CLASS_WARRIOR, CLASS_CONTEXT_STATS) || IsClass(CLASS_BARBARIAN, CLASS_CONTEXT_STATS))
          {
              val2 = level * 3.0f + GetStat(STAT_STRENGTH) * 2.0f - 20.0f;
          }
 -        else if (IsClass(CLASS_HUNTER, CLASS_CONTEXT_STATS) || IsClass(CLASS_SHAMAN, CLASS_CONTEXT_STATS) || IsClass(CLASS_ROGUE, CLASS_CONTEXT_STATS))
-+        else if (IsClass(CLASS_HUNTER, CLASS_CONTEXT_STATS) || IsClass(CLASS_SHAMAN, CLASS_CONTEXT_STATS) || IsClass(CLASS_ROGUE, CLASS_CONTEXT_STATS) || IsClass(CLASS_BARD, CLASS_CONTEXT_STATS))
++        else if (IsClass(CLASS_HUNTER, CLASS_CONTEXT_STATS) || IsClass(CLASS_SHAMAN, CLASS_CONTEXT_STATS) || IsClass(CLASS_ROGUE, CLASS_CONTEXT_STATS) || IsClass(CLASS_BARD, CLASS_CONTEXT_STATS) || IsClass(CLASS_MONK, CLASS_CONTEXT_STATS))
          {
              val2 = level * 2.0f + GetStat(STAT_STRENGTH) + GetStat(STAT_AGILITY) - 20.0f;
          }
@@ -192,11 +227,11 @@ index 24c025a..8145d31 100644
              }
          }
 -        else if (IsClass(CLASS_MAGE, CLASS_CONTEXT_STATS) || IsClass(CLASS_PRIEST, CLASS_CONTEXT_STATS) || IsClass(CLASS_WARLOCK, CLASS_CONTEXT_STATS))
-+        else if (IsClass(CLASS_MAGE, CLASS_CONTEXT_STATS) || IsClass(CLASS_PRIEST, CLASS_CONTEXT_STATS) || IsClass(CLASS_WARLOCK, CLASS_CONTEXT_STATS) || IsClass(CLASS_RUNECASTER, CLASS_CONTEXT_STATS))
++        else if (IsClass(CLASS_MAGE, CLASS_CONTEXT_STATS) || IsClass(CLASS_PRIEST, CLASS_CONTEXT_STATS) || IsClass(CLASS_WARLOCK, CLASS_CONTEXT_STATS) || IsClass(CLASS_RUNECASTER, CLASS_CONTEXT_STATS) || IsClass(CLASS_NECROMANCER, CLASS_CONTEXT_STATS))
          {
              val2 = GetStat(STAT_STRENGTH) - 10.0f;
          }
-@@ -719,8 +719,9 @@ const float m_diminishing_k[MAX_CLASSES] =
+@@ -719,8 +719,12 @@ const float m_diminishing_k[MAX_CLASSES] =
      0.9880f,  // Shaman
      0.9830f,  // Mage
      0.9830f,  // Warlock
@@ -204,11 +239,14 @@ index 24c025a..8145d31 100644
 -    0.9720f   // Druid
 +    0.9830f,  // Runecaster
 +    0.9720f,  // Druid
-+    0.9880f   // Bard
++    0.9880f,  // Bard
++    0.9880f,  // Monk
++    0.9830f,  // Necromancer
++    0.9560f   // Barbarian
  };
  
  float Player::GetMissPercentageFromDefence() const
-@@ -736,8 +737,9 @@ float Player::GetMissPercentageFromDefence() const
+@@ -736,8 +740,12 @@ float Player::GetMissPercentageFromDefence() const
          16.00f,     // Shaman  //?
          16.00f,     // Mage    //?
          16.00f,     // Warlock //?
@@ -216,11 +254,14 @@ index 24c025a..8145d31 100644
 -        16.00f      // Druid   //?
 +        16.00f,     // Runecaster
 +        16.00f,     // Druid   //?
-+        16.00f      // Bard
++        16.00f,     // Bard
++        16.00f,     // Monk
++        16.00f,     // Necromancer
++        16.00f      // Barbarian
      };
  
      float diminishing = 0.0f, nondiminishing = 0.0f;
-@@ -763,8 +765,9 @@ void Player::UpdateParryPercentage()
+@@ -763,8 +771,12 @@ void Player::UpdateParryPercentage()
          145.560408f,    // Shaman
          0.0f,           // Mage
          0.0f,           // Warlock
@@ -228,11 +269,14 @@ index 24c025a..8145d31 100644
 -        0.0f            // Druid
 +        0.0f,           // Runecaster
 +        0.0f,           // Druid
-+        145.560408f     // Bard
++        145.560408f,    // Bard
++        145.560408f,    // Monk
++        0.0f,           // Necromancer
++        47.003525f      // Barbarian
      };
  
      // No parry
-@@ -809,8 +812,9 @@ void Player::UpdateDodgePercentage()
+@@ -809,8 +821,12 @@ void Player::UpdateDodgePercentage()
          145.560408f,    // Shaman
          150.375940f,    // Mage
          150.375940f,    // Warlock
@@ -240,7 +284,10 @@ index 24c025a..8145d31 100644
 -        116.890707f     // Druid
 +        150.375940f,    // Runecaster
 +        116.890707f,    // Druid
-+        145.560408f     // Bard
++        145.560408f,    // Bard
++        145.560408f,    // Monk
++        150.375940f,    // Necromancer
++        88.129021f      // Barbarian
      };
  
      float diminishing = 0.0f, nondiminishing = 0.0f;
@@ -257,7 +304,7 @@ index d7123a9..19ff12f 100644
                  break;
              }
 diff --git a/src/server/scripts/Commands/cs_lookup.cpp b/src/server/scripts/Commands/cs_lookup.cpp
-index 4fb3c66..462431c 100644
+index 4fb3c66..8fa1f5f 100644
 --- a/src/server/scripts/Commands/cs_lookup.cpp
 +++ b/src/server/scripts/Commands/cs_lookup.cpp
 @@ -1672,7 +1672,7 @@ public:
@@ -265,12 +312,12 @@ index 4fb3c66..462431c 100644
                      }
  
 -                    if (plevel > 0 && prace > 0 && prace <= RACE_DRAENEI && pclass > 0 && pclass <= CLASS_DRUID)
-+                    if (plevel > 0 && prace > 0 && prace <= RACE_DUSKBORN && pclass > 0 && pclass <= CLASS_BARD)
++                    if (plevel > 0 && prace > 0 && prace <= RACE_DUSKBORN && pclass > 0 && pclass <= CLASS_BARBARIAN)
                      {
                          handler->PSendSysMessage("  {} (GUID {}) - {} - {} - {}{}", name, guid, EnumUtils::ToTitle(Races(prace)), EnumUtils::ToTitle(Classes(pclass)), plevel, (online ? " - [ONLINE]" : ""));
                      }
 diff --git a/src/server/scripts/Commands/cs_misc.cpp b/src/server/scripts/Commands/cs_misc.cpp
-index 647a380..b7ead74 100644
+index 647a380..690e446 100644
 --- a/src/server/scripts/Commands/cs_misc.cpp
 +++ b/src/server/scripts/Commands/cs_misc.cpp
 @@ -2407,6 +2407,9 @@ public:
@@ -283,7 +330,7 @@ index 647a380..b7ead74 100644
          }
  
          switch (classid)
-@@ -2438,9 +2441,15 @@ public:
+@@ -2438,9 +2441,24 @@ public:
              case CLASS_WARLOCK:
                  classStr = "Warlock";
                  break;
@@ -296,14 +343,23 @@ index 647a380..b7ead74 100644
 +            case CLASS_BARD:
 +                classStr = "Bard";
 +                break;
++            case CLASS_MONK:
++                classStr = "Monk";
++                break;
++            case CLASS_NECROMANCER:
++                classStr = "Necromancer";
++                break;
++            case CLASS_BARBARIAN:
++                classStr = "Barbarian";
++                break;
          }
  
          handler->PSendSysMessage(LANG_PINFO_CHR_RACE, (gender == 0 ? handler->GetAcoreString(LANG_CHARACTER_GENDER_MALE) : handler->GetAcoreString(LANG_CHARACTER_GENDER_FEMALE)), raceStr, classStr);
 diff --git a/src/server/scripts/Spells/spell_item.cpp b/src/server/scripts/Spells/spell_item.cpp
-index 62c9e83..2423c45 100644
+index 62c9e83..eb45a9c 100644
 --- a/src/server/scripts/Spells/spell_item.cpp
 +++ b/src/server/scripts/Spells/spell_item.cpp
-@@ -5197,10 +5197,12 @@ class spell_item_aura_of_madness : public AuraScript
+@@ -5197,10 +5197,18 @@ class spell_item_aura_of_madness : public AuraScript
              { SPELL_MEGALOMANIA, SPELL_PARANOIA, SPELL_MANIC, SPELL_NARCISSISM, SPELL_MARTYR_COMPLEX, SPELL_DEMENTIA },
              //CLASS_WARLOCK
              { SPELL_MEGALOMANIA, SPELL_PARANOIA, SPELL_MANIC, SPELL_NARCISSISM, SPELL_MARTYR_COMPLEX, SPELL_DEMENTIA },
@@ -315,11 +371,17 @@ index 62c9e83..2423c45 100644
 -            { SPELL_SOCIOPATH, SPELL_DELUSIONAL, SPELL_KLEPTOMANIA, SPELL_MEGALOMANIA, SPELL_PARANOIA, SPELL_MANIC, SPELL_NARCISSISM, SPELL_MARTYR_COMPLEX, SPELL_DEMENTIA }
 +            { SPELL_SOCIOPATH, SPELL_DELUSIONAL, SPELL_KLEPTOMANIA, SPELL_MEGALOMANIA, SPELL_PARANOIA, SPELL_MANIC, SPELL_NARCISSISM, SPELL_MARTYR_COMPLEX, SPELL_DEMENTIA },
 +            //CLASS_BARD
-+            { SPELL_MEGALOMANIA, SPELL_PARANOIA, SPELL_MANIC, SPELL_NARCISSISM, SPELL_MARTYR_COMPLEX, SPELL_DEMENTIA }
++            { SPELL_MEGALOMANIA, SPELL_PARANOIA, SPELL_MANIC, SPELL_NARCISSISM, SPELL_MARTYR_COMPLEX, SPELL_DEMENTIA },
++            //CLASS_MONK
++            { SPELL_SOCIOPATH, SPELL_DELUSIONAL, SPELL_KLEPTOMANIA, SPELL_PARANOIA, SPELL_MANIC, SPELL_MARTYR_COMPLEX },
++            //CLASS_NECROMANCER
++            { SPELL_MEGALOMANIA, SPELL_PARANOIA, SPELL_MANIC, SPELL_NARCISSISM, SPELL_MARTYR_COMPLEX, SPELL_DEMENTIA },
++            //CLASS_BARBARIAN
++            { SPELL_SOCIOPATH, SPELL_DELUSIONAL, SPELL_KLEPTOMANIA, SPELL_PARANOIA, SPELL_MANIC, SPELL_MARTYR_COMPLEX }
          };
  
          PreventDefaultAction();
-@@ -5311,8 +5313,9 @@ class spell_item_deathbringers_will_normal : public AuraScript
+@@ -5311,8 +5319,12 @@ class spell_item_deathbringers_will_normal : public AuraScript
              { SPELL_AGILITY_OF_THE_VRYKUL, SPELL_SPEED_OF_THE_VRYKUL, SPELL_POWER_OF_THE_TAUNKA }, // CLASS_SHAMAN
              { }, // CLASS_MAGE
              { }, // CLASS_WARLOCK
@@ -327,11 +389,14 @@ index 62c9e83..2423c45 100644
 -            { SPELL_STRENGTH_OF_THE_TAUNKA, SPELL_AGILITY_OF_THE_VRYKUL, SPELL_SPEED_OF_THE_VRYKUL } // CLASS_DRUID
 +            { }, // CLASS_RUNECASTER
 +            { SPELL_STRENGTH_OF_THE_TAUNKA, SPELL_AGILITY_OF_THE_VRYKUL, SPELL_SPEED_OF_THE_VRYKUL }, // CLASS_DRUID
-+            { SPELL_AGILITY_OF_THE_VRYKUL, SPELL_SPEED_OF_THE_VRYKUL, SPELL_POWER_OF_THE_TAUNKA } // CLASS_BARD
++            { SPELL_AGILITY_OF_THE_VRYKUL, SPELL_SPEED_OF_THE_VRYKUL, SPELL_POWER_OF_THE_TAUNKA }, // CLASS_BARD
++            { SPELL_AGILITY_OF_THE_VRYKUL, SPELL_SPEED_OF_THE_VRYKUL, SPELL_POWER_OF_THE_TAUNKA }, // CLASS_MONK
++            { }, // CLASS_NECROMANCER
++            { SPELL_STRENGTH_OF_THE_TAUNKA, SPELL_AIM_OF_THE_IRON_DWARVES, SPELL_SPEED_OF_THE_VRYKUL } // CLASS_BARBARIAN
          };
  
          PreventDefaultAction();
-@@ -5358,8 +5361,9 @@ class spell_item_deathbringers_will_heroic : public AuraScript
+@@ -5358,8 +5370,12 @@ class spell_item_deathbringers_will_heroic : public AuraScript
              { SPELL_AGILITY_OF_THE_VRYKUL_HERO, SPELL_SPEED_OF_THE_VRYKUL_HERO, SPELL_POWER_OF_THE_TAUNKA_HERO }, // CLASS_SHAMAN
              { }, // CLASS_MAGE
              { }, // CLASS_WARLOCK
@@ -339,12 +404,15 @@ index 62c9e83..2423c45 100644
 -            { SPELL_STRENGTH_OF_THE_TAUNKA_HERO, SPELL_AGILITY_OF_THE_VRYKUL_HERO, SPELL_SPEED_OF_THE_VRYKUL_HERO } // CLASS_DRUID
 +            { }, // CLASS_RUNECASTER
 +            { SPELL_STRENGTH_OF_THE_TAUNKA_HERO, SPELL_AGILITY_OF_THE_VRYKUL_HERO, SPELL_SPEED_OF_THE_VRYKUL_HERO }, // CLASS_DRUID
-+            { SPELL_AGILITY_OF_THE_VRYKUL_HERO, SPELL_SPEED_OF_THE_VRYKUL_HERO, SPELL_POWER_OF_THE_TAUNKA_HERO } // CLASS_BARD
++            { SPELL_AGILITY_OF_THE_VRYKUL_HERO, SPELL_SPEED_OF_THE_VRYKUL_HERO, SPELL_POWER_OF_THE_TAUNKA_HERO }, // CLASS_BARD
++            { SPELL_AGILITY_OF_THE_VRYKUL_HERO, SPELL_SPEED_OF_THE_VRYKUL_HERO, SPELL_POWER_OF_THE_TAUNKA_HERO }, // CLASS_MONK
++            { }, // CLASS_NECROMANCER
++            { SPELL_STRENGTH_OF_THE_TAUNKA_HERO, SPELL_AIM_OF_THE_IRON_DWARVES_HERO, SPELL_SPEED_OF_THE_VRYKUL_HERO } // CLASS_BARBARIAN
          };
  
          PreventDefaultAction();
 diff --git a/src/server/shared/SharedDefines.h b/src/server/shared/SharedDefines.h
-index 502a8a7..962584b 100644
+index 502a8a7..b64509d 100644
 --- a/src/server/shared/SharedDefines.h
 +++ b/src/server/shared/SharedDefines.h
 @@ -78,7 +78,8 @@ enum Races
@@ -357,7 +425,7 @@ index 502a8a7..962584b 100644
      //RACE_FEL_ORC        = 12,
      //RACE_NAGA           = 13,
      //RACE_BROKEN         = 14,
-@@ -132,23 +133,24 @@ enum Classes
+@@ -132,23 +133,28 @@ enum Classes
      CLASS_SHAMAN        = 7, // TITLE Shaman
      CLASS_MAGE          = 8, // TITLE Mage
      CLASS_WARLOCK       = 9, // TITLE Warlock
@@ -365,30 +433,34 @@ index 502a8a7..962584b 100644
 -    CLASS_DRUID         = 11 // TITLE Druid
 +    CLASS_RUNECASTER    = 10, // TITLE Runecaster (Family Guild Phase 3)
 +    CLASS_DRUID         = 11, // TITLE Druid
-+    CLASS_BARD          = 12  // TITLE Bard (Family Guild Phase 3)
++    CLASS_BARD          = 12, // TITLE Bard (Family Guild Phase 3)
++    CLASS_MONK          = 13, // TITLE Monk (Family Guild Phase 3)
++    CLASS_NECROMANCER   = 14, // TITLE Necromancer (Family Guild Phase 3)
++    CLASS_BARBARIAN     = 15  // TITLE Barbarian (Family Guild Phase 3)
  };
  
  // max+1 for player class
 -#define MAX_CLASSES       12
-+#define MAX_CLASSES       13
++#define MAX_CLASSES       16
  
  #define CLASSMASK_ALL_PLAYABLE \
      ((1<<(CLASS_WARRIOR-1))|(1<<(CLASS_PALADIN-1))|(1<<(CLASS_HUNTER-1))| \
      (1<<(CLASS_ROGUE-1))  |(1<<(CLASS_PRIEST-1)) |(1<<(CLASS_SHAMAN-1))| \
      (1<<(CLASS_MAGE-1))   |(1<<(CLASS_WARLOCK-1))|(1<<(CLASS_DRUID-1)) | \
 -    (1<<(CLASS_DEATH_KNIGHT-1)))
-+    (1<<(CLASS_DEATH_KNIGHT-1))|(1<<(CLASS_RUNECASTER-1))|(1<<(CLASS_BARD-1)))
++    (1<<(CLASS_DEATH_KNIGHT-1))|(1<<(CLASS_RUNECASTER-1))|(1<<(CLASS_BARD-1))| \
++    (1<<(CLASS_MONK-1))   |(1<<(CLASS_NECROMANCER-1))|(1<<(CLASS_BARBARIAN-1)))
  
  // valid classes for creature_template.unit_class
  #define CLASSMASK_ALL_CREATURES ((1<<(CLASS_WARRIOR-1)) | (1<<(CLASS_PALADIN-1)) | (1<<(CLASS_ROGUE-1)) | (1<<(CLASS_MAGE-1)))
  
 -#define CLASSMASK_WAND_USERS ((1<<(CLASS_PRIEST-1))|(1<<(CLASS_MAGE-1))|(1<<(CLASS_WARLOCK-1)))
-+#define CLASSMASK_WAND_USERS ((1<<(CLASS_PRIEST-1))|(1<<(CLASS_MAGE-1))|(1<<(CLASS_WARLOCK-1))|(1<<(CLASS_RUNECASTER-1))|(1<<(CLASS_BARD-1)))
++#define CLASSMASK_WAND_USERS ((1<<(CLASS_PRIEST-1))|(1<<(CLASS_MAGE-1))|(1<<(CLASS_WARLOCK-1))|(1<<(CLASS_RUNECASTER-1))|(1<<(CLASS_BARD-1))|(1<<(CLASS_NECROMANCER-1)))
  
  #define PLAYER_MAX_BATTLEGROUND_QUEUES 2
  
 diff --git a/src/server/shared/enuminfo_SharedDefines.cpp b/src/server/shared/enuminfo_SharedDefines.cpp
-index bb68abf..2f174d2 100644
+index bb68abf..4313d9d 100644
 --- a/src/server/shared/enuminfo_SharedDefines.cpp
 +++ b/src/server/shared/enuminfo_SharedDefines.cpp
 @@ -42,12 +42,13 @@ AC_API_EXPORT EnumText EnumUtils<Races>::ToString(Races value)
@@ -422,24 +494,27 @@ index bb68abf..2f174d2 100644
          default: throw std::out_of_range("value");
      }
  }
-@@ -104,13 +107,15 @@ AC_API_EXPORT EnumText EnumUtils<Classes>::ToString(Classes value)
+@@ -104,13 +107,18 @@ AC_API_EXPORT EnumText EnumUtils<Classes>::ToString(Classes value)
          case CLASS_SHAMAN: return { "CLASS_SHAMAN", "Shaman", "" };
          case CLASS_MAGE: return { "CLASS_MAGE", "Mage", "" };
          case CLASS_WARLOCK: return { "CLASS_WARLOCK", "Warlock", "" };
 +        case CLASS_RUNECASTER: return { "CLASS_RUNECASTER", "Runecaster", "" };
          case CLASS_DRUID: return { "CLASS_DRUID", "Druid", "" };
 +        case CLASS_BARD: return { "CLASS_BARD", "Bard", "" };
++        case CLASS_MONK: return { "CLASS_MONK", "Monk", "" };
++        case CLASS_NECROMANCER: return { "CLASS_NECROMANCER", "Necromancer", "" };
++        case CLASS_BARBARIAN: return { "CLASS_BARBARIAN", "Barbarian", "" };
          default: throw std::out_of_range("value");
      }
  }
  
  template <>
 -AC_API_EXPORT std::size_t EnumUtils<Classes>::Count() { return 10; }
-+AC_API_EXPORT std::size_t EnumUtils<Classes>::Count() { return 12; }
++AC_API_EXPORT std::size_t EnumUtils<Classes>::Count() { return 15; }
  
  template <>
  AC_API_EXPORT Classes EnumUtils<Classes>::FromIndex(std::size_t index)
-@@ -126,7 +131,9 @@ AC_API_EXPORT Classes EnumUtils<Classes>::FromIndex(std::size_t index)
+@@ -126,7 +134,12 @@ AC_API_EXPORT Classes EnumUtils<Classes>::FromIndex(std::size_t index)
          case 6: return CLASS_SHAMAN;
          case 7: return CLASS_MAGE;
          case 8: return CLASS_WARLOCK;
@@ -447,10 +522,13 @@ index bb68abf..2f174d2 100644
 +        case 9: return CLASS_RUNECASTER;
 +        case 10: return CLASS_DRUID;
 +        case 11: return CLASS_BARD;
++        case 12: return CLASS_MONK;
++        case 13: return CLASS_NECROMANCER;
++        case 14: return CLASS_BARBARIAN;
          default: throw std::out_of_range("index");
      }
  }
-@@ -145,7 +152,9 @@ AC_API_EXPORT std::size_t EnumUtils<Classes>::ToIndex(Classes value)
+@@ -145,7 +158,12 @@ AC_API_EXPORT std::size_t EnumUtils<Classes>::ToIndex(Classes value)
          case CLASS_SHAMAN: return 6;
          case CLASS_MAGE: return 7;
          case CLASS_WARLOCK: return 8;
@@ -458,6 +536,9 @@ index bb68abf..2f174d2 100644
 +        case CLASS_RUNECASTER: return 9;
 +        case CLASS_DRUID: return 10;
 +        case CLASS_BARD: return 11;
++        case CLASS_MONK: return 12;
++        case CLASS_NECROMANCER: return 13;
++        case CLASS_BARBARIAN: return 14;
          default: throw std::out_of_range("value");
      }
  }

@@ -20,8 +20,13 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 
 SPELL_FIELDS = 234
+F_STANCES_LO, F_STANCES_HI = 12, 13
 F_POWER_TYPE = 41
+F_MANA_COST = 42
 F_REAGENT_START, F_REAGENT_END = 52, 68
+F_EQUIPPED_CLASS, F_EQUIPPED_SUBCLASS, F_EQUIPPED_INV = 68, 69, 70
+F_MANA_COST_PCT = 204
+F_RUNE_COST_ID = 226
 F_DIESIDES, F_BASEPTS = 74, 80
 F_NAME, F_RANK, F_DESC, F_TIP = 136, 153, 170, 187
 MIN_CUSTOM_SPELL_ID = 90000
@@ -120,7 +125,7 @@ def patch_chr_classes(dbc, classes_cfg):
 
 
 ALL_PLAYABLE_RACES = [1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12]
-ALL_PLAYABLE_CLASSES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+ALL_PLAYABLE_CLASSES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
 ALL_PLAYABLE_RACE_MASK = sum(1 << (r - 1) for r in ALL_PLAYABLE_RACES)  # 3839
 
 # Racial / language / racial-mount skills stay race-locked on purpose.
@@ -243,20 +248,32 @@ def patch_skill_race_class_info(dbc, races_cfg, classes_cfg):
     custom_ids = {int(c["id"]) for c in classes_cfg["classes"]}
     runecaster_bit = (1 << (10 - 1)) if 10 in custom_ids else 0
     bard_bit = (1 << (12 - 1)) if 12 in custom_ids else 0
+    monk_bit = (1 << (13 - 1)) if 13 in custom_ids else 0
+    necro_bit = (1 << (14 - 1)) if 14 in custom_ids else 0
+    barb_bit = (1 << (15 - 1)) if 15 in custom_ids else 0
     mage_trees = {6, 8, 237}
     bard_skills = {415, 414, 43, 173, 54, 45, 226, 228, 136, 95, 162, 762}
+    monk_skills = {415, 414, 162, 473, 136, 43, 54, 44, 229, 95, 762}
+    necro_skills = {415, 136, 173, 43, 228, 95, 162, 762}
+    barb_skills = {415, 414, 413, 44, 172, 54, 160, 43, 55, 229, 176, 45, 95, 162, 762}
     stock_mask = ALL_PLAYABLE_RACE_MASK & ~(1 << 11)
     changed = 0
     for rec in dbc.records:
         before = (rec[2], rec[3])
         skill_id = rec[1]
+        is_shared_prof = bool((rec[3] & mage_bit) and (rec[3] & warrior_bit))
         if skill_id not in RACE_LOCKED_SKILLS and rec[2] != 0 and (rec[2] & stock_mask):
             rec[2] |= ALL_PLAYABLE_RACE_MASK
         if runecaster_bit and rec[3] != 0 and (rec[3] & mage_bit) and skill_id not in mage_trees:
             rec[3] |= runecaster_bit
-        if bard_bit and rec[3] != 0:
-            if skill_id in bard_skills or ((rec[3] & mage_bit) and (rec[3] & warrior_bit)):
-                rec[3] |= bard_bit
+        if bard_bit and rec[3] != 0 and (skill_id in bard_skills or is_shared_prof):
+            rec[3] |= bard_bit
+        if monk_bit and rec[3] != 0 and (skill_id in monk_skills or is_shared_prof):
+            rec[3] |= monk_bit
+        if necro_bit and rec[3] != 0 and (skill_id in necro_skills or is_shared_prof):
+            rec[3] |= necro_bit
+        if barb_bit and rec[3] != 0 and (skill_id in barb_skills or is_shared_prof):
+            rec[3] |= barb_bit
         if (rec[2], rec[3]) != before:
             changed += 1
     return changed
@@ -282,9 +299,26 @@ def patch_spells(dbc, spells_cfg):
                 rec[field] = dbc.add_string(s[key])
         if "power_type" in s:
             rec[F_POWER_TYPE] = int(s["power_type"]) & 0xFFFFFFFF
+        if "power_cost" in s:
+            rec[F_MANA_COST] = int(s["power_cost"]) & 0xFFFFFFFF
+            if "power_cost_pct" not in s:
+                rec[F_MANA_COST_PCT] = 0
+        if "power_cost_pct" in s:
+            rec[F_MANA_COST_PCT] = int(s["power_cost_pct"]) & 0xFFFFFFFF
+            if "power_cost" not in s:
+                rec[F_MANA_COST] = 0
         if s.get("clear_reagents"):
             for ridx in range(F_REAGENT_START, F_REAGENT_END):
                 rec[ridx] = 0
+        if s.get("clear_stances"):
+            rec[F_STANCES_LO] = 0
+            rec[F_STANCES_HI] = 0
+        if s.get("clear_equipped_item"):
+            rec[F_EQUIPPED_CLASS] = 0xFFFFFFFF
+            rec[F_EQUIPPED_SUBCLASS] = 0
+            rec[F_EQUIPPED_INV] = 0
+        if s.get("clear_rune_cost"):
+            rec[F_RUNE_COST_ID] = 0
         for eff in s.get("effects", []):
             i = int(eff["index"])
             if "base_points" in eff:
