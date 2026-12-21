@@ -1,6 +1,8 @@
-# Family Guild Phase 3 — Custom Playable Class Specification (WotLK 3.3.5a)
-# Uses Class ID 10 — the unused slot in WotLK 3.3.5a ChrClasses.dbc (between Warlock=9 and Druid=11).
-# Because MAX_CLASSES is already 12 in AzerothCore, ID 10 fits existing class bitmasks cleanly.
+# Family Guild Phase 3 — Custom Playable Class Specifications (WotLK 3.3.5a)
+# - Runecaster (Class ID 10): fills unused slot 10 (ClassMask = 1 << 9 = 512)
+# - Bard (Class ID 12): D&D 3.5e / Overlord-inspired arcane musician & support class
+#   (ClassMask = 1 << 11 = 2048; bumps MAX_CLASSES from 12 to 13 in core patch)
+# Both classes are unlocked for ALL 11 playable races (11 x 12 = 132 total race/class combos).
 
 classes:
   - id: 10                          # Unused slot in 3.3.5a ChrClasses.dbc (ClassMask = 1 << 9 = 512)
@@ -18,7 +20,7 @@ classes:
       g: 0.44
       b: 0.96
       hex: "9470f5"                 # Twilight lantern-violet
-    playable_races: [1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12]  # ANY race (David, Dec 21): all 10 stock races + Duskborn
+    playable_races: [1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12]  # ANY race
     start_point:
       # Family Guild shared Mulgore starting point (Camp Narache)
       map: 1
@@ -27,7 +29,8 @@ classes:
       position_y: -257.98
       position_z: 52.9968
       orientation: 0.0
-    # Level 1 and Level 80 anchor stats (smoothly interpolated for levels 1..80 in generate_sql.py)
+    # Level 1 anchor stats (modern 1-100 SQL uses Overlord smooth exponential curve:
+    # BaseHP +15%/lvl, BaseMana +12%/lvl, Primary Stats +8%/lvl; level_80 kept for legacy SQL)
     stats_curve:
       level_1:  { base_hp: 40,   base_mana: 110, strength: 19, agility: 19, stamina: 21, intellect: 24, spirit: 23 }
       level_80: { base_hp: 7450, base_mana: 3500, strength: 38, agility: 42, stamina: 68, intellect: 185, spirit: 176 }
@@ -65,4 +68,78 @@ classes:
       - { button: 2, action: 90111, type: 0 }
       - { button: 3, action: 90112, type: 0 }
       - { button: 4, action: 90113, type: 0 }
+      - { button: 5, action: 90102, type: 0 }
+
+  - id: 12                          # Class ID 12 (ClassMask = 1 << 11 = 2048; MAX_CLASSES = 13)
+    enum_name: CLASS_BARD
+    name: Bard
+    name_male: Bard
+    name_female: Bard
+    filename: "BARD"                # Uppercase token used by GlueXML / FrameXML
+    clone_from_class: 7             # Shaman (7) as base template (Mana hybrid leather/caster)
+    power_type: 0                   # 0 = Mana
+    spell_class_set: 0              # 0 = Generic
+    required_expansion: 0           # Available to all accounts
+    ui_color:
+      r: 0.96
+      g: 0.76
+      b: 0.26
+      hex: "f5c242"                 # Warm gold/amber
+    playable_races: [1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12]  # ANY race
+    start_point:
+      # Family Guild shared Mulgore starting point (Camp Narache)
+      map: 1
+      zone: 215
+      position_x: -2917.58
+      position_y: -257.98
+      position_z: 52.9968
+      orientation: 0.0
+    # Level 1 anchor stats (modern 1-100 SQL uses Overlord smooth exponential curve:
+    # BaseHP +15%/lvl, BaseMana +12%/lvl, Primary Stats +8%/lvl -> peaks at 46,847 Int at lvl 100)
+    stats_curve:
+      level_1:  { base_hp: 50,   base_mana: 110, strength: 19, agility: 22, stamina: 21, intellect: 23, spirit: 22 }
+      level_80: { base_hp: 7600, base_mana: 3400, strength: 68, agility: 135, stamina: 105, intellect: 165, spirit: 155 }
+    starter_spells:
+      - { id: 90120, note: "Bard: Sonic Chord (Level 1)" }
+      - { id: 90121, note: "Bard: Inspire Courage (Level 1)" }
+      - { id: 90122, note: "Bard: Soothing Melody (Level 1)" }
+      - { id: 6603,  note: "Auto Attack" }
+      - { id: 5019,  note: "Shoot (Wand)" }
+      - { id: 75,    note: "Auto Shot" }
+      - { id: 9078,  note: "Armor Proficiency: Cloth" }
+      - { id: 9077,  note: "Armor Proficiency: Leather" }
+      - { id: 201,   note: "Weapon Proficiency: One-Handed Swords" }
+      - { id: 1180,  note: "Weapon Proficiency: Daggers" }
+      - { id: 264,   note: "Weapon Proficiency: Bows" }
+      - { id: 5011,  note: "Weapon Proficiency: Crossbows" }
+      - { id: 5009,  note: "Weapon Proficiency: Wands" }
+      - { id: 227,   note: "Weapon Proficiency: Staves" }
+    starter_skills:
+      - { skill: 415, rank: 1, comment: "Cloth" }
+      - { skill: 414, rank: 1, comment: "Leather" }
+      - { skill: 43,  rank: 1, comment: "Swords" }
+      - { skill: 173, rank: 1, comment: "Daggers" }
+      - { skill: 45,  rank: 1, comment: "Bows" }
+      - { skill: 226, rank: 1, comment: "Crossbows" }
+      - { skill: 228, rank: 1, comment: "Wands" }
+      - { skill: 136, rank: 1, comment: "Staves" }
+      - { skill: 95,  rank: 1, comment: "Defense" }
+      - { skill: 162, rank: 1, comment: "Unarmed" }
+    starter_items:
+      # Valid stock 3.3.5a starter items (1H sword + shortbow + arrows + leather/cloth + hearthstone)
+      - { itemid: 6948, amount: 1,   note: "Hearthstone" }
+      - { itemid: 25,   amount: 1,   note: "Worn Shortsword" }
+      - { itemid: 2504, amount: 1,   note: "Worn Shortbow" }
+      - { itemid: 2512, amount: 200, note: "Rough Arrow" }
+      - { itemid: 2105, amount: 1,   note: "Thug Shirt" }
+      - { itemid: 120,  amount: 1,   note: "Thug Pants" }
+      - { itemid: 121,  amount: 1,   note: "Thug Boots" }
+      - { itemid: 159,  amount: 4,   note: "Refreshing Spring Water" }
+      - { itemid: 2070, amount: 2,   note: "Darnassian Bleu" }
+    starter_actions:
+      - { button: 0, action: 6603,  type: 0 }
+      - { button: 1, action: 90120, type: 0 }
+      - { button: 2, action: 90121, type: 0 }
+      - { button: 3, action: 90122, type: 0 }
+      - { button: 4, action: 75,    type: 0 }
       - { button: 5, action: 90102, type: 0 }
