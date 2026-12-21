@@ -1,0 +1,62 @@
+D&D 3.5e Playable Spellbook - verification log (2026-12-21 10:55 PT)
+Base: origin/master 870d081. Box-only verification; Tower not touched.
+
+== 1. Patch build: ./patch-pipeline/build_patch.sh --client <box copy of patch-enUS-3.MPQ>
+[*] Game profile: wow-wotlk, Output file: /workspace/fg-work/dnd35-spellbook/patch-pipeline/build/Patch-A.MPQ
+Spell.dbc taken from patch-enUS-3.MPQ
+wrote /workspace/fg-work/dnd35-spellbook/patch-pipeline/build/Patch-A.MPQ containing: DBFilesClient\Spell.dbc
+added 43 spell(s), 55 spell(s) from dnd35_spells.yaml -> ../sql/custom/33_dnd35_spells.sql; outputs in /workspace/fg-work/dnd35-spellbook/patch-pipeline/build
+[*] Extracted: DBFilesClient/Spell.dbc
+DBFilesClient\Spell.dbc
+stock rows 49839 built 49937 changed stock rows 0 added 98
+added base(<90300) 43 dnd 55
+visual differs from cloned player spell: []
+power type/stance/family not cleared: []
+spells with trigger fields: [(90375, [48466])]
+lua ids == yaml ids: True
+sql/custom/30_custom_spells.sql unchanged by the build
+
+== 2. MariaDB (local box instance) - fresh DB with 30_custom_spells.sql loaded first
+-- baseline
+spell_dbc md5: 6137b1740342  bonus md5: a320c4fa0f71
+spell_dbc rows=43  bonus rows=32  rows 90001-90065=43  rows 90300-90399=0
+-- apply 33_dnd35_spells.sql #1
+ok
+spell_dbc md5: ff6bc433ee09  bonus md5: 47b75f1cc390
+spell_dbc rows=98  bonus rows=67  rows 90001-90065=43  rows 90300-90399=55
+-- apply 33_dnd35_spells.sql #2
+ok
+spell_dbc md5: ff6bc433ee09  bonus md5: 47b75f1cc390
+spell_dbc rows=98  bonus rows=67  rows 90001-90065=43  rows 90300-90399=55
+IDEMPOTENT: identical after second apply
+-- apply 34_dnd35_spells_undo.sql #1
+ok
+spell_dbc md5: 6137b1740342  bonus md5: a320c4fa0f71
+spell_dbc rows=43  bonus rows=32  rows 90001-90065=43  rows 90300-90399=0
+-- apply 34_dnd35_spells_undo.sql #2
+ok
+spell_dbc md5: 6137b1740342  bonus md5: a320c4fa0f71
+spell_dbc rows=43  bonus rows=32  rows 90001-90065=43  rows 90300-90399=0
+ROLLBACK CLEAN: identical to baseline, Pack 1/2 untouched
+UNDO IDEMPOTENT
+
+== 3. Lua
+luac -p: OK
+luac5.1 -p: OK
+-- mock-player run (lua5.1):
+> #dnd  (returns false)
+> #dnd list arcane  (returns false)
+> #dnd learn  (returns false)
+learned at lvl1:	5
+> #dnd learn  (returns false)
+   |cffb388ff[3.5e Spellbook]|r New spellbook spells unlocked at level 5: |cffffd100Ray of Enfeeblement (Arcane), Expeditious Retreat (Arcane), Glitterdust (Arc
+   |cffb388ff[3.5e Spellbook]|r You have |cffffd10012|r unlearned spellbook spell(s) unlocked at level 5. Type |cffffd100#dnd learn|r to learn them.
+> #dnd list nature  (returns false)
+> #dnd foo  (returns false)
+> #dnd learn  (returns false)
+learned at lvl100:	55
+> #tier  (returns nil)
+
+== 4. Unit tests
+Ran 11 tests in 1.556s
+OK

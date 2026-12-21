@@ -6,7 +6,12 @@ from wdbc import DBC
 
 def synthetic(path, ids=(133, 116, 403, 421, 11426, 30455, 42926, 44425, 47860, 48127, 48135, 48465, 48171,
              1126, 1459, 1706, 1953, 2050, 339, 8122, 10308, 12042, 42917, 42945, 45524,
-             47811, 47847, 48063, 48076, 51490, 66068)):
+             47811, 47847, 48063, 48076, 51490, 66068,
+             # D&D 3.5e Playable Spellbook clone sources (custom/dnd35_spells.yaml)
+             2094, 2983, 5277, 6940, 8042, 10060, 10308, 12323, 12826, 25898, 30482, 31884, 33206,
+             42873, 42897, 42914, 42931, 42950, 44572, 45438, 47436, 47788, 47809, 48072, 48078,
+             48158, 48168, 48467, 48468, 48470, 48707, 48819, 48827, 48932, 49222, 49233, 50511,
+             53227, 61295, 42842, 47864, 49271)):
     d = DBC(bp.SPELL_FIELDS, [], b"\0")
     for i in ids:
         r = [0] * bp.SPELL_FIELDS; r[0] = i
@@ -226,6 +231,40 @@ class T(unittest.TestCase):
             self.run_build("--no-mpq", "--extra-dir", os.path.join(self.tmp, "files"))
 
     @unittest.skipUnless(os.path.exists(MPQCLI), "mpqcli missing")
+    def test_dnd35_spellbook_pack_merged_into_separate_sql(self):
+        # custom/dnd35_spells.yaml (90300-90399) is merged into Spell.dbc automatically, but its
+        # server SQL goes to 33_dnd35_spells.sql so 30_custom_spells.sql stays unchanged.
+        self.run_build("--no-mpq")
+        d = DBC.load(os.path.join(self.tmp, "b", "stage", "DBFilesClient", "Spell.dbc"))
+        import yaml
+        pack = yaml.safe_load(open(os.path.join(bp.HERE, "custom", "dnd35_spells.yaml")))["spells"]
+        ids = [int(s["id"]) for s in pack]
+        self.assertEqual(len(ids), 55)
+        self.assertEqual(len(ids), len(set(ids)))
+        base = yaml.safe_load(open(os.path.join(bp.HERE, "custom", "spells.yaml")))["spells"]
+        base_ids = {int(s["id"]) for s in base}
+        base_names = {str(s["name"]).lower() for s in base}
+        sql_dir = os.path.dirname(self.sql)
+        pack_sql = open(os.path.join(sql_dir, "33_dnd35_spells.sql")).read()
+        main_sql = open(self.sql).read()
+        for s in pack:
+            sid = int(s["id"])
+            self.assertTrue(90300 <= sid <= 90399, f"{sid} outside D&D 3.5e range")
+            self.assertNotIn(sid, base_ids)
+            self.assertNotIn(str(s["name"]).lower(), base_names, f"{s['name']} duplicates an existing custom spell")
+            row = d.find(sid)
+            self.assertIsNotNone(row, f"missing D&D 3.5e spell {sid}")
+            self.assertEqual(d.get_string(row[bp.F_NAME]), s["name"])
+            self.assertEqual(row[208], 0)  # spell family cleared
+            self.assertIn(f"INSERT INTO `spell_dbc` VALUES ({sid},", pack_sql)
+            self.assertNotIn(f"VALUES ({sid},", main_sql)
+        # traditions are tagged in the description
+        for sid, trad in ((90300, "Arcane"), (90340, "Divine"), (90371, "Nature")):
+            self.assertIn(trad, d.get_string(d.find(sid)[bp.F_DESC]))
+        # existing Overlord spells still present
+        for sid in list(range(90010, 90022)) + [90057]:
+            self.assertIsNotNone(d.find(sid), f"Overlord spell {sid} missing")
+
     def test_mpq_contains_spell_dbc(self):
         self.run_build()
         mpq = os.path.join(self.tmp, "b", "Patch-A.MPQ")

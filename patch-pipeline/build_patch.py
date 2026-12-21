@@ -34,6 +34,8 @@ SPELL_FIELDS_NAMED = {"category": 1, "attributes": 4, "casting_time_index": 28,
                       "icon": 133, "start_recovery_category": 205,
                       "start_recovery_time": 206, "family": 208, "school_mask": 225,
                       "missile": 227}
+# custom/<name>.yaml -> server SQL file name written beside --sql-out
+EXTRA_SPELL_SQL = {"dnd35_spells": "33_dnd35_spells.sql"}
 FLOAT_FIELDS = {47, 77, 78, 79, 101, 102, 103, 119, 120, 121, 216, 217, 218, 229, 230, 231}
 
 # Client DBCs that may hold the newest copy, highest priority first.
@@ -332,10 +334,27 @@ def main(argv=None):
         spells = load_spec(a.spec, "spells")
         dbc = DBC.load(a.spell_dbc)
         new = apply(dbc, {"spells": spells})
+        # Optional extra spell packs: every other custom/*_spells.yaml (e.g. dnd35_spells.yaml)
+        # is merged into the same Spell.dbc, and each pack's server SQL is written next to
+        # --sql-out as NN_<pack>.sql (see EXTRA_SPELL_SQL). Separate packs stay in separate
+        # files so parallel branches don't conflict. IDs must be unique across all packs.
+        extra_packs = []
+        if os.path.abspath(a.spec) == os.path.abspath(os.path.join(HERE, "custom", "spells.yaml")):
+            import glob
+            for path in sorted(glob.glob(os.path.join(HERE, "custom", "*_spells.yaml"))):
+                pack = load_spec(path, "spells")
+                if pack:
+                    extra_packs.append((path, apply(dbc, {"spells": pack})))
         dbc.save(os.path.join(stage, "DBFilesClient", "Spell.dbc"))
         os.makedirs(os.path.dirname(os.path.abspath(a.sql_out)), exist_ok=True)
         open(a.sql_out, "w").write(sql_for(new))
         summary = [f"{len(new)} spell(s)"]
+        for path, rows in extra_packs:
+            name = os.path.splitext(os.path.basename(path))[0]
+            out = os.path.join(os.path.dirname(os.path.abspath(a.sql_out)),
+                               EXTRA_SPELL_SQL.get(name, f"39_{name}.sql"))
+            open(out, "w").write(sql_for(rows))
+            summary.append(f"{len(rows)} spell(s) from {os.path.basename(path)} -> {os.path.relpath(out)}")
 
         for kind, k in DBC_KINDS.items():
             entries = load_spec(getattr(a, f"{kind}_spec"), kind)

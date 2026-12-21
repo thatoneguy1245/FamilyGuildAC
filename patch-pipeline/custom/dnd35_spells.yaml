@@ -1,0 +1,1144 @@
+# D&D 3.5e Playable Spellbook (Family Guild).
+# ID range reserved for this pack: 90300-90399.
+#   90300-90331 Arcane (Wizard/Sorcerer), 90340-90357 Divine (Cleric/Paladin), 90371-90384 Nature (Druid/Ranger).
+# Merged into Patch-A.MPQ automatically by build_patch.py (every custom/*_spells.yaml).
+# Server SQL for this pack is written separately to sql/custom/33_dnd35_spells.sql.
+# Every spell clones a stock 3.3.5a PLAYER spell, so every visual is player-proportioned.
+# Conventions follow Overlord Packs 1-2: clear Category (1) + CategoryRecoveryTime (30), spell level
+# requirements (37 BaseLevel, 38 SpellLevel, 39 MaxLevel), stance masks (12, 14), power type (41 -> mana),
+# spell family + class masks (208-211); mana is a % of base mana (204 = ManaCostPct). No reagents.
+# Coverage of the rest of the 3.5e list: docs/dnd35-spell-coverage.md.
+spells:
+
+  # ======================= ARCANE =======================
+
+  # Tier 1 - Shocking Grasp (Arcane); cloned from Earth Shock Rank 1
+  - id: 90300
+    clone_from: 8042
+    name: "Shocking Grasp"
+    rank: "Tier 1"
+    description: "[Tier 1 Magic - Arcane] Delivers a jolt of electricity through your touch, dealing $s2 Nature damage and slowing the target's attacks by $s1% for $d."
+    tooltip: "Attack speed slowed by $s1%."
+    category: 0
+    casting_time_index: 1
+    recovery_time: 6000
+    mana_cost: 0
+    school_mask: 8
+    raw_fields: {12: 0, 14: 0, 30: 0, 37: 0, 38: 0, 39: 0, 41: 0, 204: 6, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: -21
+      - index: 1
+        base_points: 21
+        die_sides: 7
+    bonus: {direct: 0.3, dot: 0}
+
+  # Tier 1 - Color Spray (Arcane); cloned from Dragon's Breath Rank 6 mechanics; keeps the stock player Dragon's Breath visual
+  - id: 90301
+    clone_from: 42950
+    name: "Color Spray"
+    rank: "Tier 1"
+    description: "[Tier 1 Magic - Arcane] A vivid spray of clashing colors fans out before you, dealing $s1 Arcane damage to enemies in the cone and disorienting them for $d."
+    tooltip: "Disoriented."
+    category: 0
+    casting_time_index: 1
+    recovery_time: 15000
+    duration_index: 27
+    mana_cost: 0
+    school_mask: 64
+    raw_fields: {12: 0, 14: 0, 30: 0, 37: 0, 38: 0, 39: 0, 41: 0, 204: 6, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: 16
+        die_sides: 5
+      - index: 2
+        clear: true
+    bonus: {direct: 0.2, dot: 0}
+
+  # Tier 1 - Grease (Arcane); cloned from Piercing Howl
+  - id: 90302
+    clone_from: 12323
+    name: "Grease"
+    rank: "Tier 1"
+    description: "[Tier 1 Magic - Arcane] Slicks the ground around you with grease. Nearby enemies slip and move $s1% slower for $d."
+    tooltip: "Movement slowed by $s1%."
+    category: 0
+    casting_time_index: 1
+    recovery_time: 12000
+    duration_index: 31
+    mana_cost: 0
+    school_mask: 64
+    raw_fields: {12: 0, 14: 0, 30: 0, 37: 0, 38: 0, 39: 0, 41: 0, 204: 6, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: -51
+
+  # Tier 1 - Sleep (Arcane); cloned from Polymorph Rank 4 (incapacitate; creature transform removed)
+  - id: 90303
+    clone_from: 12826
+    name: "Sleep"
+    rank: "Tier 1"
+    description: "[Tier 1 Magic - Arcane] Puts the enemy into a magical slumber for up to $d. Any damage wakes the target."
+    tooltip: "Asleep."
+    category: 0
+    casting_time_index: 16
+    recovery_time: 15000
+    duration_index: 18
+    mana_cost: 0
+    school_mask: 64
+    raw_fields: {12: 0, 14: 0, 30: 0, 37: 0, 38: 0, 39: 0, 41: 0, 204: 6, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 1
+        clear: true
+
+  # Tier 2 - Ray of Enfeeblement (Arcane); cloned from Curse of Weakness Rank 9
+  - id: 90304
+    clone_from: 50511
+    name: "Ray of Enfeeblement"
+    rank: "Tier 2"
+    description: "[Tier 2 Magic - Arcane] A black ray saps the target's strength, reducing its attack power by $s1 for $d."
+    tooltip: "Attack power reduced by $s1."
+    category: 0
+    casting_time_index: 16
+    recovery_time: 0
+    duration_index: 4
+    mana_cost: 0
+    school_mask: 32
+    raw_fields: {12: 0, 14: 0, 30: 0, 37: 0, 38: 0, 39: 0, 41: 0, 204: 8, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: -60
+      - index: 1
+        clear: true
+
+  # Tier 2 - Expeditious Retreat (Arcane); cloned from Sprint Rank 1
+  - id: 90305
+    clone_from: 2983
+    name: "Expeditious Retreat"
+    rank: "Tier 2"
+    description: "[Tier 2 Magic - Arcane] Quickens your stride, increasing movement speed by $s1% for $d."
+    tooltip: "Movement speed increased by $s1%."
+    category: 0
+    casting_time_index: 1
+    recovery_time: 60000
+    duration_index: 8
+    range_index: 1
+    mana_cost: 0
+    school_mask: 64
+    raw_fields: {12: 0, 14: 0, 30: 0, 37: 0, 38: 0, 39: 0, 41: 0, 204: 8, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: 39
+
+  # Tier 2 - Glitterdust (Arcane); cloned from Blind (ranged friendly-target range 4)
+  - id: 90306
+    clone_from: 2094
+    name: "Glitterdust"
+    rank: "Tier 2"
+    description: "[Tier 2 Magic - Arcane] A cloud of golden particles blinds the target, disorienting it and slowing it by $s1% for $d. Damage may end the effect."
+    tooltip: "Blinded."
+    category: 0
+    casting_time_index: 1
+    recovery_time: 30000
+    duration_index: 1
+    range_index: 4
+    mana_cost: 0
+    school_mask: 64
+    raw_fields: {12: 0, 14: 0, 30: 0, 37: 0, 38: 0, 39: 0, 41: 0, 204: 8, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: -61
+
+  # Tier 2 - Blur (Arcane); cloned from Evasion Rank 1
+  - id: 90307
+    clone_from: 5277
+    name: "Blur"
+    rank: "Tier 2"
+    description: "[Tier 2 Magic - Arcane] Your outline shifts and blurs, increasing your dodge chance by $s1% for $d."
+    tooltip: "Dodge chance increased by $s1%."
+    category: 0
+    casting_time_index: 1
+    recovery_time: 60000
+    duration_index: 8
+    mana_cost: 0
+    school_mask: 64
+    raw_fields: {12: 0, 14: 0, 30: 0, 37: 0, 38: 0, 39: 0, 41: 0, 204: 8, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: 19
+
+  # Tier 3 - Web (Arcane); cloned from Frost Nova Rank 6
+  - id: 90308
+    clone_from: 42917
+    name: "Web"
+    rank: "Tier 3"
+    description: "[Tier 3 Magic - Arcane] Sheets of sticky webbing burst out around you, dealing $s1 Nature damage to nearby enemies and rooting them for up to $d. Damage may break the web."
+    tooltip: "Rooted in webbing."
+    category: 0
+    casting_time_index: 1
+    recovery_time: 20000
+    duration_index: 31
+    mana_cost: 0
+    school_mask: 8
+    raw_fields: {12: 0, 14: 0, 30: 0, 37: 0, 38: 0, 39: 0, 41: 0, 204: 10, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: 49
+        die_sides: 12
+    bonus: {direct: 0.15, dot: 0}
+
+  # Tier 2 - Acidic Sphere (Arcane); cloned from Fireball Rank 1 (hit + periodic)
+  - id: 90309
+    clone_from: 133
+    name: "Acidic Sphere"
+    rank: "Tier 2"
+    description: "[Tier 2 Magic - Arcane] Hurls a sphere of acid that deals $s1 Nature damage and corrodes the target for $o2 over $d."
+    tooltip: "Corroding for $s2 Nature damage every $t2 seconds."
+    category: 0
+    casting_time_index: 5
+    recovery_time: 0
+    duration_index: 31
+    mana_cost: 0
+    school_mask: 8
+    raw_fields: {12: 0, 14: 0, 30: 0, 37: 0, 38: 0, 39: 0, 41: 0, 204: 8, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: 54
+        die_sides: 14
+      - index: 1
+        base_points: 8
+        die_sides: 1
+        amplitude: 2000
+    bonus: {direct: 0.4, dot: 0.1}
+
+  # Tier 3 - Haste (Arcane); cloned from Power Infusion
+  - id: 90310
+    clone_from: 10060
+    name: "Haste"
+    rank: "Tier 3"
+    description: "[Tier 3 Magic - Arcane] Speeds a friendly target's actions, increasing spell haste by $s1% and reducing spell costs by $s2% for $d."
+    tooltip: "Spell haste increased by $s1%."
+    category: 0
+    casting_time_index: 1
+    recovery_time: 120000
+    duration_index: 8
+    mana_cost: 0
+    school_mask: 64
+    raw_fields: {12: 0, 14: 0, 30: 0, 37: 0, 38: 0, 39: 0, 41: 0, 204: 10, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: 19
+      - index: 1
+        base_points: -21
+
+  # Tier 3 - Stinking Cloud (Arcane); cloned from Flamestrike Rank 9
+  - id: 90311
+    clone_from: 42926
+    name: "Stinking Cloud"
+    rank: "Tier 3"
+    description: "[Tier 3 Magic - Arcane] Creates a nauseating cloud at the target location, dealing $s1 Nature damage to enemies within and $o2 more over $d."
+    tooltip: "Choking for $s2 Nature damage every $t2 seconds."
+    category: 0
+    casting_time_index: 5
+    recovery_time: 15000
+    duration_index: 31
+    mana_cost: 0
+    school_mask: 8
+    raw_fields: {12: 0, 14: 0, 30: 0, 37: 0, 38: 0, 39: 0, 41: 0, 204: 10, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: 74
+        die_sides: 18
+      - index: 1
+        base_points: 17
+        die_sides: 1
+    bonus: {direct: 0.2, dot: 0.08}
+
+  # Tier 2 - Chromatic Orb (Arcane); cloned from Arcane Barrage Rank 1
+  - id: 90312
+    clone_from: 44425
+    name: "Chromatic Orb"
+    rank: "Tier 2"
+    description: "[Tier 2 Magic - Arcane] Hurls a sphere of shimmering energy that deals $s1 Arcane damage."
+    tooltip: ""
+    category: 0
+    casting_time_index: 1
+    recovery_time: 6000
+    mana_cost: 0
+    school_mask: 64
+    raw_fields: {12: 0, 14: 0, 30: 0, 37: 0, 38: 0, 39: 0, 41: 0, 204: 8, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: 54
+        die_sides: 14
+    bonus: {direct: 0.43, dot: 0}
+
+  # Tier 4 - Stoneskin (Arcane); cloned from Bone Shield
+  - id: 90313
+    clone_from: 49222
+    name: "Stoneskin"
+    rank: "Tier 4"
+    description: "[Tier 4 Magic - Arcane] Your skin hardens like stone, reducing all damage taken by $s1% for $d."
+    tooltip: "Damage taken reduced by $s1%."
+    category: 0
+    casting_time_index: 1
+    recovery_time: 60000
+    duration_index: 6
+    mana_cost: 0
+    school_mask: 8
+    raw_fields: {12: 0, 14: 0, 30: 0, 37: 0, 38: 0, 39: 0, 41: 0, 204: 10, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: -21
+      - index: 1
+        clear: true
+
+  # Tier 2 - Chill Touch (Arcane); cloned from Frostbolt Rank 16
+  - id: 90314
+    clone_from: 42842
+    name: "Chill Touch"
+    rank: "Tier 2"
+    description: "[Tier 2 Magic - Arcane] Your touch channels the chill of the grave, dealing $s2 Frost damage and slowing the target by $s1% for $d."
+    tooltip: "Movement slowed by $s1%."
+    category: 0
+    casting_time_index: 1
+    recovery_time: 6000
+    duration_index: 28
+    mana_cost: 0
+    school_mask: 16
+    raw_fields: {12: 0, 14: 0, 30: 0, 37: 0, 38: 0, 39: 0, 41: 0, 204: 8, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: -41
+      - index: 1
+        base_points: 54
+        die_sides: 14
+      - index: 2
+        clear: true
+    bonus: {direct: 0.4, dot: 0}
+
+  # Tier 4 - Black Tentacles (Arcane); cloned from Frost Nova Rank 6
+  - id: 90315
+    clone_from: 42917
+    name: "Black Tentacles"
+    rank: "Tier 4"
+    description: "[Tier 4 Magic - Arcane] Rubbery black tentacles erupt from the ground around you, dealing $s1 Shadow damage to nearby enemies and rooting them for up to $d."
+    tooltip: "Held by black tentacles."
+    category: 0
+    casting_time_index: 1
+    recovery_time: 25000
+    duration_index: 31
+    mana_cost: 0
+    school_mask: 32
+    raw_fields: {12: 0, 14: 0, 30: 0, 37: 0, 38: 0, 39: 0, 41: 0, 204: 10, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: 146
+        die_sides: 28
+    bonus: {direct: 0.2, dot: 0}
+
+  # Tier 5 - Cloudkill (Arcane); cloned from Flamestrike Rank 9
+  - id: 90316
+    clone_from: 42926
+    name: "Cloudkill"
+    rank: "Tier 5"
+    description: "[Tier 5 Magic - Arcane] Creates a bank of deadly yellow-green vapour at the target location, dealing $s1 Nature damage to enemies within and poisoning them for $o2 over $d."
+    tooltip: "Poisoned for $s2 Nature damage every $t2 seconds."
+    category: 0
+    casting_time_index: 5
+    recovery_time: 15000
+    duration_index: 31
+    mana_cost: 0
+    school_mask: 8
+    raw_fields: {12: 0, 14: 0, 30: 0, 37: 0, 38: 0, 39: 0, 41: 0, 204: 12, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: 203
+        die_sides: 36
+      - index: 1
+        base_points: 49
+        die_sides: 1
+    bonus: {direct: 0.25, dot: 0.1}
+
+  # Tier 5 - Cone of Enervation (Arcane); cloned from Cone of Cold Rank 8
+  - id: 90317
+    clone_from: 42931
+    name: "Cone of Enervation"
+    rank: "Tier 5"
+    description: "[Tier 5 Magic - Arcane] A cone of negative energy drains enemies in front of you, dealing $s2 Shadow damage and slowing them by $s1% for $d."
+    tooltip: "Movement slowed by $s1%."
+    category: 0
+    casting_time_index: 1
+    recovery_time: 10000
+    duration_index: 31
+    mana_cost: 0
+    school_mask: 32
+    raw_fields: {12: 0, 14: 0, 30: 0, 37: 0, 38: 0, 39: 0, 41: 0, 204: 12, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: -51
+      - index: 1
+        base_points: 237
+        die_sides: 42
+      - index: 2
+        clear: true
+    bonus: {direct: 0.25, dot: 0}
+
+  # Tier 3 - Ghoul Touch (Arcane); cloned from Deep Freeze (stun)
+  - id: 90318
+    clone_from: 44572
+    name: "Ghoul Touch"
+    rank: "Tier 3"
+    description: "[Tier 3 Magic - Arcane] Imbues your touch with negative energy, paralyzing the target for $d."
+    tooltip: "Paralyzed."
+    category: 0
+    casting_time_index: 1
+    recovery_time: 30000
+    duration_index: 27
+    mana_cost: 0
+    school_mask: 32
+    raw_fields: {12: 0, 14: 0, 30: 0, 37: 0, 38: 0, 39: 0, 41: 0, 204: 10, 208: 0, 209: 0, 210: 0, 211: 0}
+
+  # Tier 6 - Disintegrate (Arcane); cloned from Arcane Blast Rank 4
+  - id: 90319
+    clone_from: 42897
+    name: "Disintegrate"
+    rank: "Tier 6"
+    description: "[Tier 6 Magic - Arcane] A thin green ray springs from your hand, dealing $s1 Arcane damage to the target."
+    tooltip: ""
+    category: 0
+    casting_time_index: 19
+    recovery_time: 8000
+    mana_cost: 0
+    school_mask: 64
+    raw_fields: {12: 0, 14: 0, 30: 0, 37: 0, 38: 0, 39: 0, 41: 0, 204: 15, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: 548
+        die_sides: 111
+      - index: 1
+        clear: true
+    bonus: {direct: 0.9, dot: 0}
+
+  # Tier 6 - Globe of Invulnerability (Arcane); cloned from Anti-Magic Shell (magic absorb)
+  - id: 90320
+    clone_from: 48707
+    name: "Globe of Invulnerability"
+    rank: "Tier 6"
+    description: "[Tier 6 Magic - Arcane] Surrounds you with an immobile, faintly shimmering globe that absorbs $s1 magic damage for $d."
+    tooltip: "Absorbs $s1 magic damage."
+    category: 0
+    casting_time_index: 1
+    recovery_time: 45000
+    duration_index: 28
+    range_index: 1
+    mana_cost: 0
+    school_mask: 64
+    raw_fields: {12: 0, 14: 0, 30: 0, 37: 0, 38: 0, 39: 0, 41: 0, 204: 15, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: 1499
+      - index: 1
+        clear: true
+    bonus: {direct: 0.8, dot: 0}
+
+  # Tier 6 - Flesh to Stone (Arcane); cloned from Deep Freeze (5 sec stun)
+  - id: 90321
+    clone_from: 44572
+    name: "Flesh to Stone"
+    rank: "Tier 6"
+    description: "[Tier 6 Magic - Arcane] Turns the target's flesh to stone, stunning it for $d."
+    tooltip: "Petrified."
+    category: 0
+    casting_time_index: 16
+    recovery_time: 30000
+    duration_index: 28
+    mana_cost: 0
+    school_mask: 8
+    raw_fields: {12: 0, 14: 0, 30: 0, 37: 0, 38: 0, 39: 0, 41: 0, 204: 15, 208: 0, 209: 0, 210: 0, 211: 0}
+
+  # Tier 7 - Prismatic Spray (Arcane); cloned from Cone of Cold Rank 8 (cone damage + slow)
+  - id: 90322
+    clone_from: 42931
+    name: "Prismatic Spray"
+    rank: "Tier 7"
+    description: "[Tier 7 Magic - Arcane] Seven shimmering rays of coloured light spray from your hand in a cone, dealing $s2 Arcane damage to enemies in front of you and slowing them by $s1% for $d."
+    tooltip: "Movement slowed by $s1%."
+    category: 0
+    casting_time_index: 1
+    recovery_time: 20000
+    duration_index: 31
+    mana_cost: 0
+    school_mask: 64
+    raw_fields: {12: 0, 14: 0, 30: 0, 37: 0, 38: 0, 39: 0, 41: 0, 204: 18, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: -51
+      - index: 1
+        base_points: 503
+        die_sides: 98
+      - index: 2
+        clear: true
+    bonus: {direct: 0.3, dot: 0}
+
+  # Tier 7 - Finger of Death (Arcane); cloned from Shadow Bolt Rank 13
+  - id: 90323
+    clone_from: 47809
+    name: "Finger of Death"
+    rank: "Tier 7"
+    description: "[Tier 7 Magic - Arcane] Points a finger at the target and releases negative energy, dealing $s1 Shadow damage."
+    tooltip: ""
+    category: 0
+    casting_time_index: 14
+    recovery_time: 10000
+    mana_cost: 0
+    school_mask: 32
+    raw_fields: {12: 0, 14: 0, 30: 0, 37: 0, 38: 0, 39: 0, 41: 0, 204: 18, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: 790
+        die_sides: 155
+    bonus: {direct: 1.0, dot: 0}
+
+  # Tier 8 - Polar Ray (Arcane); cloned from Ice Lance Rank 3
+  - id: 90324
+    clone_from: 42914
+    name: "Polar Ray"
+    rank: "Tier 8"
+    description: "[Tier 8 Magic - Arcane] A blue-white ray of freezing air and ice springs from your hand, dealing $s1 Frost damage."
+    tooltip: ""
+    category: 0
+    casting_time_index: 1
+    recovery_time: 6000
+    mana_cost: 0
+    school_mask: 16
+    raw_fields: {12: 0, 14: 0, 30: 0, 37: 0, 38: 0, 39: 0, 41: 0, 204: 20, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: 1149
+        die_sides: 201
+    bonus: {direct: 0.55, dot: 0}
+
+  # Tier 8 - Sunburst (Arcane); cloned from Holy Nova Rank 9 (damage)
+  - id: 90325
+    clone_from: 48078
+    name: "Sunburst"
+    rank: "Tier 8"
+    description: "[Tier 8 Magic - Arcane] A globe of searing radiance bursts from you, dealing $s1 Holy damage to all enemies within $a1 yards."
+    tooltip: ""
+    category: 0
+    casting_time_index: 1
+    recovery_time: 15000
+    mana_cost: 0
+    school_mask: 2
+    raw_fields: {12: 0, 14: 0, 30: 0, 37: 0, 38: 0, 39: 0, 41: 0, 204: 20, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: 746
+        die_sides: 130
+    bonus: {direct: 0.3, dot: 0}
+
+  # Tier 8 - Horrid Wilting (Arcane); cloned from Shadowfury Rank 5 (stun removed)
+  - id: 90326
+    clone_from: 47847
+    name: "Horrid Wilting"
+    rank: "Tier 8"
+    description: "[Tier 8 Magic - Arcane] Evaporates moisture from living bodies at the target location, dealing $s1 Shadow damage to all enemies within $a1 yards."
+    tooltip: ""
+    category: 0
+    casting_time_index: 16
+    recovery_time: 20000
+    mana_cost: 0
+    school_mask: 32
+    raw_fields: {12: 0, 14: 0, 30: 0, 37: 0, 38: 0, 39: 0, 41: 0, 204: 20, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: 804
+        die_sides: 140
+      - index: 1
+        clear: true
+    bonus: {direct: 0.35, dot: 0}
+
+  # Tier 9 - Power Word: Stun (Arcane); cloned from Hammer of Justice Rank 4
+  - id: 90327
+    clone_from: 10308
+    name: "Power Word: Stun"
+    rank: "Tier 9"
+    description: "[Tier 9 Magic - Arcane] Utters a single word of power that stuns the target for $d."
+    tooltip: "Stunned."
+    category: 0
+    casting_time_index: 1
+    recovery_time: 30000
+    duration_index: 28
+    range_index: 4
+    mana_cost: 0
+    school_mask: 64
+    raw_fields: {12: 0, 14: 0, 30: 0, 37: 0, 38: 0, 39: 0, 41: 0, 204: 25, 208: 0, 209: 0, 210: 0, 211: 0}
+
+  # Tier 9 - Power Word: Kill (Arcane); cloned from Shadow Word: Death Rank 4
+  - id: 90328
+    clone_from: 48158
+    name: "Power Word: Kill"
+    rank: "Tier 9"
+    description: "[Tier 9 Magic - Arcane] Utters a single word of power that snuffs out the target's life force, dealing $s1 Shadow damage."
+    tooltip: ""
+    category: 0
+    casting_time_index: 1
+    recovery_time: 12000
+    mana_cost: 0
+    school_mask: 32
+    raw_fields: {12: 0, 14: 0, 30: 0, 37: 0, 38: 0, 39: 0, 41: 0, 204: 25, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: 2033
+        die_sides: 331
+    bonus: {direct: 1.0, dot: 0}
+
+  # Tier 4 - Contagion (Arcane); cloned from Curse of Agony Rank 9
+  - id: 90329
+    clone_from: 47864
+    name: "Contagion"
+    rank: "Tier 4"
+    description: "[Tier 4 Magic - Arcane] Infects the target with a vile disease, dealing $o1 Shadow damage over $d."
+    tooltip: "Diseased for $s1 damage every $t1 seconds."
+    category: 0
+    casting_time_index: 1
+    recovery_time: 0
+    duration_index: 106
+    mana_cost: 0
+    school_mask: 32
+    raw_fields: {12: 0, 14: 0, 30: 0, 37: 0, 38: 0, 39: 0, 41: 0, 204: 10, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: 39
+        die_sides: 1
+    bonus: {direct: 0, dot: 0.12}
+
+  # Tier 6 - Waves of Exhaustion (Arcane); cloned from Piercing Howl
+  - id: 90330
+    clone_from: 12323
+    name: "Waves of Exhaustion"
+    rank: "Tier 6"
+    description: "[Tier 6 Magic - Arcane] Waves of exhaustion roll out from you, slowing nearby enemies by $s1% for $d."
+    tooltip: "Movement slowed by $s1%."
+    category: 0
+    casting_time_index: 1
+    recovery_time: 20000
+    duration_index: 32
+    mana_cost: 0
+    school_mask: 32
+    raw_fields: {12: 0, 14: 0, 30: 0, 37: 0, 38: 0, 39: 0, 41: 0, 204: 15, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: -61
+
+  # Tier 7 - Waves of Fatigue (Arcane); cloned from Blast Wave Rank 9
+  - id: 90331
+    clone_from: 42945
+    name: "Waves of Fatigue"
+    rank: "Tier 7"
+    description: "[Tier 7 Magic - Arcane] Waves of fatigue burst out from you, dealing $s1 Shadow damage to nearby enemies, slowing them by $s2% and knocking them back."
+    tooltip: "Movement slowed by $s2%."
+    category: 0
+    casting_time_index: 1
+    recovery_time: 30000
+    duration_index: 32
+    mana_cost: 0
+    school_mask: 32
+    raw_fields: {12: 0, 14: 0, 30: 0, 37: 0, 38: 0, 39: 0, 41: 0, 204: 18, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: 467
+        die_sides: 91
+    bonus: {direct: 0.3, dot: 0}
+
+  # ======================= DIVINE =======================
+
+  # Tier 1 - Doom (Divine); cloned from Curse of Weakness Rank 9
+  - id: 90340
+    clone_from: 50511
+    name: "Doom"
+    rank: "Tier 1"
+    description: "[Tier 1 Magic - Divine] Fills one enemy with dread, reducing its attack power by $s1 for $d."
+    tooltip: "Attack power reduced by $s1."
+    category: 0
+    casting_time_index: 1
+    recovery_time: 0
+    duration_index: 4
+    mana_cost: 0
+    school_mask: 32
+    raw_fields: {12: 0, 14: 0, 30: 0, 37: 0, 38: 0, 39: 0, 41: 0, 204: 6, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: -30
+      - index: 1
+        clear: true
+
+  # Tier 3 - Sound Burst (Divine); cloned from Shadowfury Rank 5
+  - id: 90341
+    clone_from: 47847
+    name: "Sound Burst"
+    rank: "Tier 3"
+    description: "[Tier 3 Magic - Divine] Blasts the target area with a tremendous cacophony, dealing $s1 Holy damage to all enemies within $a1 yards and stunning them for $d."
+    tooltip: "Stunned by the sound burst."
+    category: 0
+    casting_time_index: 16
+    recovery_time: 20000
+    duration_index: 27
+    mana_cost: 0
+    school_mask: 2
+    raw_fields: {12: 0, 14: 0, 30: 0, 37: 0, 38: 0, 39: 0, 41: 0, 204: 10, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: 74
+        die_sides: 18
+    bonus: {direct: 0.2, dot: 0}
+
+  # Tier 8 - Holy Word (Divine); cloned from Psychic Scream Rank 1
+  - id: 90342
+    clone_from: 8122
+    name: "Holy Word"
+    rank: "Tier 8"
+    description: "[Tier 8 Magic - Divine] Speaks a holy word that deals $s2 Holy damage to nearby enemies and causes them to flee for up to $d."
+    tooltip: "Fleeing in terror."
+    category: 0
+    casting_time_index: 1
+    recovery_time: 30000
+    duration_index: 31
+    mana_cost: 0
+    school_mask: 2
+    raw_fields: {12: 0, 14: 0, 30: 0, 37: 0, 38: 0, 39: 0, 41: 0, 204: 20, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 1
+        clear: true
+      - index: 1
+        effect: 2
+        target_a: 22
+        target_b: 15
+        radius_index: 14
+        base_points: 574
+        die_sides: 100
+    bonus: {direct: 0.3, dot: 0}
+
+  # Tier 2 - Aid (Divine); cloned from Riptide Rank 1
+  - id: 90343
+    clone_from: 61295
+    name: "Aid"
+    rank: "Tier 2"
+    description: "[Tier 2 Magic - Divine] Grants a friendly target a divine boost, healing $s1 health and $o2 more over $d."
+    tooltip: "Healing $s2 every $t2 seconds."
+    category: 0
+    casting_time_index: 1
+    recovery_time: 6000
+    duration_index: 8
+    mana_cost: 0
+    school_mask: 2
+    raw_fields: {12: 0, 14: 0, 30: 0, 37: 0, 38: 0, 39: 0, 41: 0, 204: 8, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: 39
+        die_sides: 11
+      - index: 1
+        base_points: 9
+        die_sides: 1
+    bonus: {direct: 0.3, dot: 0.1}
+
+  # Tier 2 - Divine Favor (Divine); cloned from Power Infusion
+  - id: 90344
+    clone_from: 10060
+    name: "Divine Favor"
+    rank: "Tier 2"
+    description: "[Tier 2 Magic - Divine] Divine favor quickens a friendly target, increasing spell haste by $s1% and reducing spell costs by $s2% for $d."
+    tooltip: "Spell haste increased by $s1%."
+    category: 0
+    casting_time_index: 1
+    recovery_time: 120000
+    duration_index: 8
+    mana_cost: 0
+    school_mask: 2
+    raw_fields: {12: 0, 14: 0, 30: 0, 37: 0, 38: 0, 39: 0, 41: 0, 204: 8, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: 14
+      - index: 1
+        base_points: -11
+
+  # Tier 2 - Sanctuary (Divine); cloned from Pain Suppression
+  - id: 90345
+    clone_from: 33206
+    name: "Sanctuary"
+    rank: "Tier 2"
+    description: "[Tier 2 Magic - Divine] Wards a friendly target, reducing all damage it takes by $s1% for $d."
+    tooltip: "Damage taken reduced by $s1%."
+    category: 0
+    casting_time_index: 1
+    recovery_time: 60000
+    duration_index: 31
+    mana_cost: 0
+    school_mask: 2
+    raw_fields: {12: 0, 14: 0, 30: 0, 37: 0, 38: 0, 39: 0, 41: 0, 204: 8, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: -21
+      - index: 1
+        clear: true
+
+  # Tier 4 - Shield Other (Divine); cloned from Hand of Sacrifice
+  - id: 90349
+    clone_from: 6940
+    name: "Shield Other"
+    rank: "Tier 4"
+    description: "[Tier 4 Magic - Divine] Shields a friendly target so that $s1% of the damage it takes is transferred to you for $d."
+    tooltip: "$s1% of damage taken is transferred to the caster."
+    category: 0
+    casting_time_index: 1
+    recovery_time: 60000
+    duration_index: 29
+    mana_cost: 0
+    school_mask: 2
+    raw_fields: {12: 0, 14: 0, 30: 0, 37: 0, 38: 0, 39: 0, 41: 0, 204: 10, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: 29
+
+  # Tier 4 - Death Ward (Divine); cloned from Guardian Spirit (absorb removed)
+  - id: 90350
+    clone_from: 47788
+    name: "Death Ward"
+    rank: "Tier 4"
+    description: "[Tier 4 Magic - Divine] Wards a friendly target against death, increasing healing it receives by $s1% for $d."
+    tooltip: "Healing received increased by $s1%."
+    category: 0
+    casting_time_index: 1
+    recovery_time: 120000
+    duration_index: 1
+    mana_cost: 0
+    school_mask: 2
+    raw_fields: {12: 0, 14: 0, 30: 0, 37: 0, 38: 0, 39: 0, 41: 0, 204: 10, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: 39
+      - index: 1
+        clear: true
+
+  # Tier 5 - Righteous Might (Divine); cloned from Avenging Wrath
+  - id: 90352
+    clone_from: 31884
+    name: "Righteous Might"
+    rank: "Tier 5"
+    description: "[Tier 5 Magic - Divine] Infuses you with divine power, increasing all damage you deal by $s1% and all healing you do by $s2% for $d."
+    tooltip: "Damage increased by $s1%."
+    category: 0
+    casting_time_index: 1
+    recovery_time: 120000
+    duration_index: 18
+    mana_cost: 0
+    school_mask: 2
+    raw_fields: {12: 0, 14: 0, 30: 0, 37: 0, 38: 0, 39: 0, 41: 0, 204: 12, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: 19
+      - index: 1
+        base_points: 19
+      - index: 2
+        clear: true
+
+  # Tier 6 - Harm (Divine); cloned from Shadow Bolt Rank 13
+  - id: 90353
+    clone_from: 47809
+    name: "Harm"
+    rank: "Tier 6"
+    description: "[Tier 6 Magic - Divine] Channels negative energy into the target, dealing $s1 Shadow damage."
+    tooltip: ""
+    category: 0
+    casting_time_index: 16
+    recovery_time: 6000
+    mana_cost: 0
+    school_mask: 32
+    raw_fields: {12: 0, 14: 0, 30: 0, 37: 0, 38: 0, 39: 0, 41: 0, 204: 15, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: 548
+        die_sides: 111
+    bonus: {direct: 0.9, dot: 0}
+
+  # Tier 6 - Blade Barrier (Divine); cloned from Consecration Rank 8
+  - id: 90354
+    clone_from: 48819
+    name: "Blade Barrier"
+    rank: "Tier 6"
+    description: "[Tier 6 Magic - Divine] Creates a whirling barrier of blades around you, dealing $s1 Holy damage every second to enemies within $a1 yards for $d."
+    tooltip: "$s1 Holy damage every $t1 seconds."
+    category: 0
+    casting_time_index: 1
+    recovery_time: 8000
+    duration_index: 31
+    mana_cost: 0
+    school_mask: 2
+    raw_fields: {12: 0, 14: 0, 30: 0, 37: 0, 38: 0, 39: 0, 41: 0, 204: 15, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: 59
+        die_sides: 1
+    bonus: {direct: 0, dot: 0.08}
+
+  # Tier 7 - Destruction (Divine); cloned from Holy Fire Rank 11
+  - id: 90356
+    clone_from: 48135
+    name: "Destruction"
+    rank: "Tier 7"
+    description: "[Tier 7 Magic - Divine] Calls down destructive divine wrath on the target, dealing $s1 Holy damage."
+    tooltip: ""
+    category: 0
+    casting_time_index: 5
+    recovery_time: 12000
+    mana_cost: 0
+    school_mask: 2
+    raw_fields: {12: 0, 14: 0, 30: 0, 37: 0, 38: 0, 39: 0, 41: 0, 204: 18, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: 790
+        die_sides: 155
+      - index: 1
+        clear: true
+    bonus: {direct: 1.0, dot: 0}
+
+  # Tier 8 - Holy Aura (Divine); cloned from Gift of the Wild Rank 4
+  - id: 90357
+    clone_from: 48470
+    name: "Holy Aura"
+    rank: "Tier 8"
+    description: "[Tier 8 Magic - Divine] Surrounds you and your party with a holy aura, increasing armor by $s1 and all resistances by $s3 for $d."
+    tooltip: "Armor increased by $s1. All resistances increased by $s3."
+    category: 0
+    casting_time_index: 1
+    recovery_time: 0
+    duration_index: 30
+    mana_cost: 0
+    school_mask: 2
+    raw_fields: {12: 0, 14: 0, 30: 0, 37: 0, 38: 0, 39: 0, 41: 0, 204: 20, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: 999
+      - index: 1
+        clear: true
+      - index: 2
+        base_points: 59
+
+  # ======================= NATURE =======================
+
+  # Tier 2 - Flame Blade (Nature); cloned from Flame Shock Rank 9
+  - id: 90371
+    clone_from: 49233
+    name: "Flame Blade"
+    rank: "Tier 2"
+    description: "[Tier 2 Magic - Nature] A blazing blade-like beam shoots from your hand, dealing $s1 Fire damage and burning the target for $o2 over $d."
+    tooltip: "Burning for $s2 Fire damage every $t2 seconds."
+    category: 0
+    casting_time_index: 1
+    recovery_time: 6000
+    duration_index: 85
+    mana_cost: 0
+    school_mask: 4
+    raw_fields: {12: 0, 14: 0, 30: 0, 37: 0, 38: 0, 39: 0, 41: 0, 204: 8, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: 37
+        die_sides: 9
+      - index: 1
+        base_points: 5
+        die_sides: 1
+    bonus: {direct: 0.3, dot: 0.08}
+
+  # Tier 2 - Heat Metal (Nature); cloned from Flame Shock Rank 9
+  - id: 90372
+    clone_from: 49233
+    name: "Heat Metal"
+    rank: "Tier 2"
+    description: "[Tier 2 Magic - Nature] Makes the target's metal armor glow red hot, dealing $s1 Fire damage and searing it for $o2 over $d."
+    tooltip: "Burning for $s2 Fire damage every $t2 seconds."
+    category: 0
+    casting_time_index: 5
+    recovery_time: 0
+    duration_index: 85
+    mana_cost: 0
+    school_mask: 4
+    raw_fields: {12: 0, 14: 0, 30: 0, 37: 0, 38: 0, 39: 0, 41: 0, 204: 8, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: 27
+        die_sides: 7
+      - index: 1
+        base_points: 7
+        die_sides: 1
+    bonus: {direct: 0.2, dot: 0.1}
+
+  # Tier 3 - Poison (Nature); cloned from Insect Swarm Rank 7
+  - id: 90373
+    clone_from: 48468
+    name: "Poison"
+    rank: "Tier 3"
+    description: "[Tier 3 Magic - Nature] Calls forth a venomous essence that poisons the target, dealing $o1 Nature damage over $d and reducing its chance to hit by $s2%."
+    tooltip: "Poisoned for $s1 Nature damage every $t1 seconds."
+    category: 0
+    casting_time_index: 1
+    recovery_time: 0
+    duration_index: 29
+    mana_cost: 0
+    school_mask: 8
+    raw_fields: {12: 0, 14: 0, 30: 0, 37: 0, 38: 0, 39: 0, 41: 0, 204: 10, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: 21
+        die_sides: 1
+    bonus: {direct: 0, dot: 0.1}
+
+  # Tier 3 - Spike Growth (Nature); cloned from Flamestrike Rank 9
+  - id: 90374
+    clone_from: 42926
+    name: "Spike Growth"
+    rank: "Tier 3"
+    description: "[Tier 3 Magic - Nature] The ground at the target location erupts with spikes, dealing $s1 Nature damage to enemies within and tearing at them for $o2 over $d."
+    tooltip: "Torn by spikes for $s2 Nature damage every $t2 seconds."
+    category: 0
+    casting_time_index: 5
+    recovery_time: 12000
+    duration_index: 31
+    mana_cost: 0
+    school_mask: 8
+    raw_fields: {12: 0, 14: 0, 30: 0, 37: 0, 38: 0, 39: 0, 41: 0, 204: 10, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: 74
+        die_sides: 18
+      - index: 1
+        base_points: 19
+        die_sides: 1
+    bonus: {direct: 0.2, dot: 0.08}
+
+  # Tier 4 - Sleet Storm (Nature); cloned from Hurricane Rank 5 (channel)
+  - id: 90375
+    clone_from: 48467
+    name: "Sleet Storm"
+    rank: "Tier 4"
+    description: "[Tier 4 Magic - Nature] Driving sleet falls at the target location, slowing enemies within by $s1% and their attack speed by $s2% while you channel."
+    tooltip: "Movement slowed by $s1%."
+    category: 0
+    casting_time_index: 1
+    recovery_time: 10000
+    mana_cost: 0
+    school_mask: 16
+    raw_fields: {12: 0, 14: 0, 30: 0, 37: 0, 38: 0, 39: 0, 41: 0, 204: 10, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: -51
+      - index: 1
+        base_points: -26
+
+  # Tier 6 - Creeping Doom (Nature); cloned from Insect Swarm Rank 7
+  - id: 90379
+    clone_from: 48468
+    name: "Creeping Doom"
+    rank: "Tier 6"
+    description: "[Tier 6 Magic - Nature] A mass of centipedes, spiders and other crawling things swarms the target, dealing $o1 Nature damage over $d and reducing its chance to hit by $s2%."
+    tooltip: "Swarmed for $s1 Nature damage every $t1 seconds."
+    category: 0
+    casting_time_index: 1
+    recovery_time: 0
+    duration_index: 29
+    mana_cost: 0
+    school_mask: 8
+    raw_fields: {12: 0, 14: 0, 30: 0, 37: 0, 38: 0, 39: 0, 41: 0, 204: 15, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: 89
+        die_sides: 1
+      - index: 1
+        base_points: -7
+    bonus: {direct: 0, dot: 0.15}
+
+  # Tier 7 - Sunbeam (Nature); cloned from Holy Fire Rank 11
+  - id: 90380
+    clone_from: 48135
+    name: "Sunbeam"
+    rank: "Tier 7"
+    description: "[Tier 7 Magic - Nature] A beam of brilliant sunlight strikes the target, dealing $s1 Holy damage and burning it for $o2 over $d."
+    tooltip: "Burning for $s2 Holy damage every $t2 seconds."
+    category: 0
+    casting_time_index: 5
+    recovery_time: 8000
+    duration_index: 165
+    mana_cost: 0
+    school_mask: 2
+    raw_fields: {12: 0, 14: 0, 30: 0, 37: 0, 38: 0, 39: 0, 41: 0, 204: 18, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: 719
+        die_sides: 141
+      - index: 1
+        base_points: 79
+        die_sides: 1
+    bonus: {direct: 0.6, dot: 0.08}
+
+  # Tier 8 - Earthquake (Nature); cloned from Shadowfury Rank 5
+  - id: 90382
+    clone_from: 47847
+    name: "Earthquake"
+    rank: "Tier 8"
+    description: "[Tier 8 Magic - Nature] A violent tremor shakes the target area, dealing $s1 Nature damage to all enemies within $a1 yards and stunning them for $d."
+    tooltip: "Stunned by the earthquake."
+    category: 0
+    casting_time_index: 16
+    recovery_time: 30000
+    duration_index: 27
+    mana_cost: 0
+    school_mask: 8
+    raw_fields: {12: 0, 14: 0, 30: 0, 37: 0, 38: 0, 39: 0, 41: 0, 204: 20, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: 804
+        die_sides: 140
+    bonus: {direct: 0.35, dot: 0}
+
+  # Tier 9 - Whirlwind (Nature); cloned from Blast Wave Rank 9
+  - id: 90383
+    clone_from: 42945
+    name: "Whirlwind"
+    rank: "Tier 9"
+    description: "[Tier 9 Magic - Nature] A whirling cyclone of wind and debris erupts around you, dealing $s1 Nature damage to nearby enemies, slowing them by $s2% and knocking them back."
+    tooltip: "Movement slowed by $s2%."
+    category: 0
+    casting_time_index: 1
+    recovery_time: 30000
+    duration_index: 32
+    mana_cost: 0
+    school_mask: 8
+    raw_fields: {12: 0, 14: 0, 30: 0, 37: 0, 38: 0, 39: 0, 41: 0, 204: 25, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: 1201
+        die_sides: 195
+    bonus: {direct: 0.35, dot: 0}
+
+  # Super-Tier - Storm of Vengeance (Nature); cloned from Flamestrike Rank 9
+  - id: 90384
+    clone_from: 42926
+    name: "Storm of Vengeance"
+    rank: "Super-Tier"
+    description: "[Super-Tier Magic - Nature] A howling storm of lightning and hail batters the target area, dealing $s1 Nature damage to all enemies within $a1 yards and $o2 more over $d."
+    tooltip: "Battered for $s2 Nature damage every $t2 seconds."
+    category: 0
+    casting_time_index: 22
+    recovery_time: 180000
+    duration_index: 31
+    mana_cost: 0
+    school_mask: 8
+    raw_fields: {12: 0, 14: 0, 30: 0, 37: 0, 38: 0, 39: 0, 41: 0, 204: 35, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: 5199
+        die_sides: 800
+      - index: 1
+        base_points: 599
+        die_sides: 1
+    bonus: {direct: 1.2, dot: 0.25}
