@@ -1,0 +1,18 @@
+# Optional custom races (client ChrRaces.dbc). Leave "races: []" for none.
+#
+# Each entry copies an existing race and gives it a new id and name.
+# IMPORTANT: this only adds the race's row to the client patch. A playable
+# custom race also needs more client files (CharBaseInfo, CharStartOutfit,
+# SkillRaceClassInfo, character-creation screens) and server setup. Those are
+# Phase 3 work; see README.md "Adding a custom race".
+#
+# Keys: id, clone_from, name, client_prefix, client_file_string, flags,
+#       faction_id, male_display_id, female_display_id, team (0 Alliance, 1 Horde),
+#       raw_fields: {index: value}
+#
+# Example (commented out so it is not built):
+# races:
+#   - id: 22
+#     clone_from: 1           # Human (race ids 1-21 already exist in 3.3.5a)
+#     name: "Lampwright"
+races: []

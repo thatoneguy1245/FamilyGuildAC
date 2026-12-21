@@ -1,0 +1,13 @@
+# Family Guild LAN patch server: read-only static files for the launcher.
+# SPDX-License-Identifier: MIT
+# Start (from this folder on Tower):  docker compose -f docker-compose.patchserver.yml up -d
+services:
+  familyguild-patchserver:
+    image: nginx:alpine
+    container_name: familyguild-patchserver
+    restart: unless-stopped
+    ports:
+      - "8088:80"
+    volumes:
+      - ./:/usr/share/nginx/html:ro
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro

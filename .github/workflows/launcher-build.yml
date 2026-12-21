@@ -1,0 +1,41 @@
+name: Family Guild launcher build
+
+on:
+  push:
+    branches: [phase4-family-launcher]
+    paths: ["launcher/**", "patchserver/**", ".github/workflows/launcher-build.yml"]
+  pull_request:
+    paths: ["launcher/**", "patchserver/**", ".github/workflows/launcher-build.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "stable"
+          cache-dependency-path: launcher/go.mod
+      - name: Test
+        working-directory: launcher
+        run: go vet ./... && go test ./...
+      - name: Build Windows x64 exe
+        working-directory: launcher
+        run: |
+          mkdir -p dist
+          GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath \
+            -ldflags "-H windowsgui -s -w -X main.version=${GITHUB_SHA::7}" \
+            -o dist/FamilyGuildLauncher.exe ./cmd/familyguild-launcher
+          cp familyguild-launcher.example.json dist/familyguild-launcher.example.json
+          cp LICENSE README.md dist/ 2>/dev/null || true
+          (cd dist && zip -r ../FamilyGuildLauncher-windows-x64.zip .)
+      - name: End-to-end test (Linux build against local patch server)
+        run: bash launcher/tests/e2e.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FamilyGuildLauncher-windows-x64
+          path: launcher/FamilyGuildLauncher-windows-x64.zip

@@ -1,0 +1,20 @@
+# Optional custom items (client Item.dbc + server item_template).
+# Leave "items: []" if you have no custom items yet.
+#
+# Each entry copies an existing item ("clone_from") and gives it a new id.
+# Item.dbc only tells the CLIENT what kind of item it is and which model/icon
+# (display_id) to show. The name, stats and price live on the SERVER in
+# item_template; the build writes sql/custom/31_custom_items.sql that copies the
+# clone source's server row to the new id.
+#
+# Keys: id, clone_from, class, subclass, sound_override_subclass, material,
+#       display_id, inventory_type, sheathe_type, raw_fields: {index: value}
+#       server: {name: "...", Quality: 3, ItemLevel: 20, RequiredLevel: 5, ...}
+#
+# Example (commented out so it is not built):
+# items:
+#   - id: 900301
+#     clone_from: 25          # Worn Shortsword
+#     display_id: 1542        # keep the same look, or pick another ItemDisplayInfo id
+#     server: {name: "Lampwright's Practice Blade", Quality: 2}
+items: []
