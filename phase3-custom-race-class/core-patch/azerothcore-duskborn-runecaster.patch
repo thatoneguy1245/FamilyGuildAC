@@ -1,63 +1,140 @@
 # Family Guild Phase 3 — AzerothCore 3.3.5a C++ Core Patch
-# Adds:
-#   - RACE_DUSKBORN = 12  (bumps MAX_RACES from 12 to 13, adds to Horde & playable masks)
-#   - CLASS_RUNECASTER = 10 (fills unused WotLK 3.3.5a slot 10; MAX_CLASSES stays 12)
+# Verified against pinned AzerothCore Playerbots fork commit 2a2211cd8f3d157da432ec0175ddd4b8a191931f (Oct 9, 2026)
 #
-# Apply against AzerothCore (or Playerbots fork) source before rebuilding :familyguild:
+# Adds:
+#   - RACE_DUSKBORN = 12   (RaceMgr::LoadRaces() dynamically reads max races & Horde/playable masks from ChrRaces.dbc)
+#   - CLASS_RUNECASTER = 10 (fills unused WotLK 3.3.5a slot 10; MAX_CLASSES stays 12)
+#   - EnumUtils<Races> / EnumUtils<Classes> entries in enuminfo_SharedDefines.cpp
+#   - Caster melee AP scaling in StatSystem.cpp
+#   - Chat link color, gift voucher, starting Mulgore taxi node, faction-change language, and GM lookup/pinfo names
+#
+# Apply before rebuilding :familyguild-phase3:
 #   git apply --check azerothcore-duskborn-runecaster.patch
 #   git apply azerothcore-duskborn-runecaster.patch
-#
-# Note: Playerbots forks occasionally shift line numbers in Player.cpp / StatSystem.cpp;
-# if a hunk reports offset/fuzz, apply the small switch-case additions manually at the
-# matching CLASS_MAGE / RACE_BLOODELF branches.
 
+diff --git a/src/server/game/Entities/Player/Player.cpp b/src/server/game/Entities/Player/Player.cpp
+index 138e7ea..94b7267 100644
+--- a/src/server/game/Entities/Player/Player.cpp
++++ b/src/server/game/Entities/Player/Player.cpp
+@@ -687,6 +687,7 @@ bool Player::Create(ObjectGuid::LowType guidlow, CharacterCreateInfo* createInfo
+                 case RACE_TROLL:
+                     voucherId = 14649; break; // Razor Hill Gift Voucher
+                 case RACE_TAUREN:
++                case RACE_DUSKBORN:
+                     voucherId = 14650; break; // Bloodhoof Village Gift Voucher
+                 case RACE_UNDEAD_PLAYER:
+                     voucherId = 14651; break; // Brill Gift Voucher
+@@ -16710,6 +16711,7 @@ std::string Player::GetPlayerName()
+         case CLASS_ROGUE:        color = "|cffFFF569"; break;
+         case CLASS_SHAMAN:       color = "|cff0070DE"; break;
+         case CLASS_WARLOCK:      color = "|cff9482C9"; break;
++        case CLASS_RUNECASTER:   color = "|cff9470F5"; break;
+         case CLASS_WARRIOR:      color = "|cffC79C6E"; break;
+     }
+ 
+diff --git a/src/server/game/Entities/Player/PlayerTaxi.cpp b/src/server/game/Entities/Player/PlayerTaxi.cpp
+index 6cf62c9..ae59763 100644
+--- a/src/server/game/Entities/Player/PlayerTaxi.cpp
++++ b/src/server/game/Entities/Player/PlayerTaxi.cpp
+@@ -53,8 +53,9 @@ void PlayerTaxi::InitTaxiNodesForLevel(uint32 race, uint32 chrClass, uint8 level
+             SetTaximaskNode(11);
+             break;// Undead
+         case RACE_TAUREN:
++        case RACE_DUSKBORN:
+             SetTaximaskNode(22);
+-            break;     // Tauren
++            break;     // Tauren / Duskborn (Mulgore start)
+         case RACE_GNOME:
+             SetTaximaskNode(6);
+             break;     // Gnome
+diff --git a/src/server/game/Entities/Unit/StatSystem.cpp b/src/server/game/Entities/Unit/StatSystem.cpp
+index 24c025a..efd8e17 100644
+--- a/src/server/game/Entities/Unit/StatSystem.cpp
++++ b/src/server/game/Entities/Unit/StatSystem.cpp
+@@ -481,7 +481,7 @@ void Player::UpdateAttackPowerAndDamage(bool ranged)
+                 break;
+             }
+         }
+-        else if (IsClass(CLASS_MAGE, CLASS_CONTEXT_STATS) || IsClass(CLASS_PRIEST, CLASS_CONTEXT_STATS) || IsClass(CLASS_WARLOCK, CLASS_CONTEXT_STATS))
++        else if (IsClass(CLASS_MAGE, CLASS_CONTEXT_STATS) || IsClass(CLASS_PRIEST, CLASS_CONTEXT_STATS) || IsClass(CLASS_WARLOCK, CLASS_CONTEXT_STATS) || IsClass(CLASS_RUNECASTER, CLASS_CONTEXT_STATS))
+         {
+             val2 = GetStat(STAT_STRENGTH) - 10.0f;
+         }
+diff --git a/src/server/game/Handlers/CharacterHandler.cpp b/src/server/game/Handlers/CharacterHandler.cpp
+index d7123a9..19ff12f 100644
+--- a/src/server/game/Handlers/CharacterHandler.cpp
++++ b/src/server/game/Handlers/CharacterHandler.cpp
+@@ -2224,6 +2224,7 @@ void WorldSession::HandleCharFactionOrRaceChangeCallback(std::shared_ptr<Charact
+                 stmt->SetData(1, 315);
+                 break;
+             case RACE_BLOODELF:
++            case RACE_DUSKBORN:
+                 stmt->SetData(1, 137);
+                 break;
+             }
+diff --git a/src/server/scripts/Commands/cs_lookup.cpp b/src/server/scripts/Commands/cs_lookup.cpp
+index 4fb3c66..83720bd 100644
+--- a/src/server/scripts/Commands/cs_lookup.cpp
++++ b/src/server/scripts/Commands/cs_lookup.cpp
+@@ -1672,7 +1672,7 @@ public:
+                         pclass = gpd->Class;
+                     }
+ 
+-                    if (plevel > 0 && prace > 0 && prace <= RACE_DRAENEI && pclass > 0 && pclass <= CLASS_DRUID)
++                    if (plevel > 0 && prace > 0 && prace <= RACE_DUSKBORN && pclass > 0 && pclass <= CLASS_DRUID)
+                     {
+                         handler->PSendSysMessage("  {} (GUID {}) - {} - {} - {}{}", name, guid, EnumUtils::ToTitle(Races(prace)), EnumUtils::ToTitle(Classes(pclass)), plevel, (online ? " - [ONLINE]" : ""));
+                     }
+diff --git a/src/server/scripts/Commands/cs_misc.cpp b/src/server/scripts/Commands/cs_misc.cpp
+index 647a380..94ecf5a 100644
+--- a/src/server/scripts/Commands/cs_misc.cpp
++++ b/src/server/scripts/Commands/cs_misc.cpp
+@@ -2407,6 +2407,9 @@ public:
+             case RACE_DRAENEI:
+                 raceStr = "Draenei";
+                 break;
++            case RACE_DUSKBORN:
++                raceStr = "Duskborn";
++                break;
+         }
+ 
+         switch (classid)
+@@ -2438,6 +2441,9 @@ public:
+             case CLASS_WARLOCK:
+                 classStr = "Warlock";
+                 break;
++            case CLASS_RUNECASTER:
++                classStr = "Runecaster";
++                break;
+             case CLASS_DRUID:
+                 classStr = "Druid";
+                 break;
 diff --git a/src/server/shared/SharedDefines.h b/src/server/shared/SharedDefines.h
+index 502a8a7..0e3b0f6 100644
 --- a/src/server/shared/SharedDefines.h
 +++ b/src/server/shared/SharedDefines.h
-@@ -122,9 +122,9 @@ enum Races
+@@ -78,7 +78,8 @@ enum Races
      RACE_TROLL              = 8,  // TITLE Troll
      //RACE_GOBLIN             = 9,
      RACE_BLOODELF           = 10, // TITLE Blood Elf
 -    RACE_DRAENEI            = 11 //, TITLE Draenei
--    //RACE_FEL_ORC        = 12,
 +    RACE_DRAENEI            = 11, // TITLE Draenei
 +    RACE_DUSKBORN           = 12  // TITLE Duskborn (Family Guild Phase 3)
+     //RACE_FEL_ORC        = 12,
      //RACE_NAGA           = 13,
      //RACE_BROKEN         = 14,
-     //RACE_SKELETON       = 15,
-@@ -148,14 +148,14 @@ enum Races
- };
- 
- // max+1 for player race
--#define MAX_RACES         12
-+#define MAX_RACES         13
- 
- #define RACEMASK_ALL_PLAYABLE \
-     ((1<<(RACE_HUMAN-1))   |(1<<(RACE_ORC-1))          |(1<<(RACE_DWARF-1))   | \
-      (1<<(RACE_NIGHTELF-1))|(1<<(RACE_UNDEAD_PLAYER-1))|(1<<(RACE_TAUREN-1))  | \
-      (1<<(RACE_GNOME-1))   |(1<<(RACE_TROLL-1))        |(1<<(RACE_BLOODELF-1))| \
--     (1<<(RACE_DRAENEI-1)))
-+     (1<<(RACE_DRAENEI-1)) |(1<<(RACE_DUSKBORN-1)))
- 
- #define RACEMASK_ALLIANCE \
-     ((1<<(RACE_HUMAN-1)) | (1<<(RACE_DWARF-1)) | (1<<(RACE_NIGHTELF-1)) | \
-      (1<<(RACE_GNOME-1)) | (1<<(RACE_DRAENEI-1)))
- 
--#define RACEMASK_HORDE RACEMASK_ALL_PLAYABLE & ~RACEMASK_ALLIANCE
-+#define RACEMASK_HORDE (RACEMASK_ALL_PLAYABLE & ~RACEMASK_ALLIANCE)
- 
-@@ -185,17 +185,18 @@ enum Classes
+@@ -132,8 +133,8 @@ enum Classes
+     CLASS_SHAMAN        = 7, // TITLE Shaman
      CLASS_MAGE          = 8, // TITLE Mage
      CLASS_WARLOCK       = 9, // TITLE Warlock
 -    //CLASS_UNK           = 10,
+-    CLASS_DRUID         = 11 // TITLE Druid
 +    CLASS_RUNECASTER    = 10, // TITLE Runecaster (Family Guild Phase 3)
-     CLASS_DRUID         = 11 // TITLE Druid
++    CLASS_DRUID         = 11  // TITLE Druid
  };
  
  // max+1 for player class
- #define MAX_CLASSES       12
- 
- #define CLASSMASK_ALL_PLAYABLE \
+@@ -143,12 +144,12 @@ enum Classes
      ((1<<(CLASS_WARRIOR-1))|(1<<(CLASS_PALADIN-1))|(1<<(CLASS_HUNTER-1))| \
      (1<<(CLASS_ROGUE-1))  |(1<<(CLASS_PRIEST-1)) |(1<<(CLASS_SHAMAN-1))| \
      (1<<(CLASS_MAGE-1))   |(1<<(CLASS_WARLOCK-1))|(1<<(CLASS_DRUID-1)) | \
@@ -69,53 +146,77 @@ diff --git a/src/server/shared/SharedDefines.h b/src/server/shared/SharedDefines
  
 -#define CLASSMASK_WAND_USERS ((1<<(CLASS_PRIEST-1))|(1<<(CLASS_MAGE-1))|(1<<(CLASS_WARLOCK-1)))
 +#define CLASSMASK_WAND_USERS ((1<<(CLASS_PRIEST-1))|(1<<(CLASS_MAGE-1))|(1<<(CLASS_WARLOCK-1))|(1<<(CLASS_RUNECASTER-1)))
-
-diff --git a/src/server/game/Entities/Player/Player.cpp b/src/server/game/Entities/Player/Player.cpp
---- a/src/server/game/Entities/Player/Player.cpp
-+++ b/src/server/game/Entities/Player/Player.cpp
-@@ -1115,6 +1115,7 @@ TeamId Player::TeamIdForRace(uint8 race)
-         case RACE_TAUREN:
-         case RACE_TROLL:
-         case RACE_BLOODELF:
-+        case RACE_DUSKBORN:
-             return TEAM_HORDE;
-         default:
-             return TEAM_NEUTRAL;
-@@ -1345,6 +1346,7 @@ bool Player::Create(ObjectGuid::LowType guidlow, CharacterCreateInfo* createInfo
-         case CLASS_PRIEST:
-         case CLASS_MAGE:
-         case CLASS_WARLOCK:
-+        case CLASS_RUNECASTER:
-             SetPowerType(POWER_MANA);
-             break;
-         case CLASS_WARRIOR:
-@@ -1395,6 +1397,11 @@ void Player::InitDisplayIds()
-         case RACE_BLOODELF:
-             SetNativeDisplayId(gender == GENDER_MALE ? 15476 : 15475);
-             break;
-+        case RACE_DUSKBORN:
-+            // Uses Blood Elf display IDs by default (swap to 57/58 for Undead model)
-+            SetNativeDisplayId(gender == GENDER_MALE ? 15476 : 15475);
-+            break;
-         default:
-             break;
-
-diff --git a/src/server/game/Entities/Player/StatSystem.cpp b/src/server/game/Entities/Player/StatSystem.cpp
---- a/src/server/game/Entities/Player/StatSystem.cpp
-+++ b/src/server/game/Entities/Player/StatSystem.cpp
-@@ -312,6 +312,7 @@ void Player::UpdateAttackPowerAndDamage(bool ranged)
-         case CLASS_PRIEST:
-         case CLASS_MAGE:
-         case CLASS_WARLOCK:
-+        case CLASS_RUNECASTER:
-             val2 = GetStat(STAT_STRENGTH) - 10.0f;
-             break;
-         default:
-@@ -470,6 +471,7 @@ void Player::UpdateSpellDamageAndHealingBonus()
-         case CLASS_PRIEST:
-         case CLASS_MAGE:
-         case CLASS_WARLOCK:
-+        case CLASS_RUNECASTER:
-             // Standard WotLK caster spell power & crit scaling
-             break;
-         default:
+ 
+ #define PLAYER_MAX_BATTLEGROUND_QUEUES 2
+ 
+diff --git a/src/server/shared/enuminfo_SharedDefines.cpp b/src/server/shared/enuminfo_SharedDefines.cpp
+index bb68abf..d2ed241 100644
+--- a/src/server/shared/enuminfo_SharedDefines.cpp
++++ b/src/server/shared/enuminfo_SharedDefines.cpp
+@@ -42,12 +42,13 @@ AC_API_EXPORT EnumText EnumUtils<Races>::ToString(Races value)
+         case RACE_TROLL: return { "RACE_TROLL", "Troll", "" };
+         case RACE_BLOODELF: return { "RACE_BLOODELF", "Blood Elf", "" };
+         case RACE_DRAENEI: return { "RACE_DRAENEI", "Draenei", "" };
++        case RACE_DUSKBORN: return { "RACE_DUSKBORN", "Duskborn", "" };
+         default: throw std::out_of_range("value");
+     }
+ }
+ 
+ template <>
+-AC_API_EXPORT std::size_t EnumUtils<Races>::Count() { return 10; }
++AC_API_EXPORT std::size_t EnumUtils<Races>::Count() { return 11; }
+ 
+ template <>
+ AC_API_EXPORT Races EnumUtils<Races>::FromIndex(std::size_t index)
+@@ -64,6 +65,7 @@ AC_API_EXPORT Races EnumUtils<Races>::FromIndex(std::size_t index)
+         case 7: return RACE_TROLL;
+         case 8: return RACE_BLOODELF;
+         case 9: return RACE_DRAENEI;
++        case 10: return RACE_DUSKBORN;
+         default: throw std::out_of_range("index");
+     }
+ }
+@@ -83,6 +85,7 @@ AC_API_EXPORT std::size_t EnumUtils<Races>::ToIndex(Races value)
+         case RACE_TROLL: return 7;
+         case RACE_BLOODELF: return 8;
+         case RACE_DRAENEI: return 9;
++        case RACE_DUSKBORN: return 10;
+         default: throw std::out_of_range("value");
+     }
+ }
+@@ -104,13 +107,14 @@ AC_API_EXPORT EnumText EnumUtils<Classes>::ToString(Classes value)
+         case CLASS_SHAMAN: return { "CLASS_SHAMAN", "Shaman", "" };
+         case CLASS_MAGE: return { "CLASS_MAGE", "Mage", "" };
+         case CLASS_WARLOCK: return { "CLASS_WARLOCK", "Warlock", "" };
++        case CLASS_RUNECASTER: return { "CLASS_RUNECASTER", "Runecaster", "" };
+         case CLASS_DRUID: return { "CLASS_DRUID", "Druid", "" };
+         default: throw std::out_of_range("value");
+     }
+ }
+ 
+ template <>
+-AC_API_EXPORT std::size_t EnumUtils<Classes>::Count() { return 10; }
++AC_API_EXPORT std::size_t EnumUtils<Classes>::Count() { return 11; }
+ 
+ template <>
+ AC_API_EXPORT Classes EnumUtils<Classes>::FromIndex(std::size_t index)
+@@ -126,7 +130,8 @@ AC_API_EXPORT Classes EnumUtils<Classes>::FromIndex(std::size_t index)
+         case 6: return CLASS_SHAMAN;
+         case 7: return CLASS_MAGE;
+         case 8: return CLASS_WARLOCK;
+-        case 9: return CLASS_DRUID;
++        case 9: return CLASS_RUNECASTER;
++        case 10: return CLASS_DRUID;
+         default: throw std::out_of_range("index");
+     }
+ }
+@@ -145,7 +150,8 @@ AC_API_EXPORT std::size_t EnumUtils<Classes>::ToIndex(Classes value)
+         case CLASS_SHAMAN: return 6;
+         case CLASS_MAGE: return 7;
+         case CLASS_WARLOCK: return 8;
+-        case CLASS_DRUID: return 9;
++        case CLASS_RUNECASTER: return 9;
++        case CLASS_DRUID: return 10;
+         default: throw std::out_of_range("value");
+     }
+ }

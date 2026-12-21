@@ -78,10 +78,12 @@ def make_synthetic_dbcs(dbc_dir):
                 oid += 1
     cso.save(os.path.join(dbc_dir, "CharStartOutfit.dbc"))
 
-    # 5. CharSections.dbc (<10I)
+    # 5. CharSections.dbc (<10I) — includes an existing NPC Fel Orc (race 12) row
+    # just like real WotLK 3.3.5a, which must be replaced by Blood Elf clones.
     cs = DBC("<10I", 10, [])
     cs.records.append([100, 10, 0, 0, cs.add_string("Skin1"), 0, 0, 1, 0, 0])
     cs.records.append([101, 10, 1, 0, cs.add_string("Skin2"), 0, 0, 1, 0, 0])
+    cs.records.append([200, 12, 0, 0, cs.add_string("FelOrcOld"), 0, 0, 1, 0, 0])
     cs.save(os.path.join(dbc_dir, "CharSections.dbc"))
 
     # 6. SkillRaceClassInfo.dbc (<8I)
@@ -104,6 +106,8 @@ def make_synthetic_dbcs(dbc_dir):
     ]:
         row = [0] * 234
         row[0] = sid
+        row[12] = 0x80000000 if sid == 2050 else 0  # unsigned ShapeshiftMask regression
+        row[47] = 0x41C00000 if sid == 133 else 0   # float 24.0f Speed regression
         row[136] = sp.add_string(name)
         sp.records.append(row)
     sp.save(os.path.join(dbc_dir, "Spell.dbc"))
@@ -158,17 +162,28 @@ class TestPhase3Pipeline(unittest.TestCase):
         self.assertIn((12, 10, 0), combos)
         self.assertIn((12, 10, 1), combos)
 
-        # Verify CharSections.dbc cloned Blood Elf rows for Race 12
+        # Verify CharSections.dbc replaced Fel Orc (race 12) with Blood Elf clones
         cs = DBC.load(os.path.join(stage, "CharSections.dbc"), fmt="<10I")
         dusk_secs = [r for r in cs.records if r[1] == 12]
         self.assertEqual(len(dusk_secs), 2)
+        self.assertEqual({cs.get_string(r[4]) for r in dusk_secs}, {"Skin1", "Skin2"})
 
         # Verify SkillRaceClassInfo.dbc updated RaceMask (bit 11) and ClassMask (bit 9)
         srci = DBC.load(os.path.join(stage, "SkillRaceClassInfo.dbc"), fmt="<8I")
         cloth = next(r for r in srci.records if r[1] == 415)
         orcish = next(r for r in srci.records if r[1] == 109)
         self.assertTrue(cloth[3] & (1 << 9))
-        self.assertTrue(orcish[2] & (1 << 11))
+        # Languages stay race-locked in the DBC; Duskborn gets Orcish + Common from playercreateinfo_skills.
+        self.assertFalse(orcish[2] & (1 << 11))
+        # Any race can be any class: 11 races x 11 classes = 121 CharBaseInfo pairs,
+        # and 2 genders each = 242 CharStartOutfit rows.
+        cbi_pairs = {(r[0], r[1]) for r in cbi.records if r[0] in (1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12)}
+        self.assertEqual(len(cbi_pairs), 121)
+        outfit_combos = {(r[1], r[2], r[3]) for r in cso.records}
+        for rid in (1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12):
+            for cid in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11):
+                self.assertIn((rid, cid, 0), outfit_combos)
+                self.assertIn((rid, cid, 1), outfit_combos)
 
         # Verify Spell.dbc has all 6 custom spells (90101..90102, 90110..90113)
         sp = DBC.load(os.path.join(stage, "Spell.dbc"), fmt="<234I")
@@ -184,17 +199,23 @@ class TestPhase3Pipeline(unittest.TestCase):
             self.assertIsNotNone(row, f"Missing spell {sid}")
             self.assertEqual(sp.get_string(row[136]), expected_name)
 
-        # Verify SQL file emitted
+        # Verify SQL file emitted with proper unsigned int & float formatting
         with open(spell_sql, encoding="utf-8") as fh:
             sql_text = fh.read()
         self.assertIn("DELETE FROM `spell_dbc` WHERE `ID` = 90110;", sql_text)
         self.assertIn("'Rune Bolt'", sql_text)
+        self.assertIn("2147483648", sql_text)
+        self.assertNotIn("-2147483648", sql_text)
+        self.assertIn(", 24, ", sql_text)
 
     def test_generate_sql(self):
         sqlgen.main(["--out-dir", self.sql_out])
         with open(os.path.join(self.sql_out, "01_playercreateinfo_duskborn_runecaster.sql"), encoding="utf-8") as fh:
             p1 = fh.read()
         self.assertIn("(12, 10, 1, 215, -2917.58, -257.98, 52.9968, 0.0)", p1)
+        self.assertIn("(12, 6, 609, 4298, 2355.84, -5664.77, 426.028, 3.65997)", p1)
+        self.assertIn("(1, 3, 1, 215, -2917.58, -257.98, 52.9968, 0.0)", p1)
+        self.assertIn("(10, 1, 1, 215, -2917.58, -257.98, 52.9968, 0.0)", p1)
         self.assertIn("(2048, 0, 90101,", p1)
         self.assertIn("(0, 512, 90110,", p1)
 
@@ -202,6 +223,7 @@ class TestPhase3Pipeline(unittest.TestCase):
             p2 = fh.read()
         self.assertIn("(12, -2, 0, 1, 3, 1);", p2)
         self.assertIn("(10, 80, 7450, 3500,", p2)
+        self.assertIn("(10, 100, ", p2)
 
         with open(os.path.join(self.sql_out, "03_player_stats_legacy.sql"), encoding="utf-8") as fh:
             p3 = fh.read()
@@ -211,6 +233,23 @@ class TestPhase3Pipeline(unittest.TestCase):
         with open(os.path.join(self.sql_out, "99_rollback_phase3.sql"), encoding="utf-8") as fh:
             p99 = fh.read()
         self.assertIn("DELETE FROM `playercreateinfo` WHERE `race` = 12 OR `class` = 10;", p99)
+
+
+    def test_allow_partial_dbcs(self):
+        partial_dir = os.path.join(self.tmp, "partial_in")
+        os.makedirs(partial_dir)
+        for name in ("ChrRaces.dbc", "ChrClasses.dbc", "CharSections.dbc", "Spell.dbc"):
+            shutil.copy(os.path.join(self.dbc_in, name), os.path.join(partial_dir, name))
+        spell_sql = os.path.join(self.out_dir, "partial_spell.sql")
+        builder.main([
+            "--dbc-dir", partial_dir,
+            "--out", self.out_dir,
+            "--sql-out", spell_sql,
+            "--no-mpq",
+            "--allow-partial",
+        ])
+        self.assertTrue(os.path.exists(os.path.join(self.out_dir, "stage", "DBFilesClient", "ChrRaces.dbc")))
+        self.assertFalse(os.path.exists(os.path.join(self.out_dir, "stage", "DBFilesClient", "CharBaseInfo.dbc")))
 
 
 if __name__ == "__main__":

@@ -18,7 +18,7 @@ classes:
       g: 0.44
       b: 0.96
       hex: "9470f5"                 # Twilight lantern-violet
-    playable_races: [1, 5, 7, 10, 11, 12]  # Human, Undead, Gnome, Blood Elf, Draenei, Duskborn
+    playable_races: [1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12]  # ANY race (David, Dec 21): all 10 stock races + Duskborn
     start_point:
       # Family Guild shared Mulgore starting point (Camp Narache)
       map: 1

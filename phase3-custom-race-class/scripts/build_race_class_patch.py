@@ -28,8 +28,35 @@ STARTER_CLASS_SKILLS = {415, 136, 173, 228, 95, 162}
 STARTER_RACE_SKILLS = {109, 98}
 
 
-def _f2s(v):
-    return str(struct.unpack("<i", struct.pack("<I", v))[0])
+# Exact AzerothCore 2a2211cd8 spell_dbc column typing (234 columns):
+SPELL_FLOAT_COLS = {
+    47, 77, 78, 79, 101, 102, 103, 119, 120, 121,
+    216, 217, 218, 229, 230, 231,
+}
+SPELL_STRING_COLS = (
+    set(range(136, 152))
+    | set(range(153, 169))
+    | set(range(170, 186))
+    | set(range(187, 203))
+)
+SPELL_SIGNED_COLS = (
+    {0, 13, 15, 41, 224, 228}
+    | set(range(52, 71))
+    | {74, 75, 76, 80, 81, 82}
+    | set(range(110, 116))
+)
+
+
+def _fmt_spell_col(idx, v, dbc):
+    if idx in SPELL_STRING_COLS:
+        s = dbc.get_string(v).replace("\\", "\\\\").replace("'", "''")
+        return f"'{s}'"
+    if idx in SPELL_FLOAT_COLS:
+        fv = struct.unpack("<f", struct.pack("<I", v & 0xFFFFFFFF))[0]
+        return f"{fv:.6g}"
+    if idx in SPELL_SIGNED_COLS:
+        return str(struct.unpack("<i", struct.pack("<I", v & 0xFFFFFFFF))[0])
+    return str(v & 0xFFFFFFFF)
 
 
 def patch_chr_races(dbc, races_cfg):
@@ -90,75 +117,88 @@ def patch_chr_classes(dbc, classes_cfg):
     return added
 
 
+ALL_PLAYABLE_RACES = [1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12]
+ALL_PLAYABLE_CLASSES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+ALL_PLAYABLE_RACE_MASK = sum(1 << (r - 1) for r in ALL_PLAYABLE_RACES)  # 3839
+
+# Racial / language / racial-mount skills stay race-locked on purpose.
+RACE_LOCKED_SKILLS = {
+    98, 109, 111, 113, 115, 137, 313, 315, 673, 759,          # languages
+    101, 124, 125, 126, 220, 733, 753, 754, 756, 760,         # racials
+    148, 149, 150, 152, 533, 553, 554, 713,                   # racial mounts
+    493,                                                      # Night Elf racial skill line
+}
+
+
 def patch_char_base_info(dbc, races_cfg, classes_cfg):
+    """Any race can be any class: every (race, class) pair of the 11 x 11 grid."""
     existing = {(r[0], r[1]) for r in dbc.records}
     added = 0
-    for race in races_cfg["races"]:
-        rid = int(race["id"])
-        for cid in race["playable_classes"]:
-            pair = (rid, int(cid))
-            if pair not in existing:
-                dbc.records.append([pair[0], pair[1]])
-                existing.add(pair)
-                added += 1
-    for cls in classes_cfg["classes"]:
-        cid = int(cls["id"])
-        for rid in cls["playable_races"]:
-            pair = (int(rid), cid)
-            if pair not in existing:
-                dbc.records.append([pair[0], pair[1]])
-                existing.add(pair)
+    for rid in ALL_PLAYABLE_RACES:
+        for cid in ALL_PLAYABLE_CLASSES:
+            if (rid, cid) not in existing:
+                dbc.records.append([rid, cid])
+                existing.add((rid, cid))
                 added += 1
     return added
 
 
 def patch_char_start_outfit(dbc, races_cfg, classes_cfg):
+    """Give every (race, class, gender) a starting outfit.
+
+    Template choice, in order:
+      1. the same race with the template class (Runecaster -> Mage, since Runecaster is a cloth caster)
+      2. Duskborn -> Blood Elf of that class (Duskborn uses the Blood Elf look)
+      3. any race of that class, same gender
+      4. same race Mage, then same race Warrior, then any Mage / Warrior
+    """
     race = races_cfg["races"][0]
-    cls = classes_cfg["classes"][0]
-    race_id = int(race["id"])
     clone_race = int(race["clone_from_race"])
-    class_id = int(cls["id"])
-    clone_class = int(cls["clone_from_class"])
+    class_id = int(classes_cfg["classes"][0]["id"])
+    clone_class = int(classes_cfg["classes"][0]["clone_from_class"])
 
     existing = {(r[1], r[2], r[3]) for r in dbc.records}
     next_id = dbc.max_id(0) + 1
     added = 0
+    snapshot = [list(r) for r in dbc.records]
 
-    def find_template(r_id, c_id, gender):
-        for r in dbc.records:
+    def find(r_id, c_id, gender):
+        for r in snapshot:
             if r[1] == r_id and r[2] == c_id and r[3] == gender:
-                return r
-        for r in dbc.records:
-            if r[2] == c_id and r[3] == gender:
                 return r
         return None
 
-    targets = []
-    for cid in race["playable_classes"]:
-        for gender in (0, 1):
-            targets.append((race_id, int(cid), gender, clone_race, clone_class if int(cid) == class_id else int(cid)))
-    for rid in cls["playable_races"]:
-        rid = int(rid)
-        if rid == race_id:
-            continue
-        for gender in (0, 1):
-            targets.append((rid, class_id, gender, rid, clone_class))
+    def find_any_race(c_id, gender):
+        for r in snapshot:
+            if r[2] == c_id and r[3] == gender and r[1] in ALL_PLAYABLE_RACES:
+                return r
+        return None
 
-    for (rid, cid, gender, src_r, src_c) in targets:
-        if (rid, cid, gender) in existing:
-            continue
-        tpl = find_template(src_r, src_c, gender)
-        if tpl is None:
-            continue
-        rec = list(tpl)
-        rec[0] = next_id
-        rec[1] = rid
-        rec[2] = cid
-        rec[3] = gender
-        dbc.records.append(rec)
-        existing.add((rid, cid, gender))
-        next_id += 1
-        added += 1
+    for rid in ALL_PLAYABLE_RACES:
+        for cid in ALL_PLAYABLE_CLASSES:
+            for gender in (0, 1):
+                if (rid, cid, gender) in existing:
+                    continue
+                tpl_class = clone_class if cid == class_id else cid
+                tpl = find(rid, tpl_class, gender)
+                if tpl is None and rid == int(race["id"]):
+                    tpl = find(clone_race, tpl_class, gender)
+                if tpl is None:
+                    tpl = find_any_race(tpl_class, gender)
+                for fb in (8, 1):
+                    if tpl is None:
+                        tpl = find(rid, fb, gender) or find_any_race(fb, gender)
+                if tpl is None:
+                    raise SystemExit(f"CharStartOutfit.dbc: no template for race {rid} class {cid} gender {gender}")
+                rec = list(tpl)
+                rec[0] = next_id
+                rec[1] = rid
+                rec[2] = cid
+                rec[3] = gender
+                dbc.records.append(rec)
+                existing.add((rid, cid, gender))
+                next_id += 1
+                added += 1
     return added
 
 
@@ -167,8 +207,10 @@ def patch_char_sections(dbc, races_cfg):
     for race in races_cfg["races"]:
         rid = int(race["id"])
         src_rid = int(race["clone_from_race"])
-        if any(r[1] == rid for r in dbc.records):
-            continue
+        # Real 3.3.5a CharSections.dbc already contains NPC rows for Race 12 (Fel Orc);
+        # replace them cleanly with clones of clone_from_race (Blood Elf) so character
+        # creation textures and hairstyles match Duskborn.
+        dbc.records = [r for r in dbc.records if r[1] != rid]
         next_id = dbc.max_id(0) + 1
         src_rows = [r for r in dbc.records if r[1] == src_rid]
         for sr in src_rows:
@@ -182,20 +224,29 @@ def patch_char_sections(dbc, races_cfg):
 
 
 def patch_skill_race_class_info(dbc, races_cfg, classes_cfg):
-    race_bit = 1 << (int(races_cfg["races"][0]["id"]) - 1)
-    class_bit = 1 << (int(classes_cfg["classes"][0]["id"]) - 1)
-    updated = 0
+    """Open class, weapon, armor and profession skills to all 11 races and to Runecaster.
+
+    - RaceMask: for every row that is not a racial/language/racial-mount skill and that
+      allows at least one stock playable race, add all 11 playable race bits (incl. Duskborn 2048).
+    - ClassMask: rows that include Mage (bit 128) also get Runecaster (bit 512), except the
+      Mage talent trees (Arcane 237, Fire 8, Frost 6), so Runecaster keeps its own spells.
+    Returns the number of rows changed.
+    """
+    mage_bit = 1 << (8 - 1)
+    runecaster_bit = 1 << (int(classes_cfg["classes"][0]["id"]) - 1)
+    mage_trees = {6, 8, 237}
+    stock_mask = ALL_PLAYABLE_RACE_MASK & ~(1 << 11)
+    changed = 0
     for rec in dbc.records:
+        before = (rec[2], rec[3])
         skill_id = rec[1]
-        if skill_id in STARTER_CLASS_SKILLS and rec[3] != 0:
-            if not (rec[3] & class_bit):
-                rec[3] |= class_bit
-                updated += 1
-        if skill_id in STARTER_RACE_SKILLS and rec[2] != 0:
-            if not (rec[2] & race_bit):
-                rec[2] |= race_bit
-                updated += 1
-    return updated
+        if skill_id not in RACE_LOCKED_SKILLS and rec[2] != 0 and (rec[2] & stock_mask):
+            rec[2] |= ALL_PLAYABLE_RACE_MASK
+        if rec[3] != 0 and (rec[3] & mage_bit) and skill_id not in mage_trees:
+            rec[3] |= runecaster_bit
+        if (rec[2], rec[3]) != before:
+            changed += 1
+    return changed
 
 
 def patch_spells(dbc, spells_cfg):
@@ -229,15 +280,8 @@ def patch_spells(dbc, spells_cfg):
 
 def spell_sql_for(new_rows):
     out = ["-- Generated by phase3-custom-race-class/scripts/build_race_class_patch.py"]
-    str_cols = {F_NAME, F_RANK, F_DESC, F_TIP}
     for rec, dbc in new_rows:
-        vals = []
-        for idx, v in enumerate(rec):
-            if idx in str_cols:
-                s = dbc.get_string(v).replace("'", "''")
-                vals.append(f"'{s}'")
-            else:
-                vals.append(_f2s(v))
+        vals = [_fmt_spell_col(idx, v, dbc) for idx, v in enumerate(rec)]
         out.append(f"DELETE FROM `spell_dbc` WHERE `ID` = {rec[0]};")
         out.append(f"INSERT INTO `spell_dbc` VALUES ({', '.join(vals)});")
     return "\n".join(out) + "\n"
@@ -251,6 +295,7 @@ def main(argv=None):
     ap.add_argument("--sql-out", default=os.path.join(ROOT, "build", "04_spell_dbc_phase3.sql"))
     ap.add_argument("--mpqcli", default=shutil.which("mpqcli") or os.path.join(ROOT, "tools", "mpqcli"))
     ap.add_argument("--no-mpq", action="store_true", help="Skip MPQ packing (stage files only)")
+    ap.add_argument("--allow-partial", action="store_true", help="Skip missing source DBCs instead of failing (for testing partial DBC sets)")
     a = ap.parse_args(argv)
 
     with open(os.path.join(a.config_dir, "races.yaml")) as fh:
@@ -278,6 +323,9 @@ def main(argv=None):
     for fname, fn in handlers:
         src_path = os.path.join(a.dbc_dir, fname)
         if not os.path.exists(src_path):
+            if a.allow_partial:
+                summary[fname] = "SKIPPED (not in --dbc-dir)"
+                continue
             raise SystemExit(f"Missing required source DBC: {src_path}")
         fmt, _ = DBC_FORMATS[fname]
         dbc = DBC.load(src_path, fmt=fmt)
