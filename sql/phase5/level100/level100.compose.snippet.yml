@@ -1,0 +1,9 @@
+# Family Guild Phase 5 level-100 preview (TEST COPY ONLY).
+# Add this line under ac-worldserver -> environment in
+# build/docker-compose.override.familyguild.yml on the test copy, then:
+#   docker compose up -d --no-deps ac-worldserver
+# Do NOT add it to the live server until David approves the preview.
+services:
+  ac-worldserver:
+    environment:
+      AC_MAX_PLAYER_LEVEL: "100"
