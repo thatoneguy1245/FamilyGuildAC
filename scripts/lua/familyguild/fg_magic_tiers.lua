@@ -1,6 +1,7 @@
 -- Family Guild Phase 5: Magic Tiers prototype (tiers 1-10 plus Super-Tier).
 -- Type "#tier" in chat, or talk to Archivist Pell (900014) in the Legerdemain Lounge.
--- Shows your Magic Tier, the next tier, and example spells unlocked at each tier you have reached.
+-- Shows your Magic Tier, the next tier, and spells unlocked at each tier you have reached.
+-- Archivist Pell can also teach any custom Overlord spells you have unlocked by level.
 -- Also announces when levelling up raises your tier.
 
 local ARCHIVIST = 900014
@@ -21,19 +22,19 @@ local TIERS = {
   { 11, "Super-Tier", 90, 100, "beyond 9" },
 }
 
--- Example spells per tier. custom = true marks Family Guild spells.
+-- Spells per tier. custom = true marks Family Guild Overlord spells (learnable from Archivist Pell).
 local SPELLS = {
-  [1]  = { {133, "Fireball (Rank 1)"}, {116, "Frostbolt (Rank 1)"}, {585, "Smite (Rank 1)"}, {90001, "Flare", true} },
-  [2]  = { {143, "Fireball (Rank 2)"}, {2136, "Fire Blast (Rank 1)"}, {5143, "Arcane Missiles (Rank 1)"} },
-  [3]  = { {90002, "Fireball (Lampwright Fireball)", true}, {122, "Frost Nova (Rank 1)"}, {145, "Fireball (Rank 3)"}, {2120, "Flamestrike (Rank 1)"} },
-  [4]  = { {3140, "Fireball (Rank 4)"}, {11366, "Pyroblast (Rank 1)"}, {2948, "Scorch (Rank 1)"} },
-  [5]  = { {8400, "Fireball (Rank 5)"}, {120, "Cone of Cold (Rank 1)"}, {8401, "Fireball (Rank 6)"} },
-  [6]  = { {8422, "Flamestrike (Rank 3)"}, {8402, "Fireball (Rank 7)"} },
-  [7]  = { {8413, "Fire Blast (Rank 5)"}, {8423, "Flamestrike (Rank 4)"}, {10148, "Fireball (Rank 8)"} },
-  [8]  = { {10149, "Fireball (Rank 9)"}, {31661, "Dragon's Breath (Rank 1)"}, {10150, "Fireball (Rank 10)"} },
-  [9]  = { {25306, "Fireball (Rank 12)"}, {44457, "Living Bomb (Rank 1)"}, {27070, "Fireball (Rank 13)"} },
-  [10] = { {38692, "Fireball (Rank 14)"}, {44614, "Frostfire Bolt (Rank 1)"}, {42833, "Fireball (Rank 16)"} },
-  [11] = { {42833, "Fireball (Rank 16), raised past Tier 10"} },
+  [1]  = { {90010, "Magic Arrow", true}, {90001, "Flare", true}, {133, "Fireball (Rank 1)"}, {116, "Frostbolt (Rank 1)"}, {585, "Smite (Rank 1)"} },
+  [2]  = { {90011, "Acid Arrow", true}, {143, "Fireball (Rank 2)"}, {2136, "Fire Blast (Rank 1)"}, {5143, "Arcane Missiles (Rank 1)"} },
+  [3]  = { {90002, "Fireball (Overlord)", true}, {90012, "Lightning", true}, {122, "Frost Nova (Rank 1)"}, {145, "Fireball (Rank 3)"}, {2120, "Flamestrike (Rank 1)"} },
+  [4]  = { {90013, "Crystal Lance", true}, {3140, "Fireball (Rank 4)"}, {11366, "Pyroblast (Rank 1)"}, {2948, "Scorch (Rank 1)"} },
+  [5]  = { {90014, "Dragon Lightning", true}, {8400, "Fireball (Rank 5)"}, {120, "Cone of Cold (Rank 1)"}, {8401, "Fireball (Rank 6)"} },
+  [6]  = { {90015, "Wall of Force", true}, {8422, "Flamestrike (Rank 3)"}, {8402, "Fireball (Rank 7)"} },
+  [7]  = { {90016, "Vermilion Nova", true}, {8413, "Fire Blast (Rank 5)"}, {8423, "Flamestrike (Rank 4)"}, {10148, "Fireball (Rank 8)"} },
+  [8]  = { {90017, "Astral Smite", true}, {90018, "Energy Drain", true}, {10149, "Fireball (Rank 9)"}, {31661, "Dragon's Breath (Rank 1)"}, {10150, "Fireball (Rank 10)"} },
+  [9]  = { {90019, "Grasp Heart", true}, {25306, "Fireball (Rank 12)"}, {44457, "Living Bomb (Rank 1)"}, {27070, "Fireball (Rank 13)"} },
+  [10] = { {90020, "Reality Slash", true}, {38692, "Fireball (Rank 14)"}, {44614, "Frostfire Bolt (Rank 1)"}, {42833, "Fireball (Rank 16)"} },
+  [11] = { {90021, "Fallen Down", true} },
 }
 
 local function tierForLevel(level)
@@ -63,25 +64,47 @@ local function showTier(player, full)
   else
     say(player, "You have reached the highest tier.")
   end
-  if knows(player, 90002) then
-    say(player, "You know the Lampwright Fireball (90002), a Tier 3 spell.")
-  end
   if not full then return end
   for i = 1, t[1] do
     local list = SPELLS[i]
     if list then
       local parts = {}
       for _, sp in ipairs(list) do
-        local mark = knows(player, sp[1]) and "*|cff88ff88" or "|cffaaaaaa"
-        parts[#parts + 1] = mark .. sp[2] .. "|r"
+        local label = sp[3] and (sp[2] .. " [" .. sp[1] .. "]") or sp[2]
+        local mark = knows(player, sp[1]) and "*|cff88ff88" or (sp[3] and "|cffffd100" or "|cffaaaaaa")
+        parts[#parts + 1] = mark .. label .. "|r"
       end
       say(player, TIERS[i][2] .. ": " .. table.concat(parts, ", "))
     end
   end
-  say(player, "(* = spells you know. Grey = examples you have not learned.)")
+  say(player, "(* = learned, gold = Overlord tier spell, grey = stock example. Visit Archivist Pell to learn unlocked Overlord spells.)")
 end
 
--- "#tier" shows the tier, "#tier all" also lists unlocked example spells.
+local function teachUnlockedSpells(player)
+  local level = player:GetLevel()
+  local t = tierForLevel(level)
+  local learned = {}
+  for i = 1, t[1] do
+    local list = SPELLS[i]
+    if list then
+      for _, sp in ipairs(list) do
+        if sp[3] and not knows(player, sp[1]) then
+          local ok = pcall(function() player:LearnSpell(sp[1]) end)
+          if ok then
+            learned[#learned + 1] = sp[2] .. " (" .. TIERS[i][2] .. ")"
+          end
+        end
+      end
+    end
+  end
+  if #learned > 0 then
+    say(player, "|cff66ccff[Magic Tiers]|r Archivist Pell taught you: |cff88ff88" .. table.concat(learned, ", ") .. "|r.")
+  else
+    say(player, "|cff66ccff[Magic Tiers]|r You already know every Overlord spell up to " .. t[2] .. ".")
+  end
+end
+
+-- "#tier" shows the tier, "#tier all" also lists unlocked spells.
 RegisterPlayerEvent(18, function(event, player, msg)
   if msg == "#tier" then showTier(player, false) return false end
   if msg == "#tier all" then showTier(player, true) return false end
@@ -92,6 +115,7 @@ RegisterCreatureGossipEvent(ARCHIVIST, 1, function(event, player, creature)
   player:GossipClearMenu()
   player:GossipMenuAddItem(0, "What Magic Tier am I?", 0, 1)
   player:GossipMenuAddItem(0, "Show the spells my tiers have unlocked.", 0, 2)
+  player:GossipMenuAddItem(3, "Teach me my unlocked Overlord spells.", 0, 4)
   player:GossipMenuAddItem(0, "Explain the Magic Tiers.", 0, 3)
   player:GossipSendMenu(TEXT, creature)
 end)
@@ -106,6 +130,8 @@ RegisterCreatureGossipEvent(ARCHIVIST, 2, function(event, player, creature, send
     for _, t in ipairs(TIERS) do
       say(player, t[2] .. ": levels " .. t[3] .. "-" .. t[4])
     end
+  elseif intid == 4 then
+    teachUnlockedSpells(player)
   end
   player:GossipComplete()
 end)
@@ -115,6 +141,6 @@ RegisterPlayerEvent(13, function(event, player, oldLevel)
   local before = tierForLevel(oldLevel or (player:GetLevel() - 1))
   local now = tierForLevel(player:GetLevel())
   if now[1] > before[1] then
-    say(player, "|cff66ccff[Magic Tiers]|r Your magic has risen to |cffffd100" .. now[2] .. "|r!")
+    say(player, "|cff66ccff[Magic Tiers]|r Your magic has risen to |cffffd100" .. now[2] .. "|r! Visit Archivist Pell to learn new tier spells.")
   end
 end)
