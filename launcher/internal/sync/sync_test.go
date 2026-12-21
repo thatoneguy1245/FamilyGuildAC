@@ -136,7 +136,7 @@ func TestManifestRejectsUnsafePaths(t *testing.T) {
 			t.Errorf("path %q should be rejected", p)
 		}
 	}
-	for _, p := range []string{"Data/Patch-A.MPQ", "Data/enUS/patch-enUS-A.MPQ", "patch-B.mpq", "enUS/patch-enUS-Z.MPQ"} {
+	for _, p := range []string{"Data/Patch-4.MPQ", "Data/Patch-5.MPQ", "Data/Patch-6.MPQ", "Data/Patch-A.MPQ", "Data/Patch-Z.MPQ", "Data/enUS/patch-enUS-A.MPQ", "patch-B.mpq", "enUS/patch-enUS-Z.MPQ"} {
 		if _, err := validRel(p); err != nil {
 			t.Errorf("path %q should be allowed: %v", p, err)
 		}

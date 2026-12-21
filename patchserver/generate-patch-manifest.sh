@@ -21,7 +21,7 @@ OUT="$ROOT/manifest.json"
 [ -d "$SRC" ] || { echo "No patches folder at $SRC" >&2; exit 1; }
 command -v sha256sum >/dev/null || { echo "sha256sum not found" >&2; exit 1; }
 
-is_custom() { [[ "$1" =~ ^(Data/)?(enUS/)?[Pp]atch(-enUS)?-[A-Za-z]\.MPQ$ ]] || [[ "$1" =~ ^(Data/)?(enUS/)?[Pp]atch(-enUS)?-[A-Za-z]\.mpq$ ]]; }
+is_custom() { [[ "$1" =~ ^(Data/)?(enUS/)?[Pp]atch(-enUS)?-[4-9A-Za-z]\.MPQ$ ]] || [[ "$1" =~ ^(Data/)?(enUS/)?[Pp]atch(-enUS)?-[4-9A-Za-z]\.mpq$ ]]; }
 
 entries=()
 while IFS= read -r -d '' f; do
