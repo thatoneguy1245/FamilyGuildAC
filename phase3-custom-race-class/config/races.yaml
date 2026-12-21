@@ -1,11 +1,13 @@
-# Family Guild Phase 3 — Custom Playable Race Specification (WotLK 3.3.5a)
-# Theme: Overlord / Lampwrights Guild (original names, no trademarked IP)
+# Family Guild Phase 3 — Custom Playable Races Specification (WotLK 3.3.5a)
+# 12 custom/unlocked playable races (Duskborn + 11 Overlord & D&D races), all IDs <= 27
+# so every race bit (1 << (id - 1)) fits cleanly inside 32-bit RACEMASK (uint32 / int32).
 #
-# Model choice:
-#   Default uses Blood Elf (clone_from_race: 10) for intact robes/armor and
-#   glowing arcane eyes. To switch to the skeletal Undead look instead, change
-#   clone_from_race to 5, client_prefix to "Sc", client_file_string to "Scourge",
-#   male_display_id to 57, and female_display_id to 58.
+# Full-armor playable rigs (wear all player armor pieces):
+#   12 Duskborn (Blood Elf), 19 Taunka (Taunka), 22 Bloodborn (Blood Elf/Darkfallen),
+#   23 Fiendborn (Draenei/Eredar), 24 Dark Elf (Night Elf), 25 Frost Dwarf (Dwarf).
+#
+# Stock NPC models (full armor stats apply; weapons/shields show, armor pieces hidden):
+#   9 Goblin, 13 Lizardfolk (Naga), 15 Skeleton, 16 Vrykul, 26 Murloc, 27 Worgen.
 
 races:
   - id: 12                          # Replaces unused non-playable Fel Orc row in 3.3.5a ChrRaces.dbc
@@ -13,27 +15,27 @@ races:
     name: Duskborn
     name_male: Duskborn
     name_female: Duskborn
-    clone_from_race: 10             # Blood Elf (10) default; swap to 5 (Undead) for skeletal look
+    clone_from_race: 10             # Blood Elf (10)
+    char_sections_mode: clone
     flags: 0                        # 0 = playable (clears bit 0x1 "Not playable")
     faction_id: 1610                # Blood Elf faction template (Horde-aligned; friendly to both in Family Guild)
     alliance: 1                     # 0 = Alliance, 1 = Horde
     base_language: 1                # 1 = Horde (Orcish), 7 = Alliance (Common)
-    male_display_id: 15476          # Built-in 3.3.5a Blood Elf Male (alt Undead Male: 57)
-    female_display_id: 15475        # Built-in 3.3.5a Blood Elf Female (alt Undead Female: 58)
-    client_prefix: "Be"             # Helmet/geoset prefix (alt Undead: "Sc")
-    client_file_string: "BloodElf"  # Model path & char-create backdrop (alt Undead: "Scourge")
-    cinematic_sequence_id: 0        # Family Guild skips intro cinematics
-    required_expansion: 1           # 0 = Classic, 1 = TBC, 2 = WotLK
-    playable_classes: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]  # ANY class (David, Dec 21): Warrior..Druid + Runecaster + Bard
+    male_display_id: 15476          # Built-in 3.3.5a Blood Elf Male
+    female_display_id: 15475        # Built-in 3.3.5a Blood Elf Female
+    client_prefix: "Be"
+    client_file_string: "BloodElf"
+    cinematic_sequence_id: 0
+    required_expansion: 1
+    playable_classes: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
     start_point:
-      # Family Guild shared Mulgore starting point (Camp Narache)
       map: 1
       zone: 215
       position_x: -2917.58
       position_y: -257.98
       position_z: 52.9968
       orientation: 0.0
-    stat_modifiers:                 # player_race_stats offsets (added to class base stats)
+    stat_modifiers:
       strength: -2
       agility: 0
       stamina: 1
@@ -42,6 +44,424 @@ races:
     racial_spells:
       - 90101                       # Lantern's Grace (Passive)
       - 90102                       # Dusklight Pulse (Active)
+    skills:
+      - { skill: 109, rank: 300, comment: "Language: Orcish" }
+      - { skill: 98,  rank: 300, comment: "Language: Common (cross-faction Family Guild)" }
+
+  - id: 9                           # Enables stock 3.3.5a Goblin row in ChrRaces.dbc
+    enum_name: RACE_GOBLIN
+    name: Goblin
+    name_male: Goblin
+    name_female: Goblin
+    clone_from_race: 9              # Stock Goblin row (fallback: 2 Orc if synthetic DBC)
+    char_sections_mode: keep_playable
+    flags: 0
+    faction_id: 2                   # Orc faction template (Horde)
+    alliance: 1
+    base_language: 1
+    male_display_id: 6894           # Stock 3.3.5a Goblin Male
+    female_display_id: 6895         # Stock 3.3.5a Goblin Female
+    client_prefix: "Go"
+    client_file_string: "Goblin"
+    cinematic_sequence_id: 0
+    required_expansion: 0
+    playable_classes: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    start_point:
+      map: 1
+      zone: 215
+      position_x: -2917.58
+      position_y: -257.98
+      position_z: 52.9968
+      orientation: 0.0
+    stat_modifiers:
+      strength: -3
+      agility: 2
+      stamina: 0
+      intellect: 3
+      spirit: 0
+    racial_spells:
+      - 90400                       # Scrapper's Wit (Passive)
+      - 90401                       # Rocket Dash (Active)
+    skills:
+      - { skill: 109, rank: 300, comment: "Language: Orcish" }
+      - { skill: 98,  rank: 300, comment: "Language: Common (cross-faction Family Guild)" }
+
+  - id: 13                          # Enables stock 3.3.5a Naga row in ChrRaces.dbc as Lizardfolk
+    enum_name: RACE_LIZARDFOLK
+    name: Lizardfolk
+    name_male: Lizardfolk
+    name_female: Lizardfolk
+    clone_from_race: 13             # Stock Naga row (34 native CharSections rows)
+    char_sections_mode: keep_playable
+    flags: 0
+    faction_id: 6                   # Tauren faction template (Horde)
+    alliance: 1
+    base_language: 1
+    male_display_id: 17402          # Stock 3.3.5a Naga Male
+    female_display_id: 17403        # Stock 3.3.5a Naga Female
+    client_prefix: "Na"
+    client_file_string: "Naga_"
+    cinematic_sequence_id: 0
+    required_expansion: 0
+    playable_classes: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    start_point:
+      map: 1
+      zone: 215
+      position_x: -2917.58
+      position_y: -257.98
+      position_z: 52.9968
+      orientation: 0.0
+    stat_modifiers:
+      strength: 2
+      agility: 1
+      stamina: 2
+      intellect: -1
+      spirit: -1
+    racial_spells:
+      - 90402                       # Armored Scales (Passive)
+      - 90403                       # Tideborn Lungs (Active)
+    skills:
+      - { skill: 109, rank: 300, comment: "Language: Orcish" }
+      - { skill: 98,  rank: 300, comment: "Language: Common (cross-faction Family Guild)" }
+
+  - id: 15                          # Enables stock 3.3.5a Skeleton row in ChrRaces.dbc
+    enum_name: RACE_SKELETON
+    name: Skeleton
+    name_male: Skeleton
+    name_female: Skeleton
+    clone_from_race: 15             # Stock Skeleton row (25 native CharSections rows)
+    char_sections_mode: keep_playable
+    flags: 0
+    faction_id: 5                   # Undead faction template (Horde)
+    alliance: 1
+    base_language: 1
+    male_display_id: 17578          # Stock 3.3.5a Skeleton Male
+    female_display_id: 17579        # Stock 3.3.5a Skeleton Female
+    client_prefix: "Sk"
+    client_file_string: "Skeleton"
+    cinematic_sequence_id: 0
+    required_expansion: 0
+    playable_classes: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    start_point:
+      map: 1
+      zone: 215
+      position_x: -2917.58
+      position_y: -257.98
+      position_z: 52.9968
+      orientation: 0.0
+    stat_modifiers:
+      strength: -1
+      agility: -1
+      stamina: 1
+      intellect: 3
+      spirit: 3
+    racial_spells:
+      - 90404                       # Deathless Frame (Passive)
+      - 90405                       # Undying Resolve (Active)
+    skills:
+      - { skill: 109, rank: 300, comment: "Language: Orcish" }
+      - { skill: 98,  rank: 300, comment: "Language: Common (cross-faction Family Guild)" }
+
+  - id: 16                          # Enables stock 3.3.5a Vrykul row in ChrRaces.dbc
+    enum_name: RACE_VRYKUL
+    name: Vrykul
+    name_male: Vrykul
+    name_female: Vrykul
+    clone_from_race: 16             # Stock Vrykul row (78 native CharSections rows)
+    char_sections_mode: keep_playable
+    flags: 8                        # Clears 0x1 Not Playable, preserves stock 0x8 mount flag
+    faction_id: 1                   # Human faction template (Alliance)
+    alliance: 0
+    base_language: 7
+    male_display_id: 21685          # Stock 3.3.5a Vrykul Male
+    female_display_id: 21686        # Stock 3.3.5a Vrykul Female
+    client_prefix: "Vr"
+    client_file_string: "Vrykul"
+    cinematic_sequence_id: 0
+    required_expansion: 2
+    playable_classes: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    start_point:
+      map: 1
+      zone: 215
+      position_x: -2917.58
+      position_y: -257.98
+      position_z: 52.9968
+      orientation: 0.0
+    stat_modifiers:
+      strength: 5
+      agility: -2
+      stamina: 3
+      intellect: -3
+      spirit: 0
+    racial_spells:
+      - 90406                       # Giantkin Might (Passive)
+      - 90407                       # Nordic Warcry (Active)
+    skills:
+      - { skill: 109, rank: 300, comment: "Language: Orcish" }
+      - { skill: 98,  rank: 300, comment: "Language: Common (cross-faction Family Guild)" }
+
+  - id: 19                          # Enables stock 3.3.5a Taunka row in ChrRaces.dbc (full armor)
+    enum_name: RACE_TAUNKA
+    name: Taunka
+    name_male: Taunka
+    name_female: Taunka
+    clone_from_race: 19             # Stock Taunka row (17 native CharSections rows)
+    char_sections_mode: keep_playable
+    flags: 4                        # Clears 0x1 Not Playable, preserves stock 0x4 flag
+    faction_id: 6                   # Tauren faction template (Horde)
+    alliance: 1
+    base_language: 1
+    male_display_id: 26316          # Stock 3.3.5a Taunka Male (full-armor Tauren/Taunka rig)
+    female_display_id: 26317        # Stock 3.3.5a Taunka Female
+    client_prefix: "Wt"
+    client_file_string: "Taunka"
+    cinematic_sequence_id: 0
+    required_expansion: 2
+    playable_classes: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    start_point:
+      map: 1
+      zone: 215
+      position_x: -2917.58
+      position_y: -257.98
+      position_z: 52.9968
+      orientation: 0.0
+    stat_modifiers:
+      strength: 4
+      agility: -3
+      stamina: 3
+      intellect: -3
+      spirit: 2
+    racial_spells:
+      - 90408                       # Tundra Endurance (Passive)
+      - 90409                       # Glacial Stomp (Active)
+    skills:
+      - { skill: 109, rank: 300, comment: "Language: Orcish" }
+      - { skill: 98,  rank: 300, comment: "Language: Common (cross-faction Family Guild)" }
+
+  - id: 22                          # New custom slot: Bloodborn (Vampire / Darkfallen, full armor)
+    enum_name: RACE_BLOODBORN
+    name: Bloodborn
+    name_male: Bloodborn
+    name_female: Bloodborn
+    clone_from_race: 10             # Blood Elf rig (full armor + pale Darkfallen skins unlocked)
+    char_sections_mode: clone_unlock_npc
+    flags: 0
+    faction_id: 1610                # Blood Elf faction template (Horde)
+    alliance: 1
+    base_language: 1
+    male_display_id: 15476          # Blood Elf Male rig (full armor)
+    female_display_id: 15475        # Blood Elf Female rig (full armor)
+    client_prefix: "Be"
+    client_file_string: "BloodElf"
+    cinematic_sequence_id: 0
+    required_expansion: 1
+    playable_classes: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    start_point:
+      map: 1
+      zone: 215
+      position_x: -2917.58
+      position_y: -257.98
+      position_z: 52.9968
+      orientation: 0.0
+    stat_modifiers:
+      strength: 0
+      agility: 2
+      stamina: 1
+      intellect: 2
+      spirit: -1
+    racial_spells:
+      - 90410                       # Crimson Vitality (Passive)
+      - 90411                       # Sanguine Siphon (Active)
+    skills:
+      - { skill: 109, rank: 300, comment: "Language: Orcish" }
+      - { skill: 98,  rank: 300, comment: "Language: Common (cross-faction Family Guild)" }
+
+  - id: 23                          # New custom slot: Fiendborn (Tiefling / Demon, full armor)
+    enum_name: RACE_FIENDBORN
+    name: Fiendborn
+    name_male: Fiendborn
+    name_female: Fiendborn
+    clone_from_race: 11             # Draenei / Eredar rig (full armor)
+    char_sections_mode: clone
+    flags: 0
+    faction_id: 1610                # Horde-aligned
+    alliance: 1
+    base_language: 1
+    male_display_id: 16125          # Draenei Male rig (full armor)
+    female_display_id: 16126        # Draenei Female rig (full armor)
+    client_prefix: "Dr"
+    client_file_string: "Draenei"
+    cinematic_sequence_id: 0
+    required_expansion: 1
+    playable_classes: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    start_point:
+      map: 1
+      zone: 215
+      position_x: -2917.58
+      position_y: -257.98
+      position_z: 52.9968
+      orientation: 0.0
+    stat_modifiers:
+      strength: 1
+      agility: -1
+      stamina: 1
+      intellect: 2
+      spirit: 1
+    racial_spells:
+      - 90412                       # Infernal Ward (Passive)
+      - 90413                       # Hellfire Surge (Active)
+    skills:
+      - { skill: 109, rank: 300, comment: "Language: Orcish" }
+      - { skill: 98,  rank: 300, comment: "Language: Common (cross-faction Family Guild)" }
+
+  - id: 24                          # New custom slot: Dark Elf (Drow, full armor)
+    enum_name: RACE_DARKELF
+    name: Dark Elf
+    name_male: Dark Elf
+    name_female: Dark Elf
+    clone_from_race: 4              # Night Elf rig (full armor + dark/ashen skins unlocked)
+    char_sections_mode: clone_unlock_dk
+    flags: 0
+    faction_id: 1610                # Horde-aligned
+    alliance: 1
+    base_language: 1
+    male_display_id: 55             # Night Elf Male rig (full armor)
+    female_display_id: 56           # Night Elf Female rig (full armor)
+    client_prefix: "Ni"
+    client_file_string: "NightElf"
+    cinematic_sequence_id: 0
+    required_expansion: 0
+    playable_classes: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    start_point:
+      map: 1
+      zone: 215
+      position_x: -2917.58
+      position_y: -257.98
+      position_z: 52.9968
+      orientation: 0.0
+    stat_modifiers:
+      strength: -2
+      agility: 4
+      stamina: -1
+      intellect: 2
+      spirit: 0
+    racial_spells:
+      - 90414                       # Underdark Reflexes (Passive)
+      - 90415                       # Veil of Shadows (Active)
+    skills:
+      - { skill: 109, rank: 300, comment: "Language: Orcish" }
+      - { skill: 98,  rank: 300, comment: "Language: Common (cross-faction Family Guild)" }
+
+  - id: 25                          # New custom slot: Frost Dwarf (Frostborn, full armor)
+    enum_name: RACE_FROSTDWARF
+    name: Frost Dwarf
+    name_male: Frost Dwarf
+    name_female: Frost Dwarf
+    clone_from_race: 3              # Dwarf rig (full armor + Frostborn pale-blue skins unlocked)
+    char_sections_mode: clone_unlock_npc
+    flags: 0
+    faction_id: 3                   # Dwarf faction template (Alliance)
+    alliance: 0
+    base_language: 7
+    male_display_id: 53             # Dwarf Male rig (full armor)
+    female_display_id: 54           # Dwarf Female rig (full armor)
+    client_prefix: "Dw"
+    client_file_string: "Dwarf"
+    cinematic_sequence_id: 0
+    required_expansion: 2
+    playable_classes: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    start_point:
+      map: 1
+      zone: 215
+      position_x: -2917.58
+      position_y: -257.98
+      position_z: 52.9968
+      orientation: 0.0
+    stat_modifiers:
+      strength: 4
+      agility: -3
+      stamina: 3
+      intellect: -1
+      spirit: 0
+    racial_spells:
+      - 90416                       # Rimeborn Blood (Passive)
+      - 90417                       # Glacierform (Active)
+    skills:
+      - { skill: 109, rank: 300, comment: "Language: Orcish" }
+      - { skill: 98,  rank: 300, comment: "Language: Common (cross-faction Family Guild)" }
+
+  - id: 26                          # New custom slot: Murloc (stock 3.3.5a Murloc NPC model)
+    enum_name: RACE_MURLOC
+    name: Murloc
+    name_male: Murloc
+    name_female: Murloc
+    clone_from_race: 1              # Human defaults + safe CharSections rows
+    char_sections_mode: clone
+    flags: 0
+    faction_id: 1                   # Human faction template (Alliance)
+    alliance: 0
+    base_language: 7
+    male_display_id: 441            # Stock 3.3.5a Murloc Forager (scale 1.0)
+    female_display_id: 486          # Stock 3.3.5a Bluegill Murloc (scale 1.0)
+    client_prefix: "Hu"
+    client_file_string: "Human"
+    cinematic_sequence_id: 0
+    required_expansion: 0
+    playable_classes: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    start_point:
+      map: 1
+      zone: 215
+      position_x: -2917.58
+      position_y: -257.98
+      position_z: 52.9968
+      orientation: 0.0
+    stat_modifiers:
+      strength: -2
+      agility: 4
+      stamina: 0
+      intellect: 1
+      spirit: 1
+    racial_spells:
+      - 90418                       # Slippery Fin (Passive)
+      - 90419                       # Tidal Wriggle (Active)
+    skills:
+      - { skill: 109, rank: 300, comment: "Language: Orcish" }
+      - { skill: 98,  rank: 300, comment: "Language: Common (cross-faction Family Guild)" }
+
+  - id: 27                          # New custom slot: Worgen (stock 3.3.5a Bloodmoon Worgen NPC model)
+    enum_name: RACE_WORGEN
+    name: Worgen
+    name_male: Worgen
+    name_female: Worgen
+    clone_from_race: 1              # Human defaults + safe CharSections rows
+    char_sections_mode: clone
+    flags: 0
+    faction_id: 1                   # Human faction template (Alliance)
+    alliance: 0
+    base_language: 7
+    male_display_id: 26787          # Stock 3.3.5a Bloodmoon Worgen (WotLK model, scale 1.0)
+    female_display_id: 26788        # Stock 3.3.5a Bloodmoon Worgen (WotLK model, scale 1.0)
+    client_prefix: "Hu"
+    client_file_string: "Human"
+    cinematic_sequence_id: 0
+    required_expansion: 2
+    playable_classes: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    start_point:
+      map: 1
+      zone: 215
+      position_x: -2917.58
+      position_y: -257.98
+      position_z: 52.9968
+      orientation: 0.0
+    stat_modifiers:
+      strength: 3
+      agility: 3
+      stamina: 1
+      intellect: -2
+      spirit: -2
+    racial_spells:
+      - 90420                       # Pack Hunter (Passive)
+      - 90421                       # Feral Frenzy (Active)
     skills:
       - { skill: 109, rank: 300, comment: "Language: Orcish" }
       - { skill: 98,  rank: 300, comment: "Language: Common (cross-faction Family Guild)" }
