@@ -1,0 +1,17 @@
+# Optional custom classes (client ChrClasses.dbc). Leave "classes: []" for none.
+#
+# Each entry copies an existing class and gives it a new id and name.
+# IMPORTANT: this only adds the class's row to the client patch. A playable
+# custom class also needs skill lines, talents, starting spells and server
+# setup. Those are Phase 3 work; see README.md "Adding a custom class".
+#
+# Keys: id, clone_from, name, filename, display_power, flags, spell_class_set,
+#       raw_fields: {index: value}
+#
+# Example (commented out so it is not built):
+# classes:
+#   - id: 12
+#     clone_from: 8           # Mage
+#     name: "Lampwright"
+#     filename: "LAMPWRIGHT"
+classes: []

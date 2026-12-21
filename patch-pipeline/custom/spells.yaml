@@ -1,0 +1,67 @@
+# Declarative custom spells. Each entry clones an existing Spell.dbc row.
+spells:
+  - id: 90001            # high custom ID; build fails if already used
+    clone_from: 133      # Fireball (Rank 1)
+    name: Flare
+    rank: Rank 1
+    description: "Hurls a bright flare at the enemy, causing $s1 Fire damage."
+    tooltip: ""
+    effects:
+      - index: 0
+        base_points: 19  # in-game damage = base_points + 1 .. base_points + die_sides
+        die_sides: 9
+
+  # Overlord-style Fireball (Phase 1 test; later replaces stock 133).
+  # Spell.dbc has only 3 effect slots, so the explosion lives in hidden 90003:
+  #   90002: eff0 direct hit, eff1 empty, eff2 TRIGGER_SPELL 90003 on hit.
+  #   The main target is inside the explosion: it takes explosion damage and exactly one burn.
+  #   90003: eff0 AoE fire damage, eff1 AoE burn, centred on the struck target.
+  - id: 90002
+    clone_from: 133
+    name: Fireball
+    rank: Overlord
+    description: "Hurls a fiery ball that causes $s1 Fire damage. On impact it explodes, dealing $90003s1 Fire damage to all enemies within $90003a1 yards and setting them aflame for $90003o2 Fire damage over $90003d."
+    tooltip: ""           # no aura on 90002; the burn tooltip comes from 90003
+    visual: 4921          # NPC/Onyxia-style Fireball (18392) projectile + impact
+    icon: 185
+    effects:
+      - index: 0          # SCHOOL_DAMAGE, TARGET_UNIT_TARGET_ENEMY (stock)
+        effect: 2
+        target_a: 6
+      - index: 1          # cleared: the only burn comes from 90003 eff1 (area incl. main target)
+        clear: true
+      - index: 2          # TRIGGER_SPELL -> explosion, fires when the missile hits
+        clear: true
+        effect: 64
+        target_a: 6
+        trigger_spell: 90003
+    bonus: {direct: 0.123, dot: 0}   # same as stock 133 in AzerothCore spell_bonus_data
+
+  - id: 90003
+    clone_from: 133
+    name: Fireball Explosion
+    rank: ""
+    description: "Fire damage to all nearby enemies and sets them aflame."
+    tooltip: "$s2 Fire damage every $t2 seconds."
+    casting_time_index: 1   # instant
+    speed: 0                # no projectile; 90002's missile already travelled
+    mana_cost: 0
+    recovery_time: 0
+    start_recovery_category: 0
+    start_recovery_time: 0
+    visual: 0               # 90002's 4921 impact provides the boom
+    raw_fields: {209: 0, 210: 0, 211: 0}   # clear SpellFamilyFlags so Fireball talents/Hot Streak don't proc off the explosion
+    effects:
+      - index: 0            # AoE SCHOOL_DAMAGE at target's position
+        effect: 2
+        target_a: 53        # TARGET_DEST_TARGET_ENEMY
+        target_b: 16        # TARGET_UNIT_DEST_AREA_ENEMY
+        radius_index: 13    # 10 yd in stock SpellRadius.dbc (unverified on this client)
+        base_points: 6      # 7-11 damage at rank 1
+        die_sides: 5
+      - index: 1            # AoE burn, same aura/values as stock Fireball's DoT
+        copy_from_index: 1
+        target_a: 53
+        target_b: 16
+        radius_index: 13
+    bonus: {direct: 0.123, dot: 0}
