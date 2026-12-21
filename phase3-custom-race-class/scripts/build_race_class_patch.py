@@ -1,12 +1,17 @@
 #!/usr/bin/env python3
-"""Build Phase 3 client/server DBCs, UI staging, Patch-B.MPQ, and spell_dbc SQL.
+"""Build Phase 3 client/server DBCs, UI staging, Patch-Z.MPQ, and spell_dbc SQL.
 
 Reads local extracted WotLK 3.3.5a (build 12340) DBCs from --dbc-dir (never modifies
-them and never commits them), applies config/{races,classes,spells}.yaml, writes
-patched DBCs into <out>/stage/DBFilesClient/, copies client-ui/Interface/, emits
-spell_dbc SQL, and optionally packs <out>/Patch-B.MPQ via mpqcli.
+them and never commits them), optionally overlays HD base DBCs from --overlay-dbc-dir
+(e.g., Project Reforged patch-A/patch-C DBCs), applies config/{races,classes,spells}.yaml,
+optionally wires full-armor Cataclysm Goblin (ID 9) & Worgen (ID 27) models from
+--worgoblin-dbc-dir (filtering any missing CharSections textures against
+--worgoblin-assets-dir) and retail HD creature displays from --retail-creatures-config,
+writes patched DBCs into <out>/stage/DBFilesClient/, copies client-ui/Interface/,
+emits spell_dbc SQL, and optionally packs <out>/Patch-Z.MPQ via mpqcli.
 """
 import argparse
+import json
 import os
 import shutil
 import struct
@@ -34,6 +39,32 @@ MIN_CUSTOM_SPELL_ID = 90000
 STARTER_CLASS_SKILLS = {415, 136, 173, 228, 95, 162}
 STARTER_RACE_SKILLS = {109, 98}
 
+# Worgoblin full-armor model constants (mod-worgoblin maps Worgen to Race ID 12,
+# which collides with FamilyGuild's Duskborn; we cleanly renumber Worgen 12 -> 27).
+WORGOBLIN_SRC_GOBLIN_RACE = 9
+WORGOBLIN_SRC_WORGEN_RACE = 12
+FAMILYGUILD_GOBLIN_RACE = 9
+FAMILYGUILD_WORGEN_RACE = 27
+WORGOBLIN_MODEL_IDS = (831, 832, 3141, 3142)
+WORGOBLIN_DISPLAY_IDS = (6894, 6895, 29422, 29423)
+WORGOBLIN_RACE_MAP = {
+    WORGOBLIN_SRC_GOBLIN_RACE: FAMILYGUILD_GOBLIN_RACE,
+    WORGOBLIN_SRC_WORGEN_RACE: FAMILYGUILD_WORGEN_RACE,
+}
+WORGOBLIN_CHR_OVERRIDES = {
+    FAMILYGUILD_GOBLIN_RACE: {
+        "male_display_id": 6894,
+        "female_display_id": 6895,
+        "client_prefix": "Go",
+        "client_file_string": "Goblin",
+    },
+    FAMILYGUILD_WORGEN_RACE: {
+        "male_display_id": 29422,
+        "female_display_id": 29423,
+        "client_prefix": "Wo",
+        "client_file_string": "Worgen",
+    },
+}
 
 # Exact AzerothCore 2a2211cd8 spell_dbc column typing (234 columns):
 SPELL_FLOAT_COLS = {
@@ -66,7 +97,40 @@ def _fmt_spell_col(idx, v, dbc):
     return str(v & 0xFFFFFFFF)
 
 
-def patch_chr_races(dbc, races_cfg):
+def _index_asset_files(assets_dir):
+    """Build a lowercase backslash-normalized set of relative file paths under assets_dir."""
+    files = set()
+    for dp, _, fns in os.walk(assets_dir):
+        for fn in fns:
+            rel = os.path.relpath(os.path.join(dp, fn), assets_dir).replace("/", "\\").lower()
+            files.add(rel)
+    return files
+
+
+def _resolve_source_dbc(fname, dbc_dir, overlay_dbc_dir=None, fallback_dbc_dir=None):
+    """Resolve source DBC path in priority order: overlay -> base -> fallback."""
+    for d in (overlay_dbc_dir, dbc_dir, fallback_dbc_dir):
+        if d:
+            p = os.path.join(d, fname)
+            if os.path.exists(p):
+                return p
+    return None
+
+
+def patch_chr_races(dbc, races_cfg, worgoblin_enabled=False, retail_creatures=None):
+    retail_by_race = {}
+    if retail_creatures:
+        for m in retail_creatures.get("models", []):
+            rid = m.get("race_id")
+            if rid is None:
+                continue
+            entry = retail_by_race.setdefault(int(rid), {})
+            for g in m.get("genders", []):
+                if g == "male":
+                    entry["male_display_id"] = int(m["display_info_id"])
+                elif g == "female":
+                    entry["female_display_id"] = int(m["display_info_id"])
+
     added = []
     for race in races_cfg["races"]:
         rid = int(race["id"])
@@ -76,15 +140,34 @@ def patch_chr_races(dbc, races_cfg):
             src = dbc.find(10 if int(race["alliance"]) == 1 else 1)
         if src is None:
             raise SystemExit(f"ChrRaces.dbc: clone_from_race {race['clone_from_race']} not found")
+
+        male_disp = int(race["male_display_id"])
+        female_disp = int(race["female_display_id"])
+        prefix = race["client_prefix"]
+        file_str = race["client_file_string"]
+
+        if worgoblin_enabled and rid in WORGOBLIN_CHR_OVERRIDES:
+            ov = WORGOBLIN_CHR_OVERRIDES[rid]
+            male_disp = ov["male_display_id"]
+            female_disp = ov["female_display_id"]
+            prefix = ov["client_prefix"]
+            file_str = ov["client_file_string"]
+
+        if rid in retail_by_race:
+            if "male_display_id" in retail_by_race[rid]:
+                male_disp = retail_by_race[rid]["male_display_id"]
+            if "female_display_id" in retail_by_race[rid]:
+                female_disp = retail_by_race[rid]["female_display_id"]
+
         rec = list(src)
         rec[0] = rid
         rec[1] = int(race["flags"])
         rec[2] = int(race["faction_id"])
-        rec[4] = int(race["male_display_id"])
-        rec[5] = int(race["female_display_id"])
-        rec[6] = dbc.add_string(race["client_prefix"])
+        rec[4] = male_disp
+        rec[5] = female_disp
+        rec[6] = dbc.add_string(prefix)
         rec[7] = int(race["base_language"])
-        rec[11] = dbc.add_string(race["client_file_string"])
+        rec[11] = dbc.add_string(file_str)
         rec[12] = int(race["cinematic_sequence_id"])
         rec[13] = int(race["alliance"])
         rec[14] = dbc.add_string(race["name"])
@@ -143,7 +226,7 @@ RACE_LOCKED_SKILLS = {
 
 
 def patch_char_base_info(dbc, races_cfg, classes_cfg):
-    """Any race can be any class: every (race, class) pair of the 11 x 11 grid."""
+    """Any race can be any class: every (race, class) pair of the 22 x 15 grid."""
     existing = {(r[0], r[1]) for r in dbc.records}
     added = 0
     for rid in ALL_PLAYABLE_RACES:
@@ -156,14 +239,7 @@ def patch_char_base_info(dbc, races_cfg, classes_cfg):
 
 
 def patch_char_start_outfit(dbc, races_cfg, classes_cfg):
-    """Give every (race, class, gender) a starting outfit.
-
-    Template choice, in order:
-      1. the same race with the template class (Runecaster -> Mage, since Runecaster is a cloth caster)
-      2. Duskborn -> Blood Elf of that class (Duskborn uses the Blood Elf look)
-      3. any race of that class, same gender
-      4. same race Mage, then same race Warrior, then any Mage / Warrior
-    """
+    """Give every (race, class, gender) a starting outfit."""
     custom_race_clone = {int(r["id"]): int(r["clone_from_race"]) for r in races_cfg["races"]}
     custom_clone = {int(c["id"]): int(c["clone_from_class"]) for c in classes_cfg["classes"]}
 
@@ -214,23 +290,34 @@ def patch_char_start_outfit(dbc, races_cfg, classes_cfg):
     return added
 
 
-def patch_char_sections(dbc, races_cfg):
+def patch_char_sections(dbc, races_cfg, worgoblin_cs=None, asset_files=None):
+    """Patch CharSections.dbc for all custom races.
+
+    When worgoblin_cs (loaded from --worgoblin-dbc-dir) is provided, Goblin (9) and
+    Worgen (renumbered 12 -> 27) are imported from worgoblin_cs instead of stock/cloned
+    rows. If asset_files (from --worgoblin-assets-dir) is provided, every non-empty
+    texture path in columns 4, 5, 6 is strictly verified against asset_files and rows
+    referencing missing BLP files are dropped so character creation never renders blank
+    or green textures. Duskborn (12) is never touched by Worgoblin import.
+    """
     added = 0
+    filtered = 0
+    worgoblin_targets = set(WORGOBLIN_RACE_MAP.values()) if worgoblin_cs is not None else set()
+
     for race in races_cfg["races"]:
         rid = int(race["id"])
+        if rid in worgoblin_targets:
+            continue
         src_rid = int(race["clone_from_race"])
         mode = race.get("char_sections_mode", "clone")
 
         if mode == "keep_playable":
             own_rows = [r for r in dbc.records if r[1] == rid]
             if own_rows:
-                # Keep native 3.3.5a textures (Goblin, Naga/Lizardfolk, Skeleton, Vrykul, Taunka)
-                # and clear NPC-only bit (0x8) while setting playable bit (0x1).
                 for r in own_rows:
                     r[7] = (r[7] & ~0x8) | 0x1
                     added += 1
                 continue
-            # Fallback for synthetic test DBCs without stock NPC race rows
             src_rid = 10 if int(race["alliance"]) == 1 else 1
 
         # Replace existing rows for rid (e.g., Fel Orc on Race 12) with clones of src_rid
@@ -242,31 +329,146 @@ def patch_char_sections(dbc, races_cfg):
             rec[0] = next_id
             rec[1] = rid
             if mode == "clone_unlock_npc" and (rec[7] & 0x8):
-                # Unlock built-in NPC skin variants (e.g. Darkfallen / Frostborn) for character creation
                 rec[7] = (rec[7] & ~0x8) | 0x1
             elif mode == "clone_unlock_dk" and (rec[7] & 0x4):
-                # Unlock dark/ashen DK skins for all classes on Dark Elf
                 rec[7] = (rec[7] & ~0x4) | 0x1
             dbc.records.append(rec)
             next_id += 1
+            added += 1
+
+    if worgoblin_cs is not None:
+        # Remove existing rows ONLY for Goblin (9) and Worgen (27) — Duskborn (12) stays intact!
+        dbc.records = [r for r in dbc.records if r[1] not in worgoblin_targets]
+        next_id = dbc.max_id(0) + 1
+        for src_rid, dst_rid in WORGOBLIN_RACE_MAP.items():
+            for sr in worgoblin_cs.records:
+                if sr[1] != src_rid:
+                    continue
+                texs = [worgoblin_cs.get_string(sr[c]) for c in (4, 5, 6)]
+                if asset_files is not None:
+                    if not all((not t) or (t.lower() in asset_files) for t in texs):
+                        filtered += 1
+                        continue
+                rec = list(sr)
+                rec[0] = next_id
+                rec[1] = dst_rid
+                rec[4] = dbc.add_string(texs[0])
+                rec[5] = dbc.add_string(texs[1])
+                rec[6] = dbc.add_string(texs[2])
+                dbc.records.append(rec)
+                next_id += 1
+                added += 1
+
+    return added, filtered
+
+
+def patch_creature_model_data(dbc, worgoblin_cmd=None, retail_creatures=None):
+    """Import Worgoblin full-armor models (831/832/3141/3142) and optional retail HD models."""
+    updated = 0
+    if worgoblin_cmd is not None:
+        for mid in WORGOBLIN_MODEL_IDS:
+            sr = worgoblin_cmd.find(mid)
+            if sr is None:
+                raise SystemExit(f"Worgoblin CreatureModelData.dbc missing ModelID {mid}")
+            rec = list(sr)
+            rec[2] = dbc.add_string(worgoblin_cmd.get_string(sr[2]))
+            existing = dbc.find(mid)
+            if existing is not None:
+                dbc.records[dbc.records.index(existing)] = rec
+            else:
+                dbc.records.append(rec)
+            updated += 1
+
+    if retail_creatures is not None:
+        for m in retail_creatures.get("models", []):
+            mid = int(m["model_data_id"])
+            clone_id = int(m["clone_from_model_id"])
+            src = dbc.find(clone_id)
+            if src is None:
+                src = dbc.records[0] if dbc.records else [0] * dbc.fields
+            rec = list(src)
+            rec[0] = mid
+            rec[2] = dbc.add_string(m["model_path"])
+            existing = dbc.find(mid)
+            if existing is not None:
+                dbc.records[dbc.records.index(existing)] = rec
+            else:
+                dbc.records.append(rec)
+            updated += 1
+    return updated
+
+
+def patch_creature_display_info(dbc, worgoblin_cdi=None, retail_creatures=None):
+    """Import Worgoblin displays (6894/6895/29422/29423) and optional retail HD displays."""
+    updated = 0
+    if worgoblin_cdi is not None:
+        for did in WORGOBLIN_DISPLAY_IDS:
+            sr = worgoblin_cdi.find(did)
+            if sr is None:
+                raise SystemExit(f"Worgoblin CreatureDisplayInfo.dbc missing DisplayID {did}")
+            rec = list(sr)
+            rec[3] = 0  # ExtendedDisplayInfoID = 0 for full-armor playable models
+            for col in (6, 7, 8, 11):
+                rec[col] = dbc.add_string(worgoblin_cdi.get_string(sr[col]))
+            existing = dbc.find(did)
+            if existing is not None:
+                dbc.records[dbc.records.index(existing)] = rec
+            else:
+                dbc.records.append(rec)
+            updated += 1
+
+    if retail_creatures is not None:
+        for m in retail_creatures.get("models", []):
+            did = int(m["display_info_id"])
+            clone_id = int(m["clone_from_display_id"])
+            src = dbc.find(clone_id)
+            if src is None:
+                src = dbc.records[0] if dbc.records else [0] * dbc.fields
+            rec = list(src)
+            rec[0] = did
+            rec[1] = int(m["model_data_id"])
+            rec[3] = 0  # ExtendedDisplayInfoID = 0
+            slots = list(m.get("slot_textures", ["", "", ""])) + ["", "", ""]
+            rec[6] = dbc.add_string(slots[0])
+            rec[7] = dbc.add_string(slots[1])
+            rec[8] = dbc.add_string(slots[2])
+            rec[11] = dbc.add_string("")
+            existing = dbc.find(did)
+            if existing is not None:
+                dbc.records[dbc.records.index(existing)] = rec
+            else:
+                dbc.records.append(rec)
+            updated += 1
+    return updated
+
+
+def patch_worgoblin_race_table(dbc, worgoblin_dbc, race_col, id_col=0, string_cols=()):
+    """Import Goblin (9) and renumbered Worgen (12 -> 27) rows into a customization DBC.
+
+    Never touches Duskborn (Race ID 12) in the target DBC.
+    """
+    target_races = set(WORGOBLIN_RACE_MAP.values())
+    dbc.records = [r for r in dbc.records if r[race_col] not in target_races]
+    next_id = (dbc.max_id(id_col) + 1) if id_col is not None else None
+    added = 0
+    for src_rid, dst_rid in WORGOBLIN_RACE_MAP.items():
+        for sr in worgoblin_dbc.records:
+            if sr[race_col] != src_rid:
+                continue
+            rec = list(sr)
+            if id_col is not None:
+                rec[id_col] = next_id
+                next_id += 1
+            rec[race_col] = dst_rid
+            for sc in string_cols:
+                rec[sc] = dbc.add_string(worgoblin_dbc.get_string(sr[sc]))
+            dbc.records.append(rec)
             added += 1
     return added
 
 
 def patch_skill_race_class_info(dbc, races_cfg, classes_cfg):
-    """Open class, weapon, armor and profession skills to all 11 races and custom classes.
-
-    - RaceMask: for every row that is not a racial/language/racial-mount skill and that
-      allows at least one stock playable race, add all 11 playable race bits (incl. Duskborn 2048).
-    - ClassMask:
-      - Runecaster (ID 10, bit 512): rows that include Mage (bit 128), except Mage talent trees
-        (Arcane 237, Fire 8, Frost 6).
-      - Bard (ID 12, bit 2048): Bard weapon/armor/riding/defense skills (Cloth 415, Leather 414,
-        Swords 43, Daggers 173, Maces 54, Bows 45, Crossbows 226, Wands 228, Staves 136,
-        Defense 95, Unarmed 162, Riding 762) plus shared profession/secondary skills (rows allowing both
-        Warrior and Mage).
-    Returns the number of rows changed.
-    """
+    """Open class, weapon, armor and profession skills to all 22 races and 15 classes."""
     warrior_bit = 1 << (1 - 1)
     mage_bit = 1 << (8 - 1)
     custom_ids = {int(c["id"]) for c in classes_cfg["classes"]}
@@ -355,19 +557,47 @@ def patch_spells(dbc, spells_cfg):
 
 
 def spell_sql_for(new_rows):
+    bt = chr(96)
     out = ["-- Generated by phase3-custom-race-class/scripts/build_race_class_patch.py"]
     for rec, dbc in new_rows:
         vals = [_fmt_spell_col(idx, v, dbc) for idx, v in enumerate(rec)]
-        out.append(f"DELETE FROM `spell_dbc` WHERE `ID` = {rec[0]};")
-        out.append(f"INSERT INTO `spell_dbc` VALUES ({', '.join(vals)});")
+        out.append(f"DELETE FROM {bt}spell_dbc{bt} WHERE {bt}ID{bt} = {rec[0]};")
+        out.append(f"INSERT INTO {bt}spell_dbc{bt} VALUES ({', '.join(vals)});")
     return "\n".join(out) + "\n"
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description="Build Phase 3 custom race/class DBCs and Patch-B.MPQ")
+    ap = argparse.ArgumentParser(description="Build Phase 3 custom race/class DBCs and Patch-Z.MPQ")
     ap.add_argument("--dbc-dir", required=True, help="Directory containing extracted 3.3.5a source DBCs")
+    ap.add_argument(
+        "--overlay-dbc-dir",
+        default=None,
+        help="Optional HD base DBC directory (e.g. Project Reforged patch-A/patch-C DBCs) layered over --dbc-dir before FamilyGuild patches",
+    )
+    ap.add_argument(
+        "--worgoblin-dbc-dir",
+        default=None,
+        help="Optional mod-worgoblin DBFilesClient dir to wire full-armor Goblin (ID 9) & Worgen (ID 27) models",
+    )
+    ap.add_argument(
+        "--worgoblin-assets-dir",
+        default=None,
+        help="Optional staged DBC-free Worgoblin assets dir used to strictly filter missing CharSections BLP textures",
+    )
+    ap.add_argument(
+        "--enable-retail-creatures",
+        action="store_true",
+        help="Wire Patch-R.MPQ retail HD creature displays for Murloc (26), Skeleton (15), Vrykul (16), and Lizardfolk (13)",
+    )
+    ap.add_argument(
+        "--retail-creatures-config",
+        default=None,
+        help="Path to retail_creatures.json (defaults to <config-dir>/retail_creatures.json when --enable-retail-creatures is set)",
+    )
     ap.add_argument("--config-dir", default=os.path.join(ROOT, "config"))
     ap.add_argument("--out", default=os.path.join(ROOT, "build"))
+    ap.add_argument("--patch-name", default="Patch-Z.MPQ", help="Output MPQ filename inside --out (default Patch-Z.MPQ)")
+    ap.add_argument("--output", default=None, help="Explicit output MPQ path (overrides --out/--patch-name)")
     ap.add_argument("--sql-out", default=os.path.join(ROOT, "build", "04_spell_dbc_phase3.sql"))
     ap.add_argument("--mpqcli", default=shutil.which("mpqcli") or os.path.join(ROOT, "tools", "mpqcli"))
     ap.add_argument("--no-mpq", action="store_true", help="Skip MPQ packing (stage files only)")
@@ -381,28 +611,49 @@ def main(argv=None):
     with open(os.path.join(a.config_dir, "spells.yaml")) as fh:
         spells_cfg = yaml.safe_load(fh)
 
+    worgoblin_enabled = bool(a.worgoblin_dbc_dir)
+    asset_files = _index_asset_files(a.worgoblin_assets_dir) if a.worgoblin_assets_dir else None
+
+    retail_creatures = None
+    if a.enable_retail_creatures or a.retail_creatures_config:
+        rc_path = a.retail_creatures_config or os.path.join(a.config_dir, "retail_creatures.json")
+        with open(rc_path, encoding="utf-8") as fh:
+            retail_creatures = json.load(fh)
+
     stage_dbc = os.path.join(a.out, "stage", "DBFilesClient")
     os.makedirs(stage_dbc, exist_ok=True)
 
     summary = {}
+    worg_cs = None
+    if worgoblin_enabled:
+        wcs_path = os.path.join(a.worgoblin_dbc_dir, "CharSections.dbc")
+        if os.path.exists(wcs_path):
+            worg_cs = DBC.load(wcs_path, fmt=DBC_FORMATS["CharSections.dbc"][0])
+
+    def _run_char_sections(d):
+        added, filtered = patch_char_sections(d, races_cfg, worgoblin_cs=worg_cs, asset_files=asset_files)
+        if filtered:
+            return f"+{added} rows (filtered {filtered} missing-texture rows)"
+        return f"+{added} rows/updates"
+
     handlers = [
-        ("ChrRaces.dbc", lambda d: patch_chr_races(d, races_cfg)),
+        ("ChrRaces.dbc", lambda d: patch_chr_races(d, races_cfg, worgoblin_enabled=worgoblin_enabled, retail_creatures=retail_creatures)),
         ("ChrClasses.dbc", lambda d: patch_chr_classes(d, classes_cfg)),
         ("CharBaseInfo.dbc", lambda d: patch_char_base_info(d, races_cfg, classes_cfg)),
         ("CharStartOutfit.dbc", lambda d: patch_char_start_outfit(d, races_cfg, classes_cfg)),
-        ("CharSections.dbc", lambda d: patch_char_sections(d, races_cfg)),
+        ("CharSections.dbc", _run_char_sections),
         ("SkillRaceClassInfo.dbc", lambda d: patch_skill_race_class_info(d, races_cfg, classes_cfg)),
         ("Spell.dbc", lambda d: patch_spells(d, spells_cfg)),
     ]
 
     spell_rows = []
     for fname, fn in handlers:
-        src_path = os.path.join(a.dbc_dir, fname)
-        if not os.path.exists(src_path):
+        src_path = _resolve_source_dbc(fname, a.dbc_dir, overlay_dbc_dir=a.overlay_dbc_dir)
+        if src_path is None:
             if a.allow_partial:
                 summary[fname] = "SKIPPED (not in --dbc-dir)"
                 continue
-            raise SystemExit(f"Missing required source DBC: {src_path}")
+            raise SystemExit(f"Missing required source DBC: {os.path.join(a.dbc_dir, fname)}")
         fmt, _ = DBC_FORMATS[fname]
         dbc = DBC.load(src_path, fmt=fmt)
         res = fn(dbc)
@@ -412,8 +663,58 @@ def main(argv=None):
             summary[fname] = f"+{len(res)} spells"
         elif isinstance(res, list):
             summary[fname] = f"IDs {res}"
+        elif isinstance(res, str):
+            summary[fname] = res
         else:
             summary[fname] = f"+{res} rows/updates"
+
+    # Extra model-pack DBCs (CreatureModelData, CreatureDisplayInfo, and Worgoblin customization tables)
+    if worgoblin_enabled or retail_creatures is not None:
+        worg_cmd = None
+        worg_cdi = None
+        if worgoblin_enabled:
+            p_cmd = os.path.join(a.worgoblin_dbc_dir, "CreatureModelData.dbc")
+            p_cdi = os.path.join(a.worgoblin_dbc_dir, "CreatureDisplayInfo.dbc")
+            if os.path.exists(p_cmd):
+                worg_cmd = DBC.load(p_cmd, fmt=DBC_FORMATS["CreatureModelData.dbc"][0])
+            if os.path.exists(p_cdi):
+                worg_cdi = DBC.load(p_cdi, fmt=DBC_FORMATS["CreatureDisplayInfo.dbc"][0])
+
+        for fname, patch_fn in (
+            ("CreatureModelData.dbc", lambda d: patch_creature_model_data(d, worgoblin_cmd=worg_cmd, retail_creatures=retail_creatures)),
+            ("CreatureDisplayInfo.dbc", lambda d: patch_creature_display_info(d, worgoblin_cdi=worg_cdi, retail_creatures=retail_creatures)),
+        ):
+            src_path = _resolve_source_dbc(fname, a.dbc_dir, overlay_dbc_dir=a.overlay_dbc_dir, fallback_dbc_dir=a.worgoblin_dbc_dir)
+            if src_path is None:
+                if a.allow_partial:
+                    summary[fname] = "SKIPPED (not found)"
+                    continue
+                raise SystemExit(f"Missing required model-pack DBC: {fname}")
+            dbc = DBC.load(src_path, fmt=DBC_FORMATS[fname][0])
+            cnt = patch_fn(dbc)
+            dbc.save(os.path.join(stage_dbc, fname))
+            summary[fname] = f"+{cnt} model/display updates"
+
+    if worgoblin_enabled:
+        barber_str_cols = tuple(range(2, 18)) + tuple(range(19, 35))
+        custom_tables = [
+            ("CharHairGeosets.dbc", 1, 0, ()),
+            ("CharHairTextures.dbc", 1, 0, ()),
+            ("CharacterFacialHairStyles.dbc", 0, None, ()),
+            ("BarberShopStyle.dbc", 37, 0, barber_str_cols),
+        ]
+        for fname, race_col, id_col, str_cols in custom_tables:
+            wpath = os.path.join(a.worgoblin_dbc_dir, fname)
+            if not os.path.exists(wpath):
+                summary[fname] = "SKIPPED (not in --worgoblin-dbc-dir)"
+                continue
+            src_path = _resolve_source_dbc(fname, a.dbc_dir, overlay_dbc_dir=a.overlay_dbc_dir, fallback_dbc_dir=a.worgoblin_dbc_dir)
+            fmt = DBC_FORMATS[fname][0]
+            dbc = DBC.load(src_path, fmt=fmt)
+            wdbc = DBC.load(wpath, fmt=fmt)
+            cnt = patch_worgoblin_race_table(dbc, wdbc, race_col=race_col, id_col=id_col, string_cols=str_cols)
+            dbc.save(os.path.join(stage_dbc, fname))
+            summary[fname] = f"+{cnt} Goblin/Worgen rows (Worgen 12->27)"
 
     os.makedirs(os.path.dirname(os.path.abspath(a.sql_out)), exist_ok=True)
     with open(a.sql_out, "w", encoding="utf-8") as fh:
@@ -426,8 +727,9 @@ def main(argv=None):
             shutil.rmtree(ui_dst)
         shutil.copytree(ui_src, ui_dst)
 
+    mpq_path = a.output or os.path.join(a.out, a.patch_name)
     if not a.no_mpq:
-        mpq_path = os.path.join(a.out, "Patch-B.MPQ")
+        os.makedirs(os.path.dirname(os.path.abspath(mpq_path)), exist_ok=True)
         if os.path.exists(mpq_path):
             os.remove(mpq_path)
         subprocess.run(
@@ -440,6 +742,8 @@ def main(argv=None):
         print(f"  {k}: {v}")
     print(f"  spell_dbc SQL: {a.sql_out}")
     print(f"  staged dir:    {os.path.join(a.out, 'stage')}")
+    if not a.no_mpq:
+        print(f"  output MPQ:    {mpq_path}")
 
 
 if __name__ == "__main__":

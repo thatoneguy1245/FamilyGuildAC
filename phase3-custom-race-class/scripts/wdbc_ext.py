@@ -1,9 +1,11 @@
 """Extended WDBC (WoW 3.3.5a build 12340) binary reader/writer.
 
 Unlike the minimal uint32-only wdbc.py, this module also handles packed/mixed
-WDBC layouts required for custom races and classes:
+WDBC layouts required for custom races, classes, and HD model packs:
   - Standard uint32 DBCs: ChrRaces (69I), ChrClasses (60I), CharSections (10I),
-    SkillRaceClassInfo (8I), Spell (234I)
+    SkillRaceClassInfo (8I), Spell (234I), CreatureModelData (28I),
+    CreatureDisplayInfo (16I), CharHairGeosets (6I), CharHairTextures (8I),
+    CharacterFacialHairStyles (8I), BarberShopStyle (40I)
   - CharBaseInfo.dbc:     2 uint8 fields  (fmt="<2B", record_size=2)
   - CharStartOutfit.dbc:  77 mixed fields (fmt="<I4B72i", record_size=296)
 """
@@ -17,6 +19,12 @@ DBC_FORMATS = {
     "CharSections.dbc": ("<10I", 10),
     "SkillRaceClassInfo.dbc": ("<8I", 8),
     "Spell.dbc": ("<234I", 234),
+    "CreatureModelData.dbc": ("<28I", 28),
+    "CreatureDisplayInfo.dbc": ("<16I", 16),
+    "CharHairGeosets.dbc": ("<6I", 6),
+    "CharHairTextures.dbc": ("<8I", 8),
+    "CharacterFacialHairStyles.dbc": ("<8I", 8),
+    "BarberShopStyle.dbc": ("<40I", 40),
 }
 
 

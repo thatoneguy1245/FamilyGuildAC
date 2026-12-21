@@ -44,7 +44,7 @@ type Manifest struct {
 }
 
 // Only custom letter patches are ever written or deleted.
-var customPatch = regexp.MustCompile(`(?i)^(Data/)?(enUS/)?patch(-enUS)?-[a-z]\.mpq$`)
+var customPatch = regexp.MustCompile(`(?i)^(Data/)?(enUS/)?patch(-enUS)?-[4-9a-z]\.mpq$`)
 
 func LoadConfig(p string) (*Config, error) {
 	b, err := os.ReadFile(p)

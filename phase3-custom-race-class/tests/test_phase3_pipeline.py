@@ -515,5 +515,221 @@ class TestPhase3Pipeline(unittest.TestCase):
         self.assertFalse(os.path.exists(os.path.join(self.out_dir, "stage", "DBFilesClient", "CharBaseInfo.dbc")))
 
 
+
+
+class TestModelPacksPipeline(unittest.TestCase):
+    """Tests for Worgoblin renumbering (12->27), missing-texture filtering,
+    Reforged base-DBC overlay, retail HD creatures, and Patch-Z.MPQ layering."""
+
+    def _build_synthetic_env(self, tmp):
+        stock_dir = os.path.join(tmp, "stock")
+        overlay_dir = os.path.join(tmp, "overlay")
+        worg_dir = os.path.join(tmp, "worg")
+        assets_dir = os.path.join(tmp, "assets")
+        for d in (stock_dir, overlay_dir, worg_dir, assets_dir):
+            os.makedirs(d, exist_ok=True)
+
+        # Synthetic ChrRaces (1..8, 10, 11)
+        chr_races = DBC("<69I", 69, [])
+        for rid in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 16, 19):
+            r = [0] * 69
+            r[0] = rid
+            r[4] = 49 + rid
+            r[5] = 50 + rid
+            r[6] = chr_races.add_string(f"R{rid}")
+            r[11] = chr_races.add_string(f"Race{rid}")
+            r[14] = chr_races.add_string(f"Race{rid}")
+            chr_races.records.append(r)
+        chr_races.save(os.path.join(stock_dir, "ChrRaces.dbc"))
+
+        # Synthetic ChrClasses (1..9, 11)
+        chr_classes = DBC("<60I", 60, [])
+        for cid in (1, 2, 3, 4, 5, 6, 7, 8, 9, 11):
+            r = [0] * 60
+            r[0] = cid
+            r[4] = chr_classes.add_string(f"Class{cid}")
+            chr_classes.records.append(r)
+        chr_classes.save(os.path.join(stock_dir, "ChrClasses.dbc"))
+
+        # Synthetic CharBaseInfo
+        DBC("<2B", 2, [[1, 1], [10, 8]]).save(os.path.join(stock_dir, "CharBaseInfo.dbc"))
+
+        # Synthetic CharStartOutfit
+        outfits = []
+        oid = 1
+        for rid in (1, 10):
+            for cid in (1, 8):
+                for g in (0, 1):
+                    rec = [0] * 77
+                    rec[0], rec[1], rec[2], rec[3] = oid, rid, cid, g
+                    outfits.append(rec)
+                    oid += 1
+        DBC("<I4B72i", 77, outfits).save(os.path.join(stock_dir, "CharStartOutfit.dbc"))
+
+        # Synthetic CharSections (stock + overlay marker row on Race 1 to prove overlay wins)
+        cs_stock = DBC("<10I", 10, [])
+        for idx, rid in enumerate((1, 2, 3, 4, 10, 11), start=1):
+            rec = [idx, rid, 0, 0, cs_stock.add_string(f"stock_r{rid}.blp"), 0, 0, 1, 0, 0]
+            cs_stock.records.append(rec)
+        cs_stock.save(os.path.join(stock_dir, "CharSections.dbc"))
+
+        cs_overlay = DBC("<10I", 10, [])
+        for idx, rid in enumerate((1, 2, 3, 4, 10, 11), start=1):
+            rec = [idx, rid, 0, 0, cs_overlay.add_string(f"reforged_hd_r{rid}.blp"), 0, 0, 1, 0, 0]
+            cs_overlay.records.append(rec)
+        cs_overlay.save(os.path.join(overlay_dir, "CharSections.dbc"))
+
+        # Synthetic SkillRaceClassInfo
+        srci = DBC("<8I", 8, [[1, 415, 1791, (1 << 0) | (1 << 7), 0, 0, 0, 0]])
+        srci.save(os.path.join(stock_dir, "SkillRaceClassInfo.dbc"))
+
+        # Synthetic Spell.dbc (not needed with --allow-partial, skip for speed)
+
+        # Synthetic CreatureModelData & CreatureDisplayInfo in worg_dir
+        cmd = DBC("<28I", 28, [])
+        for mid, mpath in (
+            (31, "Creature\\Murloc\\Murloc.mdx"),
+            (831, "Character\\Goblin\\Male\\GoblinMale.mdx"),
+            (832, "Character\\Goblin\\Female\\GoblinFemale.mdx"),
+            (2353, "Creature\\Naga\\NagaMale.mdx"),
+            (2369, "Creature\\Skeleton\\Skeleton.mdx"),
+            (2594, "Creature\\Vrykul\\VrykulMale.mdx"),
+            (2595, "Creature\\Vrykul\\VrykulFemale.mdx"),
+            (3141, "Character\\Worgen\\Male\\WorgenMale.mdx"),
+            (3142, "Character\\Worgen\\Female\\WorgenFemale.mdx"),
+        ):
+            r = [0] * 28
+            r[0] = mid
+            r[1] = 4
+            r[2] = cmd.add_string(mpath)
+            cmd.records.append(r)
+        cmd.save(os.path.join(worg_dir, "CreatureModelData.dbc"))
+
+        cdi = DBC("<16I", 16, [])
+        for did, mid in (
+            (441, 31), (6894, 831), (6895, 832),
+            (17402, 2353), (17578, 2369), (21685, 2594), (21686, 2595),
+            (29422, 3141), (29423, 3142),
+        ):
+            r = [0] * 16
+            r[0], r[1], r[3] = did, mid, 0
+            cdi.records.append(r)
+        cdi.save(os.path.join(worg_dir, "CreatureDisplayInfo.dbc"))
+
+        # Synthetic Worgoblin CharSections: 1 valid + 1 missing for Goblin (9), 1 valid + 1 missing for Worgen (12)
+        wcs = DBC("<10I", 10, [])
+        wcs.records.append([23000, 9, 0, 0, wcs.add_string("Character\\Goblin\\Male\\ok_gob.blp"), 0, 0, 1, 0, 0])
+        wcs.records.append([23001, 9, 0, 0, wcs.add_string("Character\\Goblin\\Male\\missing_gob.blp"), 0, 0, 8, 0, 0])
+        wcs.records.append([20000, 12, 0, 0, wcs.add_string("Character\\Worgen\\Male\\ok_worg.blp"), 0, 0, 1, 0, 0])
+        wcs.records.append([20001, 12, 0, 2, wcs.add_string("Character\\Worgen\\missing_worg.blp"), 0, 0, 1, 0, 0])
+        wcs.save(os.path.join(worg_dir, "CharSections.dbc"))
+
+        # Create ONLY the 2 valid textures in assets_dir
+        for rel in ("Character/Goblin/Male/ok_gob.blp", "Character/Worgen/Male/ok_worg.blp"):
+            full = os.path.join(assets_dir, rel)
+            os.makedirs(os.path.dirname(full), exist_ok=True)
+            with open(full, "wb") as fh:
+                fh.write(b"BLP2")
+
+        # Synthetic customization DBCs in worg_dir
+        DBC("<6I", 6, [[1, 1, 0, 0, 0, 0], [2, 9, 0, 1, 1, 0], [3, 12, 0, 1, 1, 0]]).save(
+            os.path.join(worg_dir, "CharHairGeosets.dbc")
+        )
+        DBC("<8I", 8, [[1, 9, 0, 0, 0, 0, 0, 0], [2, 12, 0, 0, 0, 0, 0, 0]]).save(
+            os.path.join(worg_dir, "CharHairTextures.dbc")
+        )
+        DBC("<8I", 8, [[9, 0, 0, 0, 0, 0, 0, 0], [12, 0, 0, 0, 0, 0, 0, 0]]).save(
+            os.path.join(worg_dir, "CharacterFacialHairStyles.dbc")
+        )
+        bss = DBC("<40I", 40, [])
+        for bid, rid, name in ((100, 9, "GobCut"), (101, 12, "WorgCut")):
+            r = [0] * 40
+            r[0] = bid
+            r[2] = bss.add_string(name)
+            r[37] = rid
+            bss.records.append(r)
+        bss.save(os.path.join(worg_dir, "BarberShopStyle.dbc"))
+
+        return stock_dir, overlay_dir, worg_dir, assets_dir
+
+    def test_worgoblin_renumbering_filtering_overlay_and_retail_creatures(self):
+        import build_race_class_patch as brc
+
+        with tempfile.TemporaryDirectory() as tmp:
+            stock_dir, overlay_dir, worg_dir, assets_dir = self._build_synthetic_env(tmp)
+            out_dir = os.path.join(tmp, "out")
+            brc.main([
+                "--dbc-dir", stock_dir,
+                "--overlay-dbc-dir", overlay_dir,
+                "--worgoblin-dbc-dir", worg_dir,
+                "--worgoblin-assets-dir", assets_dir,
+                "--enable-retail-creatures",
+                "--out", out_dir,
+                "--sql-out", os.path.join(out_dir, "spells.sql"),
+                "--no-mpq",
+                "--allow-partial",
+            ])
+            stage = os.path.join(out_dir, "stage", "DBFilesClient")
+
+            # 1. ChrRaces: Duskborn stays on 12 (BloodElf 15476/15475), Goblin on 9 (6894/6895),
+            #    Worgen on 27 (29422/29423, Wo/Worgen), retail creatures on 13/15/16/26
+            cr = DBC.load(os.path.join(stage, "ChrRaces.dbc"), fmt="<69I")
+            dusk = cr.find(12)
+            self.assertEqual(cr.get_string(dusk[14]), "Duskborn")
+            self.assertEqual((dusk[4], dusk[5]), (15476, 15475))
+            gob = cr.find(9)
+            self.assertEqual((gob[4], gob[5]), (6894, 6895))
+            self.assertEqual(cr.get_string(gob[6]), "Go")
+            worg = cr.find(27)
+            self.assertEqual((worg[4], worg[5]), (29422, 29423))
+            self.assertEqual((cr.get_string(worg[6]), cr.get_string(worg[11])), ("Wo", "Worgen"))
+            self.assertEqual((cr.find(26)[4], cr.find(26)[5]), (90501, 90501))  # Murloc
+            self.assertEqual((cr.find(15)[4], cr.find(15)[5]), (90502, 90502))  # Skeleton
+            self.assertEqual((cr.find(16)[4], cr.find(16)[5]), (90504, 90505))  # Vrykul M/F
+            self.assertEqual((cr.find(13)[4], cr.find(13)[5]), (90506, 90506))  # Lizardfolk
+
+            # 2. CharSections: overlay preserved on Race 1, Duskborn (12) cloned from BloodElf (10),
+            #    Goblin (9) & Worgen (27) have ONLY valid textures (missing ones filtered!)
+            cs = DBC.load(os.path.join(stage, "CharSections.dbc"), fmt="<10I")
+            r1 = [cs.get_string(r[4]) for r in cs.records if r[1] == 1]
+            self.assertIn("reforged_hd_r1.blp", r1)
+            r12 = [cs.get_string(r[4]) for r in cs.records if r[1] == 12]
+            self.assertIn("reforged_hd_r10.blp", r12)
+            r9 = [cs.get_string(r[4]) for r in cs.records if r[1] == 9]
+            self.assertEqual(r9, ["Character\\Goblin\\Male\\ok_gob.blp"])
+            r27 = [cs.get_string(r[4]) for r in cs.records if r[1] == 27]
+            self.assertEqual(r27, ["Character\\Worgen\\Male\\ok_worg.blp"])
+
+            # 3. Customization DBCs have Worgen renumbered to 27
+            chg = DBC.load(os.path.join(stage, "CharHairGeosets.dbc"), fmt="<6I")
+            self.assertTrue(any(r[1] == 27 for r in chg.records))
+            bss = DBC.load(os.path.join(stage, "BarberShopStyle.dbc"), fmt="<40I")
+            worg_bs = [bss.get_string(r[2]) for r in bss.records if r[37] == 27]
+            self.assertEqual(worg_bs, ["WorgCut"])
+
+            # 4. CreatureModelData & CreatureDisplayInfo contain both Worgoblin and Retail HD rows
+            cmd = DBC.load(os.path.join(stage, "CreatureModelData.dbc"), fmt="<28I")
+            self.assertEqual(cmd.get_string(cmd.find(3141)[2]), "Character\\Worgen\\Male\\WorgenMale.mdx")
+            self.assertEqual(cmd.get_string(cmd.find(9501)[2]), "Creature\\FamilyGuildRetail\\fg_murloc\\fg_murloc.mdx")
+            cdi = DBC.load(os.path.join(stage, "CreatureDisplayInfo.dbc"), fmt="<16I")
+            self.assertEqual(cdi.find(29422)[3], 0)
+            self.assertEqual(cdi.find(90501)[1], 9501)
+
+    def test_install_hd_model_packs_layers_and_dry_run(self):
+        repo_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        sys.path.insert(0, os.path.join(repo_root, "scripts"))
+        import install_hd_model_packs as inst
+
+        full = inst.select_layers("full")
+        dests = [l["dest"] for l in full]
+        self.assertEqual(dests[0], "Patch-4.MPQ")
+        self.assertEqual(dests[-1], "Patch-Z.MPQ")
+        self.assertIn("Patch-C.MPQ", dests)
+        self.assertIn("Patch-R.MPQ", dests)
+        self.assertNotIn("patch-I.mpq", [l["upstream"] for l in full])
+        rc = inst.main(["--dry-run", "--skip-head-check", "--bundle", "full"])
+        self.assertEqual(rc, 0)
+
+
 if __name__ == "__main__":
     unittest.main()

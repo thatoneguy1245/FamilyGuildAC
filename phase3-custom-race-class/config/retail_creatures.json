@@ -1,0 +1,121 @@
+{
+  "patch_file": "Patch-R.MPQ",
+  "description": "Converted retail WoW HD creature models (MD20 v264, validated via wow-mod-retail-creatures check_m2) for Family Guild monster races.",
+  "models": [
+    {
+      "slug": "fg_murloc",
+      "label": "Murloc (Retail HD)",
+      "race_id": 26,
+      "genders": [
+        "male",
+        "female"
+      ],
+      "retail_m2_fdid": 1113034,
+      "model_data_id": 9501,
+      "display_info_id": 90501,
+      "clone_from_model_id": 31,
+      "clone_from_display_id": 441,
+      "model_path": "Creature\\FamilyGuildRetail\\fg_murloc\\fg_murloc.mdx",
+      "slot_textures": [
+        "fg_murloc_tex0",
+        "",
+        ""
+      ]
+    },
+    {
+      "slug": "fg_skeleton",
+      "label": "Skeleton (Maldraxxus Retail HD)",
+      "race_id": 15,
+      "genders": [
+        "male",
+        "female"
+      ],
+      "retail_m2_fdid": 3487358,
+      "model_data_id": 9502,
+      "display_info_id": 90502,
+      "clone_from_model_id": 2369,
+      "clone_from_display_id": 17578,
+      "model_path": "Creature\\FamilyGuildRetail\\fg_skeleton\\fg_skeleton.mdx",
+      "slot_textures": [
+        "fg_skeleton_tex0",
+        "fg_skeleton_tex1",
+        ""
+      ]
+    },
+    {
+      "slug": "fg_lich",
+      "label": "Lich (Shadowlands Retail HD - optional morph/display)",
+      "race_id": null,
+      "genders": [],
+      "retail_m2_fdid": 3482565,
+      "model_data_id": 9503,
+      "display_info_id": 90503,
+      "clone_from_model_id": 2369,
+      "clone_from_display_id": 17578,
+      "model_path": "Creature\\FamilyGuildRetail\\fg_lich\\fg_lich.mdx",
+      "slot_textures": [
+        "fg_lich_tex0",
+        "",
+        ""
+      ]
+    },
+    {
+      "slug": "fg_vrykul_m",
+      "label": "Vrykul Male (Stormforged Retail HD)",
+      "race_id": 16,
+      "genders": [
+        "male"
+      ],
+      "retail_m2_fdid": 1286521,
+      "model_data_id": 9504,
+      "display_info_id": 90504,
+      "clone_from_model_id": 2594,
+      "clone_from_display_id": 21685,
+      "model_path": "Creature\\FamilyGuildRetail\\fg_vrykul_m\\fg_vrykul_m.mdx",
+      "slot_textures": [
+        "fg_vrykul_m_tex0",
+        "fg_vrykul_m_tex1",
+        "fg_vrykul_m_tex2"
+      ]
+    },
+    {
+      "slug": "fg_vrykul_f",
+      "label": "Vrykul Female (Legion Retail HD)",
+      "race_id": 16,
+      "genders": [
+        "female"
+      ],
+      "retail_m2_fdid": 1339502,
+      "model_data_id": 9505,
+      "display_info_id": 90505,
+      "clone_from_model_id": 2595,
+      "clone_from_display_id": 21686,
+      "model_path": "Creature\\FamilyGuildRetail\\fg_vrykul_f\\fg_vrykul_f.mdx",
+      "slot_textures": [
+        "fg_vrykul_f_tex0",
+        "fg_vrykul_f_tex1",
+        "fg_vrykul_f_tex2"
+      ]
+    },
+    {
+      "slug": "fg_saurok",
+      "label": "Lizardfolk (Primordial Saurok Retail HD)",
+      "race_id": 13,
+      "genders": [
+        "male",
+        "female"
+      ],
+      "retail_m2_fdid": 797342,
+      "model_data_id": 9506,
+      "display_info_id": 90506,
+      "clone_from_model_id": 2353,
+      "clone_from_display_id": 17402,
+      "model_path": "Creature\\FamilyGuildRetail\\fg_saurok\\fg_saurok.mdx",
+      "slot_textures": [
+        "fg_saurok_tex0",
+        "fg_saurok_tex1",
+        "fg_saurok_tex2"
+      ]
+    }
+  ]
+}
