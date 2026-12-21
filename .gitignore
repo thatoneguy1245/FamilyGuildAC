@@ -23,3 +23,8 @@ npm_modules
 /build/src/
 /build/build.log
 /backups/
+
+# Phase 3 custom race/class build artifacts (never commit Blizzard DBCs/MPQs)
+phase3-custom-race-class/build/
+phase3-custom-race-class/tools/
+phase3-custom-race-class/**/__pycache__/

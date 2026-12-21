@@ -1,0 +1,217 @@
+"""Unit tests for Phase 3 custom race (Duskborn) & class (Runecaster) pipeline.
+
+Uses synthetic WotLK 3.3.5a WDBC files (zero Blizzard data) to verify:
+  1. wdbc_ext.py reads/writes uint32, uint8 (CharBaseInfo), and mixed (CharStartOutfit) DBCs.
+  2. build_race_class_patch.py patches all 7 DBCs cleanly and emits spell_dbc SQL.
+  3. generate_sql.py emits valid modern + legacy SQL and rollback SQL with Mulgore start coords.
+"""
+import os
+import shutil
+import sys
+import tempfile
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+sys.path.insert(0, os.path.join(ROOT, "scripts"))
+
+from wdbc_ext import DBC, DBC_FORMATS
+import build_race_class_patch as builder
+import generate_sql as sqlgen
+
+
+def make_synthetic_dbcs(dbc_dir):
+    os.makedirs(dbc_dir, exist_ok=True)
+
+    # 1. ChrRaces.dbc (69 uint32 fields)
+    r = DBC("<69I", 69, [])
+    for rid, name, prefix, fstr, m_id, f_id, fac, ally in [
+        (1,  "Human",    "Hu", "Human",    49,    50,    1,    0),
+        (5,  "Undead",   "Sc", "Scourge",  57,    58,    5,    1),
+        (10, "Blood Elf","Be", "BloodElf", 15476, 15475, 1610, 1),
+        (12, "Fel Orc",  "Or", "Orc",      51,    52,    2,    1),
+    ]:
+        row = [0] * 69
+        row[0] = rid
+        row[1] = 1 if rid == 12 else 0
+        row[2] = fac
+        row[4] = m_id
+        row[5] = f_id
+        row[6] = r.add_string(prefix)
+        row[7] = 1 if ally else 7
+        row[11] = r.add_string(fstr)
+        row[13] = ally
+        row[14] = r.add_string(name)
+        r.records.append(row)
+    r.save(os.path.join(dbc_dir, "ChrRaces.dbc"))
+
+    # 2. ChrClasses.dbc (60 uint32 fields)
+    c = DBC("<60I", 60, [])
+    for cid, name, fname, ptype, fam in [
+        (1, "Warrior", "WARRIOR", 1, 4),
+        (8, "Mage",    "MAGE",    0, 3),
+        (9, "Warlock", "WARLOCK", 0, 5),
+    ]:
+        row = [0] * 60
+        row[0] = cid
+        row[2] = ptype
+        row[4] = c.add_string(name)
+        row[55] = c.add_string(fname)
+        row[56] = fam
+        c.records.append(row)
+    c.save(os.path.join(dbc_dir, "ChrClasses.dbc"))
+
+    # 3. CharBaseInfo.dbc (<2B)
+    cbi = DBC("<2B", 2, [[1, 8], [10, 8], [10, 9]])
+    cbi.save(os.path.join(dbc_dir, "CharBaseInfo.dbc"))
+
+    # 4. CharStartOutfit.dbc (<I4B72i)
+    cso = DBC("<I4B72i", 77, [])
+    oid = 1
+    for rid in (1, 5, 7, 10, 11):
+        for cid in (1, 4, 5, 8, 9):
+            for g in (0, 1):
+                row = [oid, rid, cid, g, 0] + [-1] * 72
+                row[5] = 35   # Bent Staff
+                row[6] = 56   # Apprentice's Robe
+                cso.records.append(row)
+                oid += 1
+    cso.save(os.path.join(dbc_dir, "CharStartOutfit.dbc"))
+
+    # 5. CharSections.dbc (<10I)
+    cs = DBC("<10I", 10, [])
+    cs.records.append([100, 10, 0, 0, cs.add_string("Skin1"), 0, 0, 1, 0, 0])
+    cs.records.append([101, 10, 1, 0, cs.add_string("Skin2"), 0, 0, 1, 0, 0])
+    cs.save(os.path.join(dbc_dir, "CharSections.dbc"))
+
+    # 6. SkillRaceClassInfo.dbc (<8I)
+    srci = DBC("<8I", 8, [])
+    srci.records.append([1, 415, 0, 1 << 7, 0, 0, 0, 0])   # Cloth (Mage bit)
+    srci.records.append([2, 136, 0, 1 << 7, 0, 0, 0, 0])   # Staves (Mage bit)
+    srci.records.append([3, 109, 1 << 9, 0, 0, 0, 0, 0])   # Orcish (Blood Elf bit)
+    srci.records.append([4, 98,  1 << 0, 0, 0, 0, 0, 0])   # Common (Human bit)
+    srci.save(os.path.join(dbc_dir, "SkillRaceClassInfo.dbc"))
+
+    # 7. Spell.dbc (<234I)
+    sp = DBC("<234I", 234, [])
+    for sid, name in [
+        (133, "Fireball"),
+        (168, "Frost Armor"),
+        (1449, "Arcane Explosion"),
+        (2050, "Lesser Heal"),
+        (20579, "Shadow Resistance"),
+        (28730, "Arcane Torrent"),
+    ]:
+        row = [0] * 234
+        row[0] = sid
+        row[136] = sp.add_string(name)
+        sp.records.append(row)
+    sp.save(os.path.join(dbc_dir, "Spell.dbc"))
+
+
+class TestPhase3Pipeline(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix="fg_phase3_test_")
+        self.dbc_in = os.path.join(self.tmp, "dbc_in")
+        self.out_dir = os.path.join(self.tmp, "out")
+        self.sql_out = os.path.join(self.tmp, "sql_out")
+        make_synthetic_dbcs(self.dbc_in)
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp)
+
+    def test_build_all_dbcs_and_spell_sql(self):
+        spell_sql = os.path.join(self.out_dir, "04_spell_dbc_phase3.sql")
+        builder.main([
+            "--dbc-dir", self.dbc_in,
+            "--out", self.out_dir,
+            "--sql-out", spell_sql,
+            "--no-mpq",
+        ])
+
+        stage = os.path.join(self.out_dir, "stage", "DBFilesClient")
+        # Verify ChrRaces.dbc has Duskborn (ID 12, flags=0 playable)
+        races = DBC.load(os.path.join(stage, "ChrRaces.dbc"), fmt="<69I")
+        dusk = races.find(12)
+        self.assertIsNotNone(dusk)
+        self.assertEqual(dusk[1], 0)
+        self.assertEqual(races.get_string(dusk[14]), "Duskborn")
+
+        # Verify ChrClasses.dbc has Runecaster (ID 10, Mana=0)
+        classes = DBC.load(os.path.join(stage, "ChrClasses.dbc"), fmt="<60I")
+        rc = classes.find(10)
+        self.assertIsNotNone(rc)
+        self.assertEqual(rc[2], 0)
+        self.assertEqual(classes.get_string(rc[4]), "Runecaster")
+        self.assertEqual(classes.get_string(rc[55]), "RUNECASTER")
+
+        # Verify CharBaseInfo.dbc has (12, 10) and (1, 10)
+        cbi = DBC.load(os.path.join(stage, "CharBaseInfo.dbc"), fmt="<2B")
+        pairs = {(r[0], r[1]) for r in cbi.records}
+        self.assertIn((12, 10), pairs)
+        self.assertIn((1, 10), pairs)
+        self.assertIn((12, 8), pairs)
+
+        # Verify CharStartOutfit.dbc has Duskborn Runecaster Male & Female
+        cso = DBC.load(os.path.join(stage, "CharStartOutfit.dbc"), fmt="<I4B72i")
+        combos = {(r[1], r[2], r[3]) for r in cso.records}
+        self.assertIn((12, 10, 0), combos)
+        self.assertIn((12, 10, 1), combos)
+
+        # Verify CharSections.dbc cloned Blood Elf rows for Race 12
+        cs = DBC.load(os.path.join(stage, "CharSections.dbc"), fmt="<10I")
+        dusk_secs = [r for r in cs.records if r[1] == 12]
+        self.assertEqual(len(dusk_secs), 2)
+
+        # Verify SkillRaceClassInfo.dbc updated RaceMask (bit 11) and ClassMask (bit 9)
+        srci = DBC.load(os.path.join(stage, "SkillRaceClassInfo.dbc"), fmt="<8I")
+        cloth = next(r for r in srci.records if r[1] == 415)
+        orcish = next(r for r in srci.records if r[1] == 109)
+        self.assertTrue(cloth[3] & (1 << 9))
+        self.assertTrue(orcish[2] & (1 << 11))
+
+        # Verify Spell.dbc has all 6 custom spells (90101..90102, 90110..90113)
+        sp = DBC.load(os.path.join(stage, "Spell.dbc"), fmt="<234I")
+        for sid, expected_name in [
+            (90101, "Lantern's Grace"),
+            (90102, "Dusklight Pulse"),
+            (90110, "Rune Bolt"),
+            (90111, "Lampwright's Ward"),
+            (90112, "Sigil of Mending"),
+            (90113, "Arcane Lantern"),
+        ]:
+            row = sp.find(sid)
+            self.assertIsNotNone(row, f"Missing spell {sid}")
+            self.assertEqual(sp.get_string(row[136]), expected_name)
+
+        # Verify SQL file emitted
+        with open(spell_sql, encoding="utf-8") as fh:
+            sql_text = fh.read()
+        self.assertIn("DELETE FROM `spell_dbc` WHERE `ID` = 90110;", sql_text)
+        self.assertIn("'Rune Bolt'", sql_text)
+
+    def test_generate_sql(self):
+        sqlgen.main(["--out-dir", self.sql_out])
+        with open(os.path.join(self.sql_out, "01_playercreateinfo_duskborn_runecaster.sql"), encoding="utf-8") as fh:
+            p1 = fh.read()
+        self.assertIn("(12, 10, 1, 215, -2917.58, -257.98, 52.9968, 0.0)", p1)
+        self.assertIn("(2048, 0, 90101,", p1)
+        self.assertIn("(0, 512, 90110,", p1)
+
+        with open(os.path.join(self.sql_out, "02_player_stats_modern.sql"), encoding="utf-8") as fh:
+            p2 = fh.read()
+        self.assertIn("(12, -2, 0, 1, 3, 1);", p2)
+        self.assertIn("(10, 80, 7450, 3500,", p2)
+
+        with open(os.path.join(self.sql_out, "03_player_stats_legacy.sql"), encoding="utf-8") as fh:
+            p3 = fh.read()
+        self.assertIn("player_levelstats", p3)
+        self.assertIn("player_classlevelstats", p3)
+
+        with open(os.path.join(self.sql_out, "99_rollback_phase3.sql"), encoding="utf-8") as fh:
+            p99 = fh.read()
+        self.assertIn("DELETE FROM `playercreateinfo` WHERE `race` = 12 OR `class` = 10;", p99)
+
+
+if __name__ == "__main__":
+    unittest.main()
