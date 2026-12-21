@@ -23,29 +23,27 @@ STOCK_CS=$(Q "SELECT MD5(GROUP_CONCAT(Class,':',Level,':',BaseHP,':',BaseMana,':
 
 for f in 05_quest_900004 10_lampwrights_npcs_iron_quest 20_plate_gear; do run "$ROOT/sql/custom/$f.sql"; done
 
-echo "== level 100"
-run "$ROOT/sql/phase5/level100/10_level100_apply.sql"
-run "$ROOT/sql/phase5/level100/10_level100_apply.sql"   # twice: must stay the same
+echo "== level 100 (clean exponential; full checks in tools/phase5/verify_level100_clean.sh)"
+run "$ROOT/sql/phase5/level100/10_level100_option_a_81_100.sql"
+run "$ROOT/sql/phase5/level100/10_level100_option_a_81_100.sql"   # twice: must stay the same
 [ "$(Q 'SELECT COUNT(*) FROM player_xp_for_level')" = 99 ] && ok "xp rows = 99 (levels 1-99)" || bad "xp row count"
 [ "$(Q 'SELECT COUNT(*) FROM player_class_stats WHERE Level BETWEEN 81 AND 100')" = 200 ] && ok "class_stats rows 81-100 = 200 (10 classes x 20)" || bad "class_stats 81-100 count"
 [ "$(Q 'SELECT COUNT(*) FROM (SELECT Level FROM player_xp_for_level GROUP BY Level HAVING COUNT(*)>1) d')" = 0 ] && ok "no duplicate xp keys" || bad "duplicate xp keys"
 [ "$(Q 'SELECT COUNT(*) FROM (SELECT Class,Level FROM player_class_stats GROUP BY Class,Level HAVING COUNT(*)>1) d')" = 0 ] && ok "no duplicate class_stats keys" || bad "duplicate class_stats keys"
 [ "$(Q 'SELECT COUNT(*) FROM player_xp_for_level a JOIN player_xp_for_level b ON b.Level=a.Level+1 WHERE b.Experience<=a.Experience')" = 0 ] && ok "xp strictly rising 1-99" || bad "xp not strictly rising"
-[ "$(Q 'SELECT COUNT(*) FROM player_xp_for_level p JOIN fg_bak_level100_player_xp_for_level s USING (Level) WHERE p.Level<=79 AND p.Experience<>s.Experience')" = 0 ] && ok "xp 1-79 unchanged from stock" || bad "xp 1-79 changed"
-[ "$(Q 'SELECT COUNT(*) FROM player_class_stats p JOIN fg_bak_level100_player_class_stats s USING (Class,Level) WHERE p.BaseHP<>s.BaseHP OR p.BaseMana<>s.BaseMana OR p.Strength<>s.Strength OR p.Agility<>s.Agility OR p.Stamina<>s.Stamina OR p.Intellect<>s.Intellect OR p.Spirit<>s.Spirit')" = 0 ] && ok "class_stats 1-80 unchanged from stock" || bad "class_stats 1-80 changed"
+[ "$(Q 'SELECT COUNT(*) FROM player_xp_for_level p JOIN fg_bak_level100_player_xp_for_level s USING (Level) WHERE p.Level<=79 AND p.Experience<>s.Experience')" = 0 ] && ok "Option A: xp 1-79 unchanged from stock" || bad "xp 1-79 changed"
+[ "$(Q 'SELECT COUNT(*) FROM player_class_stats p JOIN fg_bak_level100_player_class_stats s USING (Class,Level) WHERE p.Level<=80 AND (p.BaseHP<>s.BaseHP OR p.BaseMana<>s.BaseMana OR p.Strength<>s.Strength OR p.Agility<>s.Agility OR p.Stamina<>s.Stamina OR p.Intellect<>s.Intellect OR p.Spirit<>s.Spirit)')" = 0 ] && ok "Option A: class_stats 1-80 unchanged from stock" || bad "class_stats 1-80 changed"
 for col in BaseHP BaseMana Strength Agility Stamina Intellect Spirit; do
   n=$(Q "SELECT COUNT(*) FROM player_class_stats a JOIN player_class_stats b ON b.Class=a.Class AND b.Level=a.Level+1 WHERE b.$col<a.$col AND a.Level>=6")
   [ "$n" = 0 ] && ok "$col never drops between levels 6-100 (stock Mage/Warlock mana dips at levels 2-6 are left as they are)" || bad "$col drops $n times"
 done
-# smoothness: level-to-level ratio change stays small (no sudden jumps) from 75 to 99
-j=$(Q "SELECT COUNT(*) FROM player_xp_for_level a JOIN player_xp_for_level b ON b.Level=a.Level+1 JOIN player_xp_for_level c ON c.Level=a.Level+2 WHERE a.Level>=75 AND ABS(c.Experience/b.Experience - b.Experience/a.Experience) > 0.01")
-[ "$j" = 0 ] && ok "xp growth rate changes smoothly from 75 to 99" || bad "xp growth jumps $j times"
-j=$(Q "SELECT COUNT(*) FROM player_class_stats a JOIN player_class_stats b ON b.Class=a.Class AND b.Level=a.Level+1 JOIN player_class_stats c ON c.Class=a.Class AND c.Level=a.Level+2 WHERE a.Level>=75 AND ABS(c.BaseHP/b.BaseHP - b.BaseHP/a.BaseHP) > 0.01")
-[ "$j" = 0 ] && ok "base health growth smooth from 75 to 100" || bad "health growth jumps $j times"
-run "$ROOT/sql/phase5/level100/11_level100_smooth_1_80_optional.sql"
-[ "$(Q 'SELECT COUNT(*) FROM player_xp_for_level a JOIN player_xp_for_level b ON b.Level=a.Level+1 WHERE b.Experience<=a.Experience')" = 0 ] && ok "optional smoothed xp strictly rising" || bad "smoothed xp not rising"
-j=$(Q "SELECT COUNT(*) FROM player_xp_for_level a JOIN player_xp_for_level b ON b.Level=a.Level+1 JOIN player_xp_for_level c ON c.Level=a.Level+2 WHERE a.Level BETWEEN 50 AND 97 AND ABS(LN(c.Experience/b.Experience) - LN(b.Experience/a.Experience)) > 0.03")
-[ "$j" = 0 ] && ok "optional smoothed xp: no growth-rate jumps 50-99" || bad "smoothed growth jumps $j times"
+# constant growth: every Option A XP step from 80 to 99 is +4.0% (within 0.05 points)
+j=$(Q "SELECT COUNT(*) FROM player_xp_for_level a JOIN player_xp_for_level b ON b.Level=a.Level+1 WHERE a.Level>=79 AND ABS(b.Experience/a.Experience - 1.04) > 0.0005")
+[ "$j" = 0 ] && ok "Option A: xp grows by +4.0% every level from 80 to 99" || bad "xp growth off +4.0% at $j steps"
+run "$ROOT/sql/phase5/level100/12_level100_option_b_full_1_100.sql"
+[ "$(Q 'SELECT COUNT(*) FROM player_xp_for_level a JOIN player_xp_for_level b ON b.Level=a.Level+1 WHERE b.Experience<=a.Experience')" = 0 ] && ok "Option B: xp strictly rising" || bad "Option B xp not rising"
+j=$(Q "SELECT COUNT(*) FROM player_xp_for_level a JOIN player_xp_for_level b ON b.Level=a.Level+1 WHERE ABS(b.Experience/a.Experience - 1.09) > 0.002")
+[ "$j" = 0 ] && ok "Option B: xp grows by +9.0% every level from 1 to 99" || bad "Option B xp growth off +9.0% at $j steps"
 run "$ROOT/sql/phase5/level100/90_level100_rollback.sql"
 [ "$(Q "SELECT MD5(GROUP_CONCAT(Level,':',Experience ORDER BY Level)) FROM player_xp_for_level")" = "$STOCK_XP" ] && ok "rollback restored stock xp" || bad "rollback xp differs"
 [ "$(Q "SELECT MD5(GROUP_CONCAT(Class,':',Level,':',BaseHP,':',BaseMana,':',Strength,':',Agility,':',Stamina,':',Intellect,':',Spirit ORDER BY Class,Level)) FROM player_class_stats")" = "$STOCK_CS" ] && ok "rollback restored stock class_stats" || bad "rollback class_stats differs"
