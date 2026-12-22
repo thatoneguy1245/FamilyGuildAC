@@ -1,4 +1,4 @@
--- Family Guild: D&D 3.5e Playable Spellbook (90300-90384)
+-- Family Guild: D&D 3.5e Playable Spellbook (90300-90392, including the 8 Tier 1 cantrips 90385-90392)
 -- Arcane (Wizard/Sorcerer), Divine (Cleric/Paladin) and Nature (Druid/Ranger) spells that are not
 -- already covered by stock WoW 3.3.5a or the Overlord Spell Packs. Open to every class.
 --
@@ -51,6 +51,15 @@ local SPELLS = {
   { 90326, 50, "Horrid Wilting", "Arcane", "Tier 8", true },
   { 90327, 57, "Power Word: Stun", "Arcane", "Tier 9", true },
   { 90328, 57, "Power Word: Kill", "Arcane", "Tier 9", true },
+  -- Cantrips (classic D&D 3.5e 0-level spells): Tier 1, level 1, Core (auto-learned), 5 mana each
+  { 90385,  1, "Ray of Frost", "Arcane", "Tier 1", false },
+  { 90386,  1, "Acid Splash", "Arcane", "Tier 1", false },
+  { 90387,  1, "Light", "Arcane", "Tier 1", false },
+  { 90391,  1, "Detect Magic", "Arcane", "Tier 1", false },
+  { 90388,  1, "Guidance", "Divine", "Tier 1", false },
+  { 90389,  1, "Resistance", "Divine", "Tier 1", false },
+  { 90390,  1, "Virtue", "Divine", "Tier 1", false },
+  { 90392,  1, "Mending", "Divine", "Tier 1", false },
   -- Divine
   { 90340,  1, "Doom", "Divine", "Tier 1", false },
   { 90343,  8, "Aid", "Divine", "Tier 2", false },

@@ -1,6 +1,7 @@
 # D&D 3.5e Playable Spellbook (Family Guild).
 # ID range reserved for this pack: 90300-90399.
 #   90300-90331 Arcane (Wizard/Sorcerer), 90340-90357 Divine (Cleric/Paladin), 90371-90384 Nature (Druid/Ranger).
+#   90385-90392 Cantrips (Tier 1, level 1, Core): Ray of Frost, Acid Splash, Light, Guidance, Resistance, Virtue, Detect Magic, Mending.
 # Merged into Patch-A.MPQ automatically by build_patch.py (every custom/*_spells.yaml).
 # Server SQL for this pack is written separately to sql/custom/33_dnd35_spells.sql.
 # Every spell clones a stock 3.3.5a PLAYER spell, so every visual is player-proportioned.
@@ -1142,3 +1143,162 @@ spells:
         base_points: 599
         die_sides: 1
     bonus: {direct: 1.2, dot: 0.25}
+
+  # ======================= CANTRIPS (Tier 1, level 1, Core / auto-learned) =======================
+  # Classic D&D 3.5e 0-level spells. Super low mana: flat 5 mana (mana_cost 5, ManaCostPct 204 = 0), not zero.
+  # IDs 90385-90392 were unused in this repo, on every remote branch, and in the live Spell.dbc.
+
+  # Cantrip - Ray of Frost (Arcane); cloned from Frostbolt Rank 1 (damage only; slow removed)
+  - id: 90385
+    clone_from: 116
+    name: "Ray of Frost"
+    rank: "Cantrip"
+    description: "[Cantrip - Arcane] A thin ray of frost streaks from your finger, dealing $s2 Frost damage to the target."
+    tooltip: "Deals $s2 Frost damage."
+    category: 0
+    casting_time_index: 16
+    recovery_time: 0
+    mana_cost: 5
+    school_mask: 16
+    raw_fields: {12: 0, 14: 0, 30: 0, 37: 0, 38: 0, 39: 0, 41: 0, 204: 0, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        clear: true
+      - index: 1
+        base_points: 3
+        die_sides: 3
+      - index: 2
+        clear: true
+    bonus: {direct: 0.1, dot: 0}
+
+  # Cantrip - Acid Splash (Arcane); cloned from Wrath Rank 1 (Nature damage)
+  - id: 90386
+    clone_from: 5176
+    name: "Acid Splash"
+    rank: "Cantrip"
+    description: "[Cantrip - Arcane] Hurls a small orb of acid at the target, dealing $s1 Nature damage."
+    tooltip: "Deals $s1 Nature damage."
+    category: 0
+    casting_time_index: 16
+    recovery_time: 0
+    mana_cost: 5
+    school_mask: 8
+    raw_fields: {12: 0, 14: 0, 30: 0, 37: 0, 38: 0, 39: 0, 41: 0, 204: 0, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: 3
+        die_sides: 3
+    bonus: {direct: 0.1, dot: 0}
+
+  # Cantrip - Light (Arcane/Divine); cloned from Arcane Intellect Rank 1 (small intellect spark)
+  - id: 90387
+    clone_from: 1459
+    name: "Light"
+    rank: "Cantrip"
+    description: "[Cantrip - Arcane/Divine] A glowing spark of light settles on a friendly target, increasing Intellect by $s1 for $d."
+    tooltip: "Intellect increased by $s1."
+    category: 0
+    casting_time_index: 1
+    recovery_time: 0
+    duration_index: 4
+    mana_cost: 5
+    school_mask: 64
+    raw_fields: {12: 0, 14: 0, 30: 0, 37: 0, 38: 0, 39: 0, 41: 0, 204: 0, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: 1
+        die_sides: 1
+
+  # Cantrip - Guidance (Divine); cloned from Blessing of Might Rank 1 (small attack power boost)
+  - id: 90388
+    clone_from: 19740
+    name: "Guidance"
+    rank: "Cantrip"
+    description: "[Cantrip - Divine] Briefly guides a friendly target, increasing melee and ranged attack power by $s1 for $d."
+    tooltip: "Attack power increased by $s1."
+    category: 0
+    casting_time_index: 1
+    recovery_time: 0
+    duration_index: 9
+    mana_cost: 5
+    school_mask: 2
+    raw_fields: {12: 0, 14: 0, 30: 0, 37: 0, 38: 0, 39: 0, 41: 0, 204: 0, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: 4
+        die_sides: 1
+      - index: 1
+        base_points: 4
+        die_sides: 1
+
+  # Cantrip - Resistance (Arcane/Divine); cloned from Mark of the Wild Rank 1 (all resistances)
+  - id: 90389
+    clone_from: 1126
+    name: "Resistance"
+    rank: "Cantrip"
+    description: "[Cantrip - Arcane/Divine] Briefly hardens a friendly target, increasing all resistances by $s1 for $d."
+    tooltip: "All resistances increased by $s1."
+    category: 0
+    casting_time_index: 1
+    recovery_time: 0
+    duration_index: 4
+    mana_cost: 5
+    school_mask: 2
+    raw_fields: {12: 0, 14: 0, 30: 0, 37: 0, 38: 0, 39: 0, 41: 0, 204: 0, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        misc_value: 127
+        base_points: 4
+        die_sides: 1
+
+  # Cantrip - Virtue (Divine); cloned from Power Word: Shield Rank 1 (tiny absorb shield)
+  - id: 90390
+    clone_from: 17
+    name: "Virtue"
+    rank: "Cantrip"
+    description: "[Cantrip - Divine] Wraps a friendly target in a faint shield that absorbs $s1 damage for up to $d."
+    tooltip: "Absorbs $s1 damage."
+    category: 0
+    casting_time_index: 1
+    recovery_time: 0
+    duration_index: 9
+    mana_cost: 5
+    school_mask: 2
+    raw_fields: {12: 0, 14: 0, 30: 0, 37: 0, 38: 0, 39: 0, 41: 0, 204: 0, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: 14
+        die_sides: 1
+
+  # Cantrip - Detect Magic (Arcane); cloned from Detect Magic (2855)
+  - id: 90391
+    clone_from: 2855
+    name: "Detect Magic"
+    rank: "Cantrip"
+    description: "[Cantrip - Arcane] Studies the target with arcane awareness, revealing magical auras on it for $d."
+    tooltip: "Reveals magic on the target."
+    category: 0
+    casting_time_index: 1
+    recovery_time: 0
+    mana_cost: 5
+    school_mask: 64
+    raw_fields: {12: 0, 14: 0, 30: 0, 37: 0, 38: 0, 39: 0, 41: 0, 204: 0, 208: 0, 209: 0, 210: 0, 211: 0}
+
+  # Cantrip - Mending (Arcane/Divine); cloned from Lesser Heal Rank 1 (tiny quick heal)
+  - id: 90392
+    clone_from: 2050
+    name: "Mending"
+    rank: "Cantrip"
+    description: "[Cantrip - Arcane/Divine] Knits a few small wounds closed, restoring $s1 health to a friendly target."
+    tooltip: "Restores $s1 health."
+    category: 0
+    casting_time_index: 1
+    recovery_time: 0
+    mana_cost: 5
+    school_mask: 2
+    raw_fields: {12: 0, 14: 0, 30: 0, 37: 0, 38: 0, 39: 0, 41: 0, 204: 0, 208: 0, 209: 0, 210: 0, 211: 0}
+    effects:
+      - index: 0
+        base_points: 9
+        die_sides: 5
+    bonus: {direct: 0.1, dot: 0}

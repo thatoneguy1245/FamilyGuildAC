@@ -108,7 +108,8 @@ local origOverlord = { [90010]=1,[90030]=1,[90031]=1,[90001]=1,[90011]=2,[90032]
   [90013]=4,[90036]=4,[90037]=4,[90014]=5,[90038]=5,[90039]=5,[90057]=5,[90015]=6,[90040]=6,[90041]=6,[90016]=7,[90042]=7,[90043]=7,
   [90017]=8,[90018]=8,[90044]=8,[90045]=8,[90046]=8,[90019]=9,[90047]=9,[90048]=9,[90020]=10,[90049]=10,[90050]=10,[90051]=10,[90052]=10,[90053]=10,
   [90021]=11,[90054]=11,[90055]=11,[90056]=11 }
-local origDnd = { [90300]=1,[90301]=1,[90302]=1,[90303]=1,[90340]=1, [90304]=2,[90305]=2,[90306]=2,[90307]=2,[90309]=2,[90312]=2,[90314]=2,[90343]=2,[90344]=2,[90345]=2,[90371]=2,[90372]=2,
+local origDnd = { [90300]=1,[90301]=1,[90302]=1,[90303]=1,[90340]=1,
+  [90385]=1,[90386]=1,[90387]=1,[90388]=1,[90389]=1,[90390]=1,[90391]=1,[90392]=1, [90304]=2,[90305]=2,[90306]=2,[90307]=2,[90309]=2,[90312]=2,[90314]=2,[90343]=2,[90344]=2,[90345]=2,[90371]=2,[90372]=2,
   [90308]=3,[90310]=3,[90311]=3,[90318]=3,[90341]=3,[90373]=3,[90374]=3, [90313]=4,[90315]=4,[90329]=4,[90349]=4,[90350]=4,[90375]=4,
   [90316]=5,[90317]=5,[90352]=5, [90319]=6,[90320]=6,[90321]=6,[90330]=6,[90353]=6,[90354]=6,[90379]=6,
   [90322]=7,[90323]=7,[90331]=7,[90356]=7,[90380]=7, [90324]=8,[90325]=8,[90326]=8,[90342]=8,[90357]=8,[90382]=8,
@@ -130,7 +131,7 @@ for _, sp in ipairs(regs.dnd35.spells) do
   check(t ~= nil and sp.level == starts[t] and FG_Tiers.TierForLevel(sp.level) == t,
     "D&D " .. sp.name .. " stays Tier " .. tostring(t) .. " and opens at " .. tostring(starts[t or 1]) .. " (level " .. sp.level .. ")")
 end
-check(seen == 55, "55 D&D spells")
+check(seen == 63, "63 D&D spells (55 + 8 cantrips)")
 local t10 = 0
 for _, sp in ipairs(regs.overlord.spells) do if FG_Tiers.TierForLevel(sp.level) == 10 then t10 = t10 + 1 end end
 check(t10 == 6, "Tier 10 holds the 6 Overlord Tier 10 spells (not empty)")
@@ -149,7 +150,7 @@ for _, r in ipairs(FG_Tiers.registries) do regCount[r.key] = #r.spells end
 for _, k in ipairs({ "overlord", "dnd35", "bard", "monk", "necro", "barb" }) do
   check((regCount[k] or 0) > 0, "registry " .. k .. " present")
 end
-check(regCount.dnd35 == 55, "dnd35 has 55 spells")
+check(regCount.dnd35 == 63, "dnd35 has 63 spells (55 + 8 cantrips)")
 -- every custom spell's level is the first level of its tier or later, and tier names line up
 for _, r in ipairs(FG_Tiers.registries) do
   for _, sp in ipairs(r.spells) do
@@ -164,6 +165,26 @@ local w = newPlayer(9, 1)
 login(w)
 check(w:HasSpell(90010), "level 1 warlock auto-learns Overlord Magic Arrow (core, Tier 1)")
 check(w:HasSpell(90300), "level 1 warlock auto-learns D&D Shocking Grasp (core)")
+-- ---------- D&D 3.5e cantrips: Tier 1, level 1, Core ----------
+local cantrips = { [90385]="Ray of Frost", [90386]="Acid Splash", [90387]="Light", [90388]="Guidance",
+  [90389]="Resistance", [90390]="Virtue", [90391]="Detect Magic", [90392]="Mending" }
+local dndReg = nil
+for _, r in ipairs(FG_Tiers.registries) do if r.key == "dnd35" then dndReg = r end end
+local foundCantrips = 0
+for _, sp in ipairs(dndReg.spells) do
+  if cantrips[sp.id] then
+    foundCantrips = foundCantrips + 1
+    check(sp.name == cantrips[sp.id], "cantrip " .. sp.id .. " is " .. cantrips[sp.id])
+    check(sp.level == 1 and FG_Tiers.TierForLevel(sp.level) == 1, cantrips[sp.id] .. " is Tier 1 at level 1")
+    check(not sp.earned, cantrips[sp.id] .. " is Core, not earned")
+  end
+end
+check(foundCantrips == 8, "all 8 cantrips registered in the D&D spellbook")
+for id, name in pairs(cantrips) do
+  check(w:HasSpell(id), "level 1 character auto-learns cantrip " .. name .. " (core)")
+end
+local tierOut = chat(w, "#tier")
+check(tierOut:find("Ray of Frost") ~= nil or chat(w, "#tier all"):find("Ray of Frost") ~= nil, "#tier lists cantrip Ray of Frost")
 learned(w, 688) -- mod-learn-spells / trainer gives Summon Imp
 check(not w:HasSpell(688), "Summon Imp taken back because it was not earned")
 local out = chat(w, "#tier")

@@ -34,6 +34,7 @@ brackets (Tier 1 = 1-4, Tier 2 = 5-9, ... Super-Tier = 90-100) are replaced.
 |---|---|---|
 | Overlord tier spells (90001, 90010-90021, 90030-90057) | keep their original Overlord tier (Tier 1-10, Super-Tier); open at the first level of that tier | original tier |
 | D&D 3.5e spellbook (90300-90384, 55 spells) | keep their original tier; open at the first level of that tier | original tier |
+| D&D 3.5e cantrips (90385-90392, 8 spells) | Tier 1, level 1, Core (auto-learned), 5 mana each | Tier 1 |
 | Normal WoW class spells (all 10 classes, 2,068 spells) | `fg_1_stock_class_spells.lua`, generated from Spell.dbc BaseLevel, `trainer_spell.ReqLevel`, SkillLineAbility and the mod-learn-spells lists | tier of that level, by the formula |
 | Bard (90120-90152), Monk (90200-90227), Necromancer (90230-90255), Barbarian (90260-90285) | their existing unlock levels, unchanged | tier of that level, by the formula |
 
@@ -41,7 +42,7 @@ Overlord and D&D spells by tier:
 
 | Tier | Opens at | Overlord spells | D&D 3.5e spells |
 |---|---|---|---|
-| Tier 1 | 1 | Magic Arrow, Lesser Shield, Lesser Healing, Flare | Shocking Grasp, Color Spray, Grease, Sleep, Doom |
+| Tier 1 | 1 | Magic Arrow, Lesser Shield, Lesser Healing, Flare | Shocking Grasp, Color Spray, Grease, Sleep, Doom, plus the 8 cantrips below |
 | Tier 2 | 8 | Acid Arrow, Greater Resistance, Arcane Sight | Ray of Enfeeblement, Expeditious Retreat, Glitterdust, Blur, Acidic Sphere, Chromatic Orb, Chill Touch, Aid, Divine Favor, Sanctuary, Flame Blade, Heat Metal |
 | Tier 3 | 15 | Fireball (Overlord), Lightning, Fly (earned), Slow | Web, Haste, Stinking Cloud, Ghoul Touch, Sound Burst, Poison, Spike Growth |
 | Tier 4 | 22 | Crystal Lance, Hold Person, Greater Magic Seal | Stoneskin, Black Tentacles, Contagion, Shield Other, Death Ward, Sleet Storm |
@@ -56,6 +57,35 @@ Overlord and D&D spells by tier:
 Compared with the old prototype, an Overlord or D&D spell keeps its tier number but opens at the
 first level of that tier on the 7-level ladder (for example old Tier 3 opened at level 10 and now
 opens at level 15; Super-Tier opens at 71 instead of 90).
+
+## Tier 1 cantrips (D&D 3.5e, level 1, Core)
+
+The 8 classic D&D 3.5e cantrips are Tier 1 spells that open at level 1. They are **Core**, so they are
+learned automatically on login and level-up (and by #dnd learn). Each costs a flat **5 mana**
+(ManaCost = 5, ManaCostPct = 0), which is very low but not zero. The other D&D spells cost a
+percentage of base mana.
+
+| ID | Cantrip | Tradition | Effect | Cloned from |
+|---|---|---|---|---|
+| 90385 | Ray of Frost | Arcane | 4-6 Frost damage to the target (Frostbolt's slow removed) | Frostbolt Rank 1 (116) |
+| 90386 | Acid Splash | Arcane | 4-6 Nature damage to the target | Wrath Rank 1 (5176) |
+| 90387 | Light | Arcane/Divine | friendly target gains +2 Intellect for 2 min | Arcane Intellect Rank 1 (1459) |
+| 90388 | Guidance | Divine | friendly target gains +5 melee and ranged attack power for 30 sec | Blessing of Might Rank 1 (19740) |
+| 90389 | Resistance | Arcane/Divine | friendly target gains +5 to all resistances for 2 min | Mark of the Wild Rank 1 (1126) |
+| 90390 | Virtue | Divine | shield on a friendly target that absorbs 15 damage for up to 30 sec | Power Word: Shield Rank 1 (17) |
+| 90391 | Detect Magic | Arcane | reveals magical auras on the target for 2 min | Detect Magic (2855) |
+| 90392 | Mending | Arcane/Divine | instant heal of 10-14 health on a friendly target | Lesser Heal Rank 1 (2050) |
+
+Values are before spell power. Ray of Frost, Acid Splash and Mending have a small 0.1 spell-power coefficient.
+
+IDs 90385-90392 were unused in this repo, on every remote branch, and in the live Spell.dbc. They sit
+inside the D&D pack's reserved range 90300-90399. The spells are defined in
+patch-pipeline/custom/dnd35_spells.yaml, and sql/custom/33_dnd35_spells.sql is regenerated from it.
+sql/custom/34_dnd35_spells_undo.sql now also removes the 8 cantrips.
+
+The cantrips only work in game after the client patch (Patch-A.MPQ) is rebuilt from the YAML and
+33_dnd35_spells.sql is applied to the world DB, so the server and client both know spells 90385-90392.
+Until then the Lua scripts list them and try to teach them, but they do not exist as spells.
 
 ## Core vs earned
 
