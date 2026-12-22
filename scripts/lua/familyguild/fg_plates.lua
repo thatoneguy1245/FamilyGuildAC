@@ -1,16 +1,22 @@
--- Lampwrights plate ranks. A rank is earned by turning in its promotion quest to Halric Stone.
+-- Lampwrights plate ranks. A rank is earned by turning in its promotion quest to Halric Stone
+-- or advancing through any Lampwrights Rank Examiner (901102) in a major city branch.
 local HALRIC = 900011
 local COPPER_CONTRACTS = { 900001, 900002, 900003, 900004 }
--- Later ranks, in order. A rank counts once its promotion quest is turned in to Halric.
--- Silver and Gold promotions come from sql/phase5/lampwrights/10_lampwrights_quests_silver_gold.sql.
--- Add Platinum, Mythril, Orichalcum and Adamantite here when their promotion quests exist.
+-- Full 8-rank Lampwrights ladder (Copper -> Adamantite).
 local PROMOTIONS = {
-  { quest = 900101, plate = "Iron",   level = 10 },
-  { quest = 900102, plate = "Silver", level = 20 },
-  { quest = 900104, plate = "Gold",   level = 30 },
+  { quest = 900101, plate = "Iron",       level = 10 },
+  { quest = 900102, plate = "Silver",     level = 20 },
+  { quest = 900104, plate = "Gold",       level = 30 },
+  { quest = 901301, plate = "Platinum",   level = 45 },
+  { quest = 901302, plate = "Mithril",    level = 60 },
+  { quest = 901303, plate = "Orichalcum", level = 75 },
+  { quest = 901304, plate = "Adamantite", level = 90 },
 }
 
 local function plateOf(player)
+  if FG_AdventurersGuild and FG_AdventurersGuild.GetRank then
+    return FG_AdventurersGuild.GetRank(player).name
+  end
   local plate = "Copper"
   for _, p in ipairs(PROMOTIONS) do
     if player:GetQuestRewardStatus(p.quest) then plate = p.plate end
@@ -31,16 +37,25 @@ local function tell(player)
   if plateOf(player) == "Copper" then player:SendBroadcastMessage(boardLine(player)) end
 end
 
--- On login, and when a player types "#plate" in chat.
+-- On login: concise 1-line plate greeting.
+-- On "#plate": handled by fg_adventurers_guild.lua when loaded; fallback here when standalone.
 RegisterPlayerEvent(3, function(event, player) tell(player) end)
 RegisterPlayerEvent(18, function(event, player, msg)
-  if msg == "#plate" then tell(player) return false end
+  if msg == "#plate" and not FG_AdventurersGuild then
+    tell(player)
+    return false
+  end
 end)
 
--- Halric announces promotions.
+-- Halric announces promotions (Iron through Adamantite).
 RegisterCreatureEvent(HALRIC, 34, function(event, player, creature, quest)
   for _, p in ipairs(PROMOTIONS) do
     if quest:GetId() == p.quest then
+      if FG_AdventurersGuild and FG_AdventurersGuild.SetRankIndex then
+        for _, r in ipairs(FG_AdventurersGuild.RANKS) do
+          if r.quest == p.quest then FG_AdventurersGuild.SetRankIndex(player, r.index, false) end
+        end
+      end
       creature:SendUnitYell(player:GetName() .. " now wears the " .. p.plate .. " plate of the Lampwrights!", 0)
       SendWorldMessage("|cffffd100[Lampwrights]|r " .. player:GetName() .. " was promoted to " .. p.plate .. ".")
     end
