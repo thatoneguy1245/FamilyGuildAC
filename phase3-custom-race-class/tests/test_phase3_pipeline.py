@@ -221,6 +221,10 @@ def make_synthetic_dbcs(dbc_dir):
         (5697, "Stock_5697"),
         (7744, "Stock_7744"),
         (20550, "Stock_20550"),
+        (28880, "Stock_28880"),
+        (1953, "Stock_1953"),
+        (20582, "Stock_20582"),
+        (20594, "Stock_20594"),
         (20555, "Stock_20555"),
         (20557, "Stock_20557"),
         (20572, "Stock_20572"),
@@ -304,11 +308,11 @@ class TestPhase3Pipeline(unittest.TestCase):
         self.assertEqual(barb[2], 1)  # Rage
         self.assertEqual(classes.get_string(barb[55]), "BARBARIAN")
 
-        # Verify CharBaseInfo.dbc has all 22 races x 15 classes = 330 pairs
-        all_races = (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 16, 19, 22, 23, 24, 25, 26, 27)
+        # Verify CharBaseInfo.dbc has all 26 races x 15 classes = 390 pairs
+        all_races = (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 22, 23, 24, 25, 26, 27)
         cbi = DBC.load(os.path.join(stage, "CharBaseInfo.dbc"), fmt="<2B")
         cbi_pairs = {(r[0], r[1]) for r in cbi.records if r[0] in all_races}
-        self.assertEqual(len(cbi_pairs), 330)
+        self.assertEqual(len(cbi_pairs), 390)
         for rid in (9, 13, 15, 16, 19, 22, 23, 24, 25, 26, 27):
             self.assertIn((rid, 1), cbi_pairs)
             self.assertIn((rid, 13), cbi_pairs)
@@ -470,7 +474,11 @@ class TestPhase3Pipeline(unittest.TestCase):
         with open(os.path.join(self.sql_out, "02_player_stats_modern.sql"), encoding="utf-8") as fh:
             p2 = fh.read()
         self.assertIn("(12, -2, 0, 1, 3, 1),", p2)
-        self.assertIn("(27, 3, 3, 1, -2, -2);", p2)
+        self.assertIn("(27, 3, 3, 1, -2, -2),", p2)
+        self.assertIn("(14, 0, 1, 2, 0, 2),", p2)
+        self.assertIn("(17, -2, 3, 0, 2, 1),", p2)
+        self.assertIn("(18, -2, 2, -1, 4, 1),", p2)
+        self.assertIn("(20, 3, -1, 3, 0, 0);", p2)
         self.assertIn("(10, 1, 40, 110,", p2)
         self.assertIn("(10, 100, ", p2)
         self.assertIn("(12, 1, 50, 110,", p2)
@@ -489,9 +497,10 @@ class TestPhase3Pipeline(unittest.TestCase):
 
         with open(os.path.join(self.sql_out, "99_rollback_phase3.sql"), encoding="utf-8") as fh:
             p99 = fh.read()
-        self.assertIn("DELETE FROM `playercreateinfo` WHERE `race` IN (12, 9, 13, 15, 16, 19, 22, 23, 24, 25, 26, 27) OR `class` IN (10, 12, 13, 14, 15);", p99)
+        self.assertIn("DELETE FROM `playercreateinfo` WHERE `race` IN (12, 9, 13, 15, 16, 19, 22, 23, 24, 25, 26, 27, 14, 17, 18, 20) OR `class` IN (10, 12, 13, 14, 15);", p99)
         self.assertIn("90400", p99)
         self.assertIn("90421", p99)
+        self.assertIn("90429", p99)
         self.assertIn("90227", p99)
         self.assertIn("90255", p99)
         self.assertIn("90285", p99)
@@ -515,6 +524,113 @@ class TestPhase3Pipeline(unittest.TestCase):
         self.assertFalse(os.path.exists(os.path.join(self.out_dir, "stage", "DBFilesClient", "CharBaseInfo.dbc")))
 
 
+
+
+    def test_whe_six_races_and_four_column_gluexml(self):
+        import xml.etree.ElementTree as ET
+
+        # Verify GlueXML 4-column CharacterCreate.xml has 39 race buttons & 15 class buttons
+        glue_dir = os.path.join(ROOT, "client-ui", "Interface", "GlueXML")
+        tree = ET.parse(os.path.join(glue_dir, "CharacterCreate.xml"))
+        root = tree.getroot()
+        race_btns = [
+            e.attrib.get("name")
+            for e in root.iter()
+            if str(e.attrib.get("name", "")).startswith("CharacterCreateRaceButton")
+            and e.attrib.get("name")[-1].isdigit()
+        ]
+        class_btns = [
+            e.attrib.get("name")
+            for e in root.iter()
+            if str(e.attrib.get("name", "")).startswith("CharacterCreateClassButton")
+            and e.attrib.get("name")[-1].isdigit()
+        ]
+        self.assertEqual(len(race_btns), 39)
+        self.assertEqual(len(class_btns), 15)
+
+        with open(os.path.join(glue_dir, "CharacterCreate.lua"), encoding="utf-8") as fh:
+            cc_lua = fh.read()
+        self.assertIn("MAX_CLASSES_PER_RACE = 15;", cc_lua)
+        for key in ("PANDAREN", "VULPERA", "VOIDELF", "KULTIRAN", "GOBLIN", "WORGEN", "DUSKBORN"):
+            self.assertIn(f'["{key}"]', cc_lua)
+
+        with open(os.path.join(glue_dir, "FamilyGuild_RaceClass.lua"), encoding="utf-8") as fh:
+            fg_lua = fh.read()
+        for key in ("RACE_INFO_PANDAREN", "RACE_INFO_VULPERA", "RACE_INFO_VOIDELF", "RACE_INFO_KULTIRAN"):
+            self.assertIn(key, fg_lua)
+
+        # Build synthetic WHE DBCs & assets and verify all 6 WHE races import cleanly without touching Duskborn (12)
+        whe_dbc_dir = os.path.join(self.tmp, "whe_dbc")
+        whe_assets_dir = os.path.join(self.tmp, "whe_assets")
+        os.makedirs(whe_dbc_dir)
+        os.makedirs(os.path.join(whe_assets_dir, "Character", "Pandaren"), exist_ok=True)
+        with open(os.path.join(whe_assets_dir, "Character", "Pandaren", "skin.blp"), "wb") as fh:
+            fh.write(b"BLP2")
+
+        cmd = DBC("<28I", 28, [])
+        for mid in builder.WHE_MODEL_IDS:
+            r = [0] * 28
+            r[0] = mid
+            r[2] = cmd.add_string(f"Character\\Test\\Model_{mid}.mdx")
+            cmd.records.append(r)
+        cmd.save(os.path.join(whe_dbc_dir, "CreatureModelData.dbc"))
+
+        cdi = DBC("<16I", 16, [])
+        for did, mid in zip(builder.WHE_DISPLAY_IDS, builder.WHE_MODEL_IDS):
+            r = [0] * 16
+            r[0] = did
+            r[1] = mid
+            cdi.records.append(r)
+        cdi.save(os.path.join(whe_dbc_dir, "CreatureDisplayInfo.dbc"))
+
+        cs = DBC("<10I", 10, [])
+        next_cs = 1
+        for src_rid in builder.WHE_RACE_MAP:
+            r = [0] * 10
+            r[0] = next_cs
+            r[1] = src_rid
+            r[4] = cs.add_string("Character\\Pandaren\\skin.blp")
+            r[7] = 1
+            cs.records.append(r)
+            next_cs += 1
+        # Add one missing-texture row for Pandaren (src 13) to verify strict filtering
+        bad = [0] * 10
+        bad[0] = next_cs
+        bad[1] = 13
+        bad[4] = cs.add_string("Character\\Pandaren\\missing.blp")
+        bad[7] = 1
+        cs.records.append(bad)
+        cs.save(os.path.join(whe_dbc_dir, "CharSections.dbc"))
+
+        # Add stock CreatureModelData & CreatureDisplayInfo to self.dbc_in so build succeeds
+        DBC("<28I", 28, []).save(os.path.join(self.dbc_in, "CreatureModelData.dbc"))
+        DBC("<16I", 16, []).save(os.path.join(self.dbc_in, "CreatureDisplayInfo.dbc"))
+
+        whe_out = os.path.join(self.tmp, "whe_out")
+        builder.main([
+            "--dbc-dir", self.dbc_in,
+            "--whe-dbc-dir", whe_dbc_dir,
+            "--whe-assets-dir", whe_assets_dir,
+            "--out", whe_out,
+            "--sql-out", os.path.join(whe_out, "spell.sql"),
+            "--no-mpq",
+        ])
+
+        stage_dbc = os.path.join(whe_out, "stage", "DBFilesClient")
+        cr = DBC.load(os.path.join(stage_dbc, "ChrRaces.dbc"), fmt="<69I")
+        self.assertEqual(cr.find(9)[4], 40033)    # Goblin upgraded
+        self.assertEqual(cr.find(27)[4], 29422)   # Worgen upgraded
+        self.assertEqual(cr.find(14)[4], 40017)   # Pandaren
+        self.assertEqual(cr.find(17)[4], 40015)   # Vulpera
+        self.assertEqual(cr.find(18)[4], 40027)   # Void Elf
+        self.assertEqual(cr.find(20)[4], 40021)   # Kul Tiran
+        self.assertEqual(cr.find(12)[4], 15476)   # Duskborn untouched!
+
+        out_cs = DBC.load(os.path.join(stage_dbc, "CharSections.dbc"), fmt="<10I")
+        # Pandaren (14) should have 1 valid row (missing.blp filtered out)
+        self.assertEqual(len([r for r in out_cs.records if r[1] == 14]), 1)
+        # Duskborn (12) still has its cloned Blood Elf rows (untouched by Worgen 12 -> 27)
+        self.assertGreaterEqual(len([r for r in out_cs.records if r[1] == 12]), 2)
 
 
 class TestModelPacksPipeline(unittest.TestCase):
