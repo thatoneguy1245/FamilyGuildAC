@@ -1,5 +1,5 @@
 -- Family Guild: Copper field quest 900004 "[Copper] Clear the Training Ring"
--- Starts at the Lampwrights Job Board (gameobject 900100), ends at Halric Stone (900011).
+-- Starts at the Adventurers' Guild Job Board (gameobject 900100), ends at Halric Stone (900011).
 -- Goal: defeat 8 Copper Shardlings (900050) in the training ring below Dalaran.
 -- Unlocks after 900003 "Learn the Plate Rules".
 -- Also gives Halric a "take me to the training ring" gossip option (menu 900030, option 9).
@@ -23,7 +23,7 @@ VALUES
    900050, 8,
    '[Copper] Clear the Training Ring',
    'Defeat 8 Copper Shardlings at the training ring below Dalaran, then report to Halric Stone in the Legerdemain Lounge.',
-   'Copper plates learn by doing. The guild keeps a ring of Copper Shardlings on the ground below Dalaran so new members can practice where it is safe.$B$BAsk Guild Master Halric Stone to send you down to the ring. Break 8 Shardlings, then come back to him. Your hearthstone will bring you home.$B$BBring a friend if you like. Lampwrights work better together.',
+   'Copper plates learn by doing. The guild keeps a ring of Copper Shardlings on the ground below Dalaran so new members can practice where it is safe.$B$BAsk Guild Master Halric Stone to send you down to the ring. Break 8 Shardlings, then come back to him. Your hearthstone will bring you home.$B$BBring a friend if you like. Adventurers work better together.',
    '',
    'Return to Halric Stone in the Legerdemain Lounge.',
    '', '', '', '', 0);

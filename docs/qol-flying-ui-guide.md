@@ -12,7 +12,7 @@ This bundle adds eight quality-of-life, flying, UI, and client-stability upgrade
 | 2 | **AoE Loot** | Pinned `azerothcore/mod-aoe-loot` (`957f9a1a6861`) | `build/build-familyguild-phase3.sh`, `config/modules/mod_aoe_loot.conf` |
 | 3 | **Auto-Learn Class Spells** | Pinned `azerothcore/mod-learn-spells` (`016b92d520f3`) | `build/build-familyguild-phase3.sh`, `config/modules/mod_learnspells.conf` |
 | 4 | **Account-Wide Mounts & Pets** | Pinned `azerothcore/mod-account-mounts` (`0a3b4c4cc084`) + `fg_account_pets.lua` | `config/modules/mod_account_mount.conf`, `scripts/lua/familyguild/fg_account_pets.lua` |
-| 5 | **Guild House** (Lampwrights Guild) | Pinned `azerothcore/mod-guildhouse` (`0b3cc14e947a`) | `build/build-familyguild-phase3.sh`, `config/modules/mod_guildhouse.conf` |
+| 5 | **Guild House** (Adventurers' Guild) | Pinned `azerothcore/mod-guildhouse` (`0b3cc14e947a`) | `build/build-familyguild-phase3.sh`, `config/modules/mod_guildhouse.conf` |
 | 6 | **Flying While Dead** | `fg_flying_while_dead.lua` (`mod-ale` / Eluna, zero C++ patch conflicts) | `scripts/lua/familyguild/fg_flying_while_dead.lua` |
 | 7 | **Modern UI (DragonUI v3.0)** | Toggleable WoW AddOn via `scripts/install_client_ui_and_extensions.py` | `<WoW>/Interface/AddOns/DragonUI*` |
 | 8 | **22+ Race Stability & Camera/Nameplates** | `WotLK-Extensions` (>21 races crashfix) + `Awesome WotLK` (FOV/nameplates) | Staged via `scripts/install_client_ui_and_extensions.py` |
@@ -53,7 +53,7 @@ All module commits are pinned and verified against AzerothCore `2a2211cd8` (Oct 
 - **`mod-aoe-loot`** (`957f9a1a6861`) — Loot all corpses within 55 yards in one click; overflow items mail automatically when bags are full. Players can toggle per character with `.aoeloot on` / `.aoeloot off`.
 - **`mod-learn-spells`** (`016b92d520f3`) — Auto-learns stock trainer class spells on level-up (levels 1–80). Safe alongside custom classes 10, 12, 13, 14, and 15 (whose spells are managed by our `scripts/lua/familyguild/` scripts).
 - **`mod-account-mounts`** (`0a3b4c4cc084`) — Shares learned mounts across every character on the same account (`Account.Mounts.LimitRace = 0` so custom races can share mounts).
-- **`mod-guildhouse`** (`0b3cc14e947a`) — Gives the Lampwrights Guild a private customizable hall with portals, trainers, bank, auctioneer, and vendors. Tuned in `config/modules/mod_guildhouse.conf` to family-friendly costs (100g base house, 5g–10g NPCs/portals).
+- **`mod-guildhouse`** (`0b3cc14e947a`) — Gives the Adventurers' Guild a private customizable hall with portals, trainers, bank, auctioneer, and vendors. Tuned in `config/modules/mod_guildhouse.conf` to family-friendly costs (100g base house, 5g–10g NPCs/portals).
 
 Copy the tuned configs from `config/modules/*.conf` into your server's `etc/modules/` directory when deploying.
 

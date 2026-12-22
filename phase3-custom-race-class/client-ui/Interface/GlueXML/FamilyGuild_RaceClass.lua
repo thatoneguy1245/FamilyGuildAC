@@ -20,7 +20,7 @@ RACE_INFO_VOIDELF_FEMALE = RACE_INFO_VOIDELF
 RACE_INFO_KULTIRAN = "Stalwart seafarers of Kul Tiras forged by storm and tide, shrugging off punishment before answering with a thunderous haymaker."
 RACE_INFO_KULTIRAN_FEMALE = RACE_INFO_KULTIRAN
 
-RACE_INFO_DUSKBORN = "Mortals tempered by the Lampwrights' eternal lanterns. Duskborn channel twilight energy with ease and walk freely among both Horde and Alliance towns in Family Guild."
+RACE_INFO_DUSKBORN = "Mortals tempered by the eternal lanterns of the Adventurers' Guild. Duskborn channel twilight energy with ease and walk freely among both Horde and Alliance towns in Family Guild."
 RACE_INFO_DUSKBORN_FEMALE = RACE_INFO_DUSKBORN
 
 RACE_INFO_GOBLIN = "Clever tinkerers and relentless opportunists armed with alchemical thrusters and razor-sharp wit."
@@ -57,7 +57,7 @@ RACE_INFO_WORGEN = "Feral lupine hunters driven by pack instinct and ferocious b
 RACE_INFO_WORGEN_FEMALE = RACE_INFO_WORGEN
 
 -- Class lore descriptions (both CLASS_* for stock/WHE CharacterCreate.lua and CLASS_INFO_* for compatibility)
-CLASS_RUNECASTER = "An arcane scholar and battle-warden of the Lampwrights Guild who etches glowing lantern-runes in midair for offense, protective wards, and restorative sigils."
+CLASS_RUNECASTER = "An arcane scholar and battle-warden of the Adventurers' Guild who etches glowing lantern-runes in midair for offense, protective wards, and restorative sigils."
 CLASS_RUNECASTER_FEMALE = CLASS_RUNECASTER
 CLASS_INFO_RUNECASTER = CLASS_RUNECASTER
 CLASS_INFO_RUNECASTER_FEMALE = CLASS_RUNECASTER

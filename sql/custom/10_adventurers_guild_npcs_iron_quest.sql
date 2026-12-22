@@ -3,8 +3,8 @@
 -- Safe to run twice. Undo: 90_undo_upgrades.sql
 DELETE FROM creature_template WHERE entry IN (900012, 900013);
 CREATE TEMPORARY TABLE fg_ct SELECT * FROM creature_template WHERE entry IN (900010, 900011);
-UPDATE fg_ct SET entry = 900012, name = 'Bryn Ledger', subname = 'Lampwrights Quartermaster', npcflag = 128, gossip_menu_id = 0, ScriptName = '', AIName = '' WHERE entry = 900011;
-UPDATE fg_ct SET entry = 900013, name = 'Sister Lumen', subname = 'Lampwrights Blessings', npcflag = 1, gossip_menu_id = 0, ScriptName = '', AIName = '' WHERE entry = 900010;
+UPDATE fg_ct SET entry = 900012, name = 'Bryn Ledger', subname = 'Adventurers'' Guild Quartermaster', npcflag = 128, gossip_menu_id = 0, ScriptName = '', AIName = '' WHERE entry = 900011;
+UPDATE fg_ct SET entry = 900013, name = 'Sister Lumen', subname = 'Adventurers'' Guild Blessings', npcflag = 1, gossip_menu_id = 0, ScriptName = '', AIName = '' WHERE entry = 900010;
 INSERT INTO creature_template SELECT * FROM fg_ct;
 DROP TEMPORARY TABLE fg_ct;
 

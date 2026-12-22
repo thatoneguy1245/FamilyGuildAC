@@ -1,4 +1,4 @@
--- Family Guild Phase 5: Lampwrights quest chain, Copper field contract through Gold.
+-- Family Guild Phase 5: Adventurers' Guild quest chain, Copper field contract through Gold.
 --
 --   900005 [Copper] Road Work in the Underbelly   Job Board 900100 -> Halric Stone 900011   (after 900004)
 --   900102 [Silver] Plate Promotion              Halric -> Halric                          (level 20, after 900101)
@@ -10,8 +10,8 @@
 -- placed on spots where stock Underbelly Rats already stand, so they are on solid ground:
 --   900051 Underbelly Prowler (level 3-4), 900052 Underbelly Lurker (level 19-20),
 --   900053 Underbelly Lamp-Thief (level 29-30).
--- Needs sql/custom/05_quest_900004.sql and 10_lampwrights_npcs_iron_quest.sql first.
--- Safe to run twice. Undo: 90_lampwrights_content_undo.sql
+-- Needs sql/custom/05_quest_900004.sql and 10_adventurers_guild_npcs_iron_quest.sql first.
+-- Safe to run twice. Undo: 90_adventurers_guild_content_undo.sql
 SET NAMES utf8mb4;
 
 -- ---------------------------------------------------------------- critters

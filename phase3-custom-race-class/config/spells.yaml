@@ -11,7 +11,7 @@ spells:
     clone_from: 20579        # Shadow Resistance (Undead racial passive)
     name: "Lantern's Grace"
     rank: "Racial Passive"
-    description: "Soul tempered by the Lampwrights' eternal flame. Increases Arcane and Shadow resistance by $s1."
+    description: "Soul tempered by the eternal flame of the Adventurers' Guild. Increases Arcane and Shadow resistance by $s1."
     tooltip: ""
     effects:
       - index: 0
@@ -39,7 +39,7 @@ spells:
 
   - id: 90111
     clone_from: 168          # Frost Armor (Rank 1)
-    name: "Lampwright's Ward"
+    name: "Adventurer's Ward"
     rank: "Rank 1"
     description: "Surrounds the Runecaster in a drifting ring of protective runes, increasing Armor by $s1 and chilling melee attackers for 30 min."
     tooltip: "Armor increased by $s1."

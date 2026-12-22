@@ -192,8 +192,8 @@ class T(unittest.TestCase):
         synthetic_kind("classes", classes, {8: {4: "Mage", 55: "MAGE", 57: 3}})
         ispec, rspec, cspec = (os.path.join(self.tmp, n) for n in ("i.yaml", "r.yaml", "c.yaml"))
         write(ispec, "items:\n  - id: 900301\n    clone_from: 25\n    display_id: 99\n"
-                     "    server: {name: \"Lampwright's Blade\", Quality: 2}\n")
-        write(rspec, "races:\n  - id: 22\n    clone_from: 1\n    name: Lampwright\n")
+                     "    server: {name: \"Adventurer's Blade\", Quality: 2}\n")
+        write(rspec, "races:\n  - id: 22\n    clone_from: 1\n    name: Adventurer\n")
         write(cspec, "classes:\n  - id: 12\n    clone_from: 8\n    name: Runecaller\n    filename: RUNECALLER\n")
         extra = os.path.join(self.tmp, "files", "Interface", "Icons")
         os.makedirs(extra); write(os.path.join(extra, "fg.blp"), "x")
@@ -206,14 +206,14 @@ class T(unittest.TestCase):
         self.assertEqual(d.find(900301)[1:], [2, 7, 0, 0, 99, 21, 0])
         d = DBC.load(os.path.join(st, "DBFilesClient", "ChrRaces.dbc"))
         r = d.find(22)
-        self.assertEqual((d.get_string(r[14]), d.get_string(r[11])), ("Lampwright", "Human"))
+        self.assertEqual((d.get_string(r[14]), d.get_string(r[11])), ("Adventurer", "Human"))
         d = DBC.load(os.path.join(st, "DBFilesClient", "ChrClasses.dbc"))
         c = d.find(12)
         self.assertEqual((d.get_string(c[4]), d.get_string(c[55]), c[57]), ("Runecaller", "RUNECALLER", 3))
         self.assertTrue(os.path.exists(os.path.join(st, "Interface", "Icons", "fg.blp")))
         sql = open(isql).read()
         self.assertIn("WHERE `entry` = 25", sql)
-        self.assertIn("`entry` = 900301, `name` = 'Lampwright''s Blade', `Quality` = 2", sql)
+        self.assertIn("`entry` = 900301, `name` = 'Adventurer''s Blade', `Quality` = 2", sql)
 
     def test_rejects_used_race_id_and_unknown_key(self):
         races = os.path.join(self.tmp, "ChrRaces.dbc")

@@ -68,7 +68,7 @@ What you get:
 ```
 cd /mnt/user/projects/FamilyGuild
 DBPW=$(grep ^DOCKER_DB_ROOT_PASSWORD= .env | cut -d= -f2)
-docker compose exec -T ac-database mysql -uroot -p"$DBPW" acore_world < sql/custom/10_lampwrights_npcs_iron_quest.sql
+docker compose exec -T ac-database mysql -uroot -p"$DBPW" acore_world < sql/custom/10_adventurers_guild_npcs_iron_quest.sql
 docker compose exec -T ac-database mysql -uroot -p"$DBPW" acore_world < sql/custom/20_plate_gear.sql
 docker compose restart ac-worldserver
 ```
@@ -79,7 +79,7 @@ Wait 2 minutes and delete the WoW `Cache` folder. Then, in game as GM, stand ins
 - To fix the facing, stand where the NPC should look and type `.npc set facing` while it's selected.
 
 **Tests:**
-1. Logging in shows "[Lampwrights] Your plate: Copper." If it doesn't, Lua isn't loading; send the output of `docker compose logs ac-worldserver | grep -i -E "ale|eluna|lua" | tail -20`.
+1. Logging in shows "[Adventurers' Guild] Your plate: Copper." If it doesn't, Lua isn't loading; send the output of `docker compose logs ac-worldserver | grep -i -E "ale|eluna|lua" | tail -20`.
 2. Talking to Sister Lumen gives you buffs.
 3. Bryn shows only the Copper items.
 4. Take a level 10 character that has finished 900001-900004. Halric offers the Iron promotion, yells when you turn it in, and Bryn then shows the Iron items.

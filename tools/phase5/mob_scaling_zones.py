@@ -4,7 +4,7 @@
 # Format: (x, y, z, source stock creature guid, source stock creature name)
 
 ENTRY_MIN, ENTRY_MAX = 900200, 900299
-GUID_BASE = 9000200          # custom spawn guids 9000201.. ; Lampwrights use 9000051-9000074
+GUID_BASE = 9000200          # custom spawn guids 9000201.. ; Adventurers' Guild uses 9000051-9000074
 SOURCE_OFFSET = 3.0
 FACTION_MONSTER = 14        # stock "Monster": hostile to players (FactionGroup 8, EnemyGroup 1 = players)
 

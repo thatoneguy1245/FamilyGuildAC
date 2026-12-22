@@ -1,13 +1,13 @@
 # Phase 3: Custom Playable Race & Class Prototype (Duskborn & Runecaster)
 
-This folder holds Family Guild's first custom playable **race** and **class** for AzerothCore 3.3.5a, styled around the **Lampwrights Guild** fantasy theme (using original names with no trademarked IP).
+This folder holds Family Guild's first custom playable **race** and **class** for AzerothCore 3.3.5a, styled around the **Adventurers' Guild** fantasy theme (using original names with no trademarked IP).
 
 ---
 
 ## 1. What Was Built
 
 ### Custom Race: **Duskborn** (Race ID `12`)
-- **Fantasy vibe:** Mortals tempered by the Lampwrights' eternal lanterns — glowing eyes, arcane resilience, and a twilight lantern pulse.
+- **Fantasy vibe:** Mortals tempered by the eternal lanterns of the Adventurers' Guild — glowing eyes, arcane resilience, and a twilight lantern pulse.
 - **Visual model (safe for stock 3.3.5a):** Reuses the built-in **Blood Elf** model by default so robes, helms, and animations work cleanly with zero missing textures. (You can switch to the skeletal **Undead** model with a 5-line edit in `config/races.yaml`.)
 - **Starting point:** Spawns at Family Guild's shared **Mulgore** start point (Camp Narache) alongside every other race.
 - **Factions:** Horde-aligned under the hood, and friendly to both Horde and Alliance towns in Family Guild.
@@ -23,7 +23,7 @@ This folder holds Family Guild's first custom playable **race** and **class** fo
 - **Playable races:** Duskborn, Human, Undead, Gnome, Blood Elf, and Draenei.
 - **Starter spells (Level 1):**
   - **Rune Bolt** (`90110`): Single-target Arcane-fire nuke.
-  - **Lampwright's Ward** (`90111`): +40 Armor protective rune buff that chills melee attackers.
+  - **Adventurer's Ward** (`90111`): +40 Armor protective rune buff that chills melee attackers.
   - **Sigil of Mending** (`90112`): Friendly single-target rune heal (great for family solo/duo play).
   - **Arcane Lantern** (`90113`): 10-yard AoE arcane flash around the caster.
 

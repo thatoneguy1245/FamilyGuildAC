@@ -373,7 +373,7 @@ INSERT INTO `playercreateinfo_spell_custom` (`racemask`, `classmask`, `Spell`, `
 (524288, 0, 90428, 'Kul Tiran racial spell 90428'),
 (524288, 0, 90429, 'Kul Tiran racial spell 90429'),
 (0, 512, 90110, 'Runecaster: Rune Bolt (Rank 1)'),
-(0, 512, 90111, 'Runecaster: Lampwright''s Ward (Rank 1)'),
+(0, 512, 90111, 'Runecaster: Adventurer''s Ward (Rank 1)'),
 (0, 512, 90112, 'Runecaster: Sigil of Mending (Rank 1)'),
 (0, 512, 90113, 'Runecaster: Arcane Lantern (Rank 1)'),
 (0, 512, 6603, 'Auto Attack'),

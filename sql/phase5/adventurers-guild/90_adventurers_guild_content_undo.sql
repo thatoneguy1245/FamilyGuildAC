@@ -1,4 +1,4 @@
--- Removes everything added by sql/phase5/lampwrights/ (quests 900005, 900102-900105, critters 900051-900053,
+-- Removes everything added by sql/phase5/adventurers-guild/ (quests 900005, 900102-900105, critters 900051-900053,
 -- gear 900241-900354 and trinkets 900214/900234). Leaves the earlier Copper/Iron gear and quests alone.
 -- If you changed scripts/lua/familyguild/fg_plates.lua, restore it from git as well.
 SET NAMES utf8mb4;
