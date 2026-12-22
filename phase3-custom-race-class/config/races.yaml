@@ -1,13 +1,15 @@
 # Family Guild Phase 3 — Custom Playable Races Specification (WotLK 3.3.5a)
-# 12 custom/unlocked playable races (Duskborn + 11 Overlord & D&D races), all IDs <= 27
+# 16 custom/unlocked playable races (Duskborn + 11 Overlord/D&D + 4 Retail WHE races), all IDs <= 27
 # so every race bit (1 << (id - 1)) fits cleanly inside 32-bit RACEMASK (uint32 / int32).
 #
 # Full-armor playable rigs (wear all player armor pieces):
 #   12 Duskborn (Blood Elf), 19 Taunka (Taunka), 22 Bloodborn (Blood Elf/Darkfallen),
-#   23 Fiendborn (Draenei/Eredar), 24 Dark Elf (Night Elf), 25 Frost Dwarf (Dwarf).
+#   23 Fiendborn (Draenei/Eredar), 24 Dark Elf (Night Elf), 25 Frost Dwarf (Dwarf),
+#   9 Goblin (WHE full-armor player model), 27 Worgen (WHE full-armor player model),
+#   14 Pandaren (WHE), 17 Vulpera (WHE), 18 Void Elf (WHE), 20 Kul Tiran (WHE).
 #
-# Stock NPC models (full armor stats apply; weapons/shields show, armor pieces hidden):
-#   9 Goblin, 13 Lizardfolk (Naga), 15 Skeleton, 16 Vrykul, 26 Murloc, 27 Worgen.
+# Stock/retail creature models (full armor stats apply; weapons/shields show, armor pieces hidden):
+#   13 Lizardfolk (Naga), 15 Skeleton, 16 Vrykul, 26 Murloc.
 
 races:
   - id: 12                          # Replaces unused non-playable Fel Orc row in 3.3.5a ChrRaces.dbc
@@ -63,6 +65,7 @@ races:
     female_display_id: 6895         # Stock 3.3.5a Goblin Female
     client_prefix: "Go"
     client_file_string: "Goblin"
+    whe_src_race_id: 9              # Medviten/WHE-common full-armor GoblinPC (displays 40033/40034)
     cinematic_sequence_id: 0
     required_expansion: 0
     playable_classes: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
@@ -441,8 +444,9 @@ races:
     base_language: 7
     male_display_id: 26787          # Stock 3.3.5a Bloodmoon Worgen (WotLK model, scale 1.0)
     female_display_id: 26788        # Stock 3.3.5a Bloodmoon Worgen (WotLK model, scale 1.0)
-    client_prefix: "Hu"
-    client_file_string: "Human"
+    client_prefix: "Wo"
+    client_file_string: "Worgen"
+    whe_src_race_id: 12             # Medviten/WHE-common full-armor Worgen (WHE 12 -> FG 27, displays 29422/29423)
     cinematic_sequence_id: 0
     required_expansion: 2
     playable_classes: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
@@ -462,6 +466,166 @@ races:
     racial_spells:
       - 90420                       # Pack Hunter (Passive)
       - 90421                       # Feral Frenzy (Active)
+    skills:
+      - { skill: 109, rank: 300, comment: "Language: Orcish" }
+      - { skill: 98,  rank: 300, comment: "Language: Common (cross-faction Family Guild)" }
+
+  # ---------------------------------------------------------------------------
+  # 4 Retroported Retail Races (Medviten/WHE-common full-armor player models)
+  # Free 32-bit slots: Pandaren (14), Vulpera (17), Void Elf (18), Kul Tiran (20)
+  # ---------------------------------------------------------------------------
+  - id: 14                          # Replaces unused non-playable Broken row in 3.3.5a ChrRaces.dbc
+    enum_name: RACE_PANDAREN
+    name: Pandaren
+    name_male: Pandaren
+    name_female: Pandaren
+    clone_from_race: 1              # Human fallback for synthetic/non-WHE builds
+    char_sections_mode: clone
+    whe_src_race_id: 13             # Medviten/WHE-32-bit Pandaren (13 -> FG 14)
+    flags: 0
+    faction_id: 1                   # Human faction template (Alliance; cross-faction in Family Guild)
+    alliance: 0
+    base_language: 7
+    male_display_id: 40017          # WHE-common Pandaren Male (Model 40006, full armor)
+    female_display_id: 40018        # WHE-common Pandaren Female (Model 40007, full armor)
+    client_prefix: "Pa"
+    client_file_string: "Pandaren"
+    cinematic_sequence_id: 0
+    required_expansion: 0
+    playable_classes: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    start_point:
+      map: 1
+      zone: 215
+      position_x: -2917.58
+      position_y: -257.98
+      position_z: 52.9968
+      orientation: 0.0
+    stat_modifiers:
+      strength: 0
+      agility: 1
+      stamina: 2
+      intellect: 0
+      spirit: 2
+    racial_spells:
+      - 90422                       # Inner Peace (Passive)
+      - 90423                       # Quaking Palm (Active)
+    skills:
+      - { skill: 109, rank: 300, comment: "Language: Orcish" }
+      - { skill: 98,  rank: 300, comment: "Language: Common (cross-faction Family Guild)" }
+
+  - id: 17                          # Replaces unused non-playable Tuskarr row in 3.3.5a ChrRaces.dbc
+    enum_name: RACE_VULPERA
+    name: Vulpera
+    name_male: Vulpera
+    name_female: Vulpera
+    clone_from_race: 2              # Orc fallback for synthetic/non-WHE builds
+    char_sections_mode: clone
+    whe_src_race_id: 16             # Medviten/WHE-32-bit Vulpera (16 -> FG 17)
+    flags: 0
+    faction_id: 2                   # Orc faction template (Horde)
+    alliance: 1
+    base_language: 1
+    male_display_id: 40015          # WHE-common Vulpera Male (Model 40004, full armor)
+    female_display_id: 40016        # WHE-common Vulpera Female (Model 40005, full armor)
+    client_prefix: "Vu"
+    client_file_string: "Vulpera"
+    cinematic_sequence_id: 0
+    required_expansion: 0
+    playable_classes: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    start_point:
+      map: 1
+      zone: 215
+      position_x: -2917.58
+      position_y: -257.98
+      position_z: 52.9968
+      orientation: 0.0
+    stat_modifiers:
+      strength: -2
+      agility: 3
+      stamina: 0
+      intellect: 2
+      spirit: 1
+    racial_spells:
+      - 90424                       # Desert Nomad (Passive)
+      - 90425                       # Bag of Tricks (Active)
+    skills:
+      - { skill: 109, rank: 300, comment: "Language: Orcish" }
+      - { skill: 98,  rank: 300, comment: "Language: Common (cross-faction Family Guild)" }
+
+  - id: 18                          # Replaces unused non-playable Forest Troll row in 3.3.5a ChrRaces.dbc
+    enum_name: RACE_VOIDELF
+    name: Void Elf
+    name_male: Void Elf
+    name_female: Void Elf
+    clone_from_race: 10             # Blood Elf fallback for synthetic/non-WHE builds
+    char_sections_mode: clone
+    whe_src_race_id: 14             # Medviten/WHE-32-bit Void Elf (14 -> FG 18)
+    flags: 0
+    faction_id: 4                   # Night Elf faction template (Alliance)
+    alliance: 0
+    base_language: 7
+    male_display_id: 40027          # WHE-common Void Elf Male (Model 40017, full armor)
+    female_display_id: 40028        # WHE-common Void Elf Female (Model 40018, full armor)
+    client_prefix: "Be"
+    client_file_string: "VoidElf"
+    cinematic_sequence_id: 0
+    required_expansion: 1
+    playable_classes: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    start_point:
+      map: 1
+      zone: 215
+      position_x: -2917.58
+      position_y: -257.98
+      position_z: 52.9968
+      orientation: 0.0
+    stat_modifiers:
+      strength: -2
+      agility: 2
+      stamina: -1
+      intellect: 4
+      spirit: 1
+    racial_spells:
+      - 90426                       # Entropic Embrace (Passive)
+      - 90427                       # Spatial Rift (Active)
+    skills:
+      - { skill: 109, rank: 300, comment: "Language: Orcish" }
+      - { skill: 98,  rank: 300, comment: "Language: Common (cross-faction Family Guild)" }
+
+  - id: 20                          # Replaces unused non-playable Northrend Skeleton row in 3.3.5a ChrRaces.dbc
+    enum_name: RACE_KULTIRAN
+    name: Kul Tiran
+    name_male: Kul Tiran
+    name_female: Kul Tiran
+    clone_from_race: 1              # Human fallback for synthetic/non-WHE builds
+    char_sections_mode: clone
+    whe_src_race_id: 15             # Medviten/WHE-32-bit Kul Tiran (15 -> FG 20)
+    flags: 0
+    faction_id: 1                   # Human faction template (Alliance)
+    alliance: 0
+    base_language: 7
+    male_display_id: 40021          # WHE-common Kul Tiran Male (Model 40008, full armor)
+    female_display_id: 40022        # WHE-common Kul Tiran Female (Model 40009, full armor)
+    client_prefix: "Kt"
+    client_file_string: "KulTiran"
+    cinematic_sequence_id: 0
+    required_expansion: 0
+    playable_classes: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    start_point:
+      map: 1
+      zone: 215
+      position_x: -2917.58
+      position_y: -257.98
+      position_z: 52.9968
+      orientation: 0.0
+    stat_modifiers:
+      strength: 3
+      agility: -1
+      stamina: 3
+      intellect: 0
+      spirit: 0
+    racial_spells:
+      - 90428                       # Brush It Off (Passive)
+      - 90429                       # Haymaker (Active)
     skills:
       - { skill: 109, rank: 300, comment: "Language: Orcish" }
       - { skill: 98,  rank: 300, comment: "Language: Common (cross-faction Family Guild)" }

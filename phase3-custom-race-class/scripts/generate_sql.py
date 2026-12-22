@@ -6,7 +6,7 @@ x all 15 playable classes (10 stock + Runecaster + Bard + Monk + Necromancer + B
 = 330 combinations.
 
 Produces:
-  - sql/01_playercreateinfo_duskborn_runecaster.sql  (all 22 races x 15 classes = 330 combos)
+  - sql/01_playercreateinfo_duskborn_runecaster.sql  (all 26 races x 15 classes = 390 combos)
   - sql/02_player_stats_modern.sql   (player_race_stats + player_class_stats, levels 1..100 Overlord curve)
   - sql/03_player_stats_legacy.sql   (player_levelstats + player_classlevelstats)
   - sql/99_rollback_phase3.sql
@@ -85,9 +85,9 @@ def interp_hp(v1, v80, level):
 
 
 STOCK_PLAYABLE_RACES = [1, 2, 3, 4, 5, 6, 7, 8, 10, 11]
-ALL_PLAYABLE_RACES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 16, 19, 22, 23, 24, 25, 26, 27]
+ALL_PLAYABLE_RACES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 22, 23, 24, 25, 26, 27]
 ALL_PLAYABLE_CLASSES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
-ALL_PLAYABLE_RACE_MASK = sum(1 << (r - 1) for r in ALL_PLAYABLE_RACES)  # 132440063 (0x07E4DFFF)
+ALL_PLAYABLE_RACE_MASK = sum(1 << (r - 1) for r in ALL_PLAYABLE_RACES)  # 133169151 (0x07EFFDFF)
 
 STOCK_COMBOS = {
     1: [1, 2, 4, 5, 6, 8, 9],
@@ -124,6 +124,10 @@ DK_STARTS = {
     24: (2356.21, -5662.21, 426.026, 3.65997),
     25: (2358.44, -5666.9,  426.023, 3.65997),
     26: (2355.05, -5661.7,  426.026, 3.65997),
+    14: (2355.84, -5664.77, 426.028, 3.65997),
+    17: (2358.44, -5666.9,  426.023, 3.65997),
+    18: (2355.84, -5664.77, 426.028, 3.65997),
+    20: (2355.84, -5664.77, 426.028, 3.65997),
     27: (2355.84, -5664.77, 426.028, 3.65997),
 }
 
@@ -220,7 +224,7 @@ def build_playercreateinfo_sql(races_cfg, classes_cfg):
 
     lines += [
         "",
-        "-- 3. playercreateinfo_item (Custom class starter gear & consumables, all 22 races)",
+        "-- 3. playercreateinfo_item (Custom class starter gear & consumables, all 26 races)",
         f"DELETE FROM `playercreateinfo_item` WHERE `class` IN ({class_id_in});",
         "INSERT INTO `playercreateinfo_item` (`race`, `class`, `itemid`, `amount`, `Note`) VALUES",
     ]
@@ -236,7 +240,7 @@ def build_playercreateinfo_sql(races_cfg, classes_cfg):
 
     lines += [
         "",
-        "-- 4a. playercreateinfo_action (Custom class starter action bars, all 22 races)",
+        "-- 4a. playercreateinfo_action (Custom class starter action bars, all 26 races)",
         f"DELETE FROM `playercreateinfo_action` WHERE `class` IN ({class_id_in});",
         "INSERT INTO `playercreateinfo_action` (`race`, `class`, `button`, `action`, `type`) VALUES",
     ]
