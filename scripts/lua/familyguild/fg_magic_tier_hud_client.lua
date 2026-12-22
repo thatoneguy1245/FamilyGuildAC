@@ -1,11 +1,14 @@
--- Family Guild: live on-screen Magic Tier HUD (client side, delivered by AIO).
+-- Family Guild: Magic Tier button inside the Character Info window (client side, delivered by AIO).
 --
 -- This file lives on the SERVER next to fg_magic_tier_hud.lua. AIO reads it at startup and sends it
 -- to each player's AIO_Client addon, which runs it. Nothing needs to be copied into the client
 -- except the AIO_Client addon itself.
 --
--- Shows a small draggable badge: "Tier 3 (Lv 15-21)". Left-click opens the Magic Tiers window
--- (Core vs Earned spells for each tier). Right-click hides the badge; /fgtier shows it again.
+-- David: "I don't want a tier badge on the screen all of the time as it might get in the way."
+-- So there is NO floating on-screen badge. A small button such as "Tier 3 (Lv 15-21)" sits inside
+-- the Character Info window (CharacterFrame / PaperDollFrame, opened with the C key). It is only
+-- visible while that window is open. Clicking it opens the Magic Tiers window (Core vs Earned
+-- spells for each tier). /fgtier, /tierhud and #tier hud open the Magic Tiers window directly.
 
 -- On the server ALE also runs this file as a script. The server script fg_magic_tier_hud.lua already
 -- registers this file's code with AIO.AddAddonCode, so on the server just stop here.
@@ -22,7 +25,6 @@ end
 local CHANNEL = "FGTierHUD"
 local handlers = AIO.AddHandlers(CHANNEL, {})
 
-local GOLD = { 1, 0.82, 0 }
 local snapshot
 local selectedTier
 
@@ -37,20 +39,17 @@ local STATUS_MARK = {
   locked = "",
 }
 
--- Saved position / visibility (per character, stored by the client).
-FGTierHUD_Settings = FGTierHUD_Settings or {}
-
 ---------------------------------------------------------------------------
--- Badge
+-- Tier button inside the Character Info window
 ---------------------------------------------------------------------------
-local badge = CreateFrame("Button", "FGTierHUDBadge", UIParent)
-badge:SetSize(150, 26)
-badge:SetFrameStrata("MEDIUM")
-badge:SetMovable(true)
+-- Parented to PaperDollFrame (the "Character" tab of CharacterFrame) so it shows only while the
+-- character sheet is open, and hides with it. Never parented to UIParent.
+local sheet = PaperDollFrame or CharacterFrame
+local badge = CreateFrame("Button", "FGTierHUDBadge", sheet or UIParent)
+badge:SetSize(130, 22)
+badge:SetFrameLevel((sheet and sheet.GetFrameLevel and sheet:GetFrameLevel() or 1) + 5)
 badge:EnableMouse(true)
-badge:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-badge:RegisterForDrag("LeftButton")
-badge:SetClampedToScreen(true)
+badge:RegisterForClicks("LeftButtonUp")
 badge:SetBackdrop({
   bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
   edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
@@ -59,38 +58,15 @@ badge:SetBackdrop({
 })
 badge:SetBackdropColor(0.05, 0.08, 0.15, 0.9)
 badge:SetBackdropBorderColor(0.4, 0.8, 1, 1)
+-- Top centre of the character sheet, just under the character name / title bar.
+badge:SetPoint("TOP", sheet or UIParent, "TOP", 8, -42)
 
 local badgeText = badge:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
 badgeText:SetPoint("CENTER", badge, "CENTER", 0, 0)
 badgeText:SetText("Magic Tier ...")
 
-local function savePosition()
-  local point, _, relPoint, x, y = badge:GetPoint(1)
-  FGTierHUD_Settings.point, FGTierHUD_Settings.relPoint = point, relPoint
-  FGTierHUD_Settings.x, FGTierHUD_Settings.y = x, y
-end
-
--- Position is saved per character by AIO (LibWindow); fall back to our own saved point.
-if AIO.SavePosition then
-  local ok = pcall(AIO.SavePosition, badge, true)
-  if ok then return_skip_restore = true end
-end
-if AIO.AddSavedVarChar then pcall(AIO.AddSavedVarChar, "FGTierHUD_Settings") end
-
-local function restorePosition()
-  badge:ClearAllPoints()
-  local s = FGTierHUD_Settings
-  if s.point and s.x then
-    badge:SetPoint(s.point, UIParent, s.relPoint or s.point, s.x, s.y)
-  else
-    badge:SetPoint("TOP", UIParent, "TOP", 0, -20)
-  end
-end
-if not return_skip_restore then restorePosition() end
-if not badge:GetPoint(1) then badge:SetPoint("TOP", UIParent, "TOP", 0, -20) end
-
-badge:SetScript("OnDragStart", function(self) self:StartMoving() end)
-badge:SetScript("OnDragStop", function(self) self:StopMovingOrSizing(); savePosition() end)
+-- If the character sheet was not available at load time, never show the button on the main screen.
+if not sheet then badge:Hide() end
 
 ---------------------------------------------------------------------------
 -- Window
@@ -210,8 +186,8 @@ end
 function FGTierHUD_Refresh()
   if not snapshot then return end
   badgeText:SetText(snapshot.badge or "Magic Tier")
-  local w = (badgeText:GetStringWidth() or 120) + 24
-  badge:SetWidth(math.max(w, 120))
+  local w = (badgeText:GetStringWidth() or 100) + 22
+  badge:SetWidth(math.max(w, 110))
   headline:SetText("|cffffd100" .. tostring(snapshot.castLine or "") .. "|r")
   local c = snapshot.counts or {}
   local nxt = snapshot.nextLevel and ("Next: " .. tostring(snapshot.nextTier) .. " at level " .. tostring(snapshot.nextLevel)) or "Highest tier reached"
@@ -230,24 +206,21 @@ local function openWindow()
   win:Show()
 end
 
-badge:SetScript("OnClick", function(self, button)
-  if button == "RightButton" then
-    FGTierHUD_Settings.hidden = true
-    self:Hide()
-    DEFAULT_CHAT_FRAME:AddMessage("|cff66ccff[Magic Tiers]|r Tier badge hidden. Type /fgtier to show it again.")
-  else
-    if win:IsShown() then win:Hide() else openWindow() end
-  end
+local function toggleWindow()
+  if win:IsShown() then win:Hide() else openWindow() end
+end
+
+badge:SetScript("OnClick", function()
+  toggleWindow()
 end)
 
 badge:SetScript("OnEnter", function(self)
-  GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+  GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
   if snapshot then
     GameTooltip:AddLine(snapshot.castLine or "", 1, 0.82, 0)
-    GameTooltip:AddLine("Left-click: show Core and Earned spells by tier", 1, 1, 1)
-    GameTooltip:AddLine("Drag: move    Right-click: hide (/fgtier to show)", 0.8, 0.8, 0.8)
+    GameTooltip:AddLine("Click: show Core and Earned spells by tier", 1, 1, 1)
   else
-    GameTooltip:AddLine("Magic Tier badge: waiting for the server...", 1, 1, 1)
+    GameTooltip:AddLine("Magic Tier: waiting for the server...", 1, 1, 1)
   end
   GameTooltip:Show()
 end)
@@ -257,15 +230,8 @@ SLASH_FGTIERHUD1 = "/fgtier"
 SLASH_FGTIERHUD2 = "/tierhud"
 SlashCmdList["FGTIERHUD"] = function(msg)
   msg = (msg or ""):lower()
-  if msg == "window" then openWindow() return end
-  if badge:IsShown() and msg == "hide" then
-    FGTierHUD_Settings.hidden = true
-    badge:Hide()
-    return
-  end
-  FGTierHUD_Settings.hidden = false
-  badge:Show()
-  if msg == "show" or msg == "" then return end
+  if msg == "hide" then win:Hide() return end
+  toggleWindow()
 end
 
 ---------------------------------------------------------------------------
@@ -277,23 +243,15 @@ function handlers.Update(player, snap)
   snapshot = snap
   if not selectedTier then selectedTier = snap.tier end
   FGTierHUD_Refresh()
-  if not FGTierHUD_Settings.hidden then badge:Show() end
   if prevTier and snap.tier and snap.tier > prevTier then
     DEFAULT_CHAT_FRAME:AddMessage("|cff66ccff[Magic Tiers]|r " .. tostring(snap.castLine))
   end
 end
 
+-- #tier hud: open (or close) the Magic Tiers window. Never shows anything on the main screen.
 function handlers.Toggle(player)
-  if badge:IsShown() then
-    FGTierHUD_Settings.hidden = true
-    badge:Hide()
-  else
-    FGTierHUD_Settings.hidden = false
-    badge:Show()
-  end
+  toggleWindow()
 end
-
-if FGTierHUD_Settings.hidden then badge:Hide() end
 
 -- Ask for the first snapshot once the UI is up.
 local init = CreateFrame("Frame")

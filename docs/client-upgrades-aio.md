@@ -1,17 +1,17 @@
 # Family Guild Client Upgrades & AIO Magic Tier HUD
 
-This pack adds four client-side upgrades plus a live on-screen Magic Tier badge. Everything here is built and tested on the box only: nothing was deployed to Tower, and no family PC or the main WoW client was touched. Binary pieces (DXVK `d3d9.dll`, DragonUI add-on files, a patched `Wow.exe`) are never committed; they are downloaded or built into a staging folder outside git.
+This pack adds four client-side upgrades plus a Magic Tier button inside the Character Info window. Everything here is built and tested on the box only: nothing was deployed to Tower, and no family PC or the main WoW client was touched. Binary pieces (DXVK `d3d9.dll`, DragonUI add-on files, a patched `Wow.exe`) are never committed; they are downloaded or built into a staging folder outside git.
 
 | # | Upgrade | What you get | Files |
 |---|---------|--------------|-------|
-| 1 | **On-screen Magic Tier HUD** (AIO) | A small draggable badge such as `Tier 3 (Lv 15-21)` that shows the highest tier you can cast. Click it to see Core vs Earned spells for every tier. | `scripts/lua/AIO_Server/`, `scripts/lua/familyguild/fg_magic_tier_hud.lua`, `scripts/lua/familyguild/fg_magic_tier_hud_client.lua`, `client-addons/AIO_Client/` |
+| 1 | **Magic Tier button in the Character Info window** (AIO) | A small button such as `Tier 3 (Lv 15-21)` on the character sheet (opened with `C`) that shows the highest tier you can cast. Nothing floats on screen during play. Click it to see Core vs Earned spells for every tier. | `scripts/lua/AIO_Server/`, `scripts/lua/familyguild/fg_magic_tier_hud.lua`, `scripts/lua/familyguild/fg_magic_tier_hud_client.lua`, `client-addons/AIO_Client/` |
 | 2 | **Clearer `#tier`** | The first line of `#tier`, `#tier all` and `#tier earned` now reads `You can currently cast up to Tier X (levels A-B)`. | `scripts/lua/familyguild/fg_magic_tiers.lua` |
 | 3 | **4 GB (LAA) + GlueXML-unlocked `Wow.exe`** | A repeatable patcher that backs up `Wow.exe` first, then turns on the 4 GB flag and unlocks custom GlueXML (needed for the 4-column character creation screen). | `scripts/patch_wow_exe.py`, `scripts/patch_wow_exe.bat` |
 | 4 | **DXVK + modern UI** | DXVK 3.2.1 (Direct3D 9 to Vulkan) for smoother play on modern GPUs, plus DragonUI v3.0 (retail / Dragonflight-style UI) and the AIO client add-on. | `scripts/install_client_upgrades.py` |
 
 ---
 
-## 1. On-screen Magic Tier HUD
+## 1. Magic Tier button in the Character Info window
 
 David asked: *"can you make it so I can see what tier I can cast?"*
 
@@ -22,12 +22,12 @@ David asked: *"can you make it so I can see what tier I can cast?"*
 - The snapshot lists, for each tier, the **Core** spells (learned automatically) and **Earned** spells (Archivist Pell, `#tier learn`, quests, tomes) that apply to the player's class and faction, each marked learned / ready / locked.
 
 ### Using it in game
-- The badge appears near the top of the screen after login. Examples: `Tier 1 (Lv 1-7)`, `Tier 3 (Lv 15-21)`, `Super-Tier (Lv 71+)`.
-- **Left-click** the badge to open the Magic Tiers window. The headline repeats `You can currently cast up to Tier X (levels A-B)`. Tier buttons switch between tiers.
-- **Drag** the badge to move it (the position is saved per character). **Right-click** hides it.
-- `/fgtier` (or `/tierhud`) shows the badge again; `/fgtier window` opens the window; `/fgtier hide` hides the badge.
-- `#tier hud` in chat toggles the badge too.
-- The badge refreshes on login, on level-up, when a spell is learned, and about every 10 seconds if an earned spell changed.
+- David asked that nothing sit on screen all the time, so there is **no floating badge**. The tier button is a child of `PaperDollFrame` (the Character tab of the Character Info window), so it is hidden during normal play and appears only while the character sheet is open (`C` key). It sits at the top centre of the sheet, just under the character name. Examples: `Tier 1 (Lv 1-7)`, `Tier 3 (Lv 15-21)`, `Super-Tier (Lv 71+)`.
+- If another add-on replaces the character sheet and `PaperDollFrame` is missing, the button falls back to `CharacterFrame`; if neither exists it stays hidden, and `/fgtier` still works.
+- **Click** the tier button to open the Magic Tiers window. The headline repeats `You can currently cast up to Tier X (levels A-B)`. Tier buttons switch between tiers.
+- `/fgtier` (or `/tierhud`) opens the Magic Tiers window directly; `/fgtier hide` closes it.
+- `#tier hud` in chat opens (or closes) the Magic Tiers window directly.
+- The tier button refreshes on login, on level-up, when a spell is learned, and about every 10 seconds if an earned spell changed.
 
 ### Server install (at deploy time)
 1. Copy `scripts/lua/AIO_Server/` and the two `fg_magic_tier_hud*.lua` files so they end up under the server's `lua_scripts/` folder. In this repo, `scripts/lua/` is mounted at `lua_scripts/scripts/`, so the layout becomes `lua_scripts/scripts/AIO_Server/...` and `lua_scripts/scripts/familyguild/fg_magic_tier_hud.lua`.
@@ -86,7 +86,7 @@ Python 3 for Windows is needed for the `.py` / `.bat` (the `py` launcher). If a 
 ### Modern / Dragonflight-style UI
 - Uses **DragonUI v3.0** ([NeticSoul/DragonUI](https://github.com/NeticSoul/DragonUI), MIT), a modular retail-style UI for 3.3.5a. It is already the UI chosen in the earlier QoL bundle, so this pack reuses it instead of adding a second UI that would fight it.
 - Alternatives looked at: `yuritsuki/WoW-DragonflightUI` (MIT, marked WIP, only castbar / chat / unit frames) and `s0h2x/pretty_actionbar` (no license listed). They are not installed by default.
-- DragonUI only changes in-game frames. It does not touch GlueXML, so the custom character creation screen is unaffected. The AIO HUD is its own movable frame on top of the UI, so it works with or without DragonUI. Turn DragonUI on or off per character from the AddOns button; settings are under `/dui`.
+- DragonUI only changes in-game frames. It does not touch GlueXML, so the custom character creation screen is unaffected. The AIO tier button lives inside the character sheet and its window is a normal movable dialog, so it works with or without DragonUI. Turn DragonUI on or off per character from the AddOns button; settings are under `/dui`.
 
 ### Installer
 ```bash
@@ -108,7 +108,7 @@ The Family Guild launcher syncs only custom patch MPQs (`Data/patch-*.MPQ`). Add
 
 ```bash
 lua5.1 tests/magic_tier_hud_sim.lua          # server HUD snapshot, badge text for levels 1-100, #tier first line
-lua5.1 tests/magic_tier_hud_client_sim.lua   # client badge/window against a mocked 3.3.5a UI API
+lua5.1 tests/magic_tier_hud_client_sim.lua   # client character-sheet tier button/window against a mocked 3.3.5a UI API
 lua5.1 tests/magic_tiers_7level_sim.lua      # existing Magic Tiers tests
 python3 tests/test_client_upgrades.py        # Wow.exe patcher + installer
 for f in scripts/lua/familyguild/*.lua; do luac -p "$f"; done

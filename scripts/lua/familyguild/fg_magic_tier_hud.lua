@@ -4,13 +4,14 @@
 --
 -- The server builds a small snapshot of the player's Magic Tiers (same every-7-levels ladder as
 -- fg_0_magic_tier_ladder.lua: Tier 1 1-7 ... Tier 10 64-70, Super-Tier 71-100) and sends it to the
--- AIO client code in fg_magic_tier_hud_client.lua, which draws a draggable badge such as
--- "Tier 3 (Lv 15-21)". Clicking the badge opens a window listing Core vs Earned spells per tier.
+-- AIO client code in fg_magic_tier_hud_client.lua, which shows a small tier button such as
+-- "Tier 3 (Lv 15-21)" inside the Character Info window (PaperDollFrame, C key). Nothing is drawn on
+-- the main screen during play. Clicking the button opens a window listing Core vs Earned spells per tier.
 --
 -- Updates: login, level-up, learning a spell, earning a spell (polled every few seconds while online),
 -- and whenever the client asks (opening the window, /fgtier).
 --
--- Chat (no AIO needed):  #tier hud   -> asks the client badge to show / hide
+-- Chat:  #tier hud   -> opens (or closes) the Magic Tiers window on the client
 --
 -- Requires scripts/lua/AIO_Server/ (vendored Rochet2/AIO) and the AIO_Client addon on each PC.
 -- If AIO is not installed the script prints a warning and does nothing else (the server keeps running).
@@ -269,7 +270,7 @@ RegisterPlayerEvent(18, function(event, player, msg)
   if trim(msg) == "#tier hud" then
     HUD.Send(player, true)
     AIO.Handle(player, CHANNEL, "Toggle")
-    player:SendBroadcastMessage("|cff66ccff[Magic Tiers]|r Toggled the on-screen tier badge. (Needs the AIO_Client addon.)")
+    player:SendBroadcastMessage("|cff66ccff[Magic Tiers]|r Opened the Magic Tiers window. (Needs the AIO_Client addon.)")
     return false
   end
 end)

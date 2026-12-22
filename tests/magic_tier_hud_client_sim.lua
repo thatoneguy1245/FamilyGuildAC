@@ -1,4 +1,6 @@
--- Runs the AIO client HUD code against a mocked WoW 3.3.5a client API and checks the badge/window.
+-- Runs the AIO client Magic Tier code against a mocked WoW 3.3.5a client API.
+-- Checks that the tier button lives inside the Character Info window (PaperDollFrame) and that
+-- nothing is drawn on the main screen (UIParent) during normal play.
 -- Run from the repo root:  lua5.1 tests/magic_tier_hud_client_sim.lua
 local failures, checks = 0, 0
 local function check(cond, msg) checks = checks + 1; if not cond then failures = failures + 1; print("FAIL: " .. msg) end end
@@ -15,11 +17,13 @@ function methods:GetWidth() return self._w or 0 end
 function methods:SetPoint(...) table.insert(self._points, { ... }) end
 function methods:GetPoint(i) local p = self._points[i]; if not p then return nil end; return unpack(p) end
 function methods:ClearAllPoints() self._points = {} end
-function methods:SetFrameStrata() end
-function methods:SetMovable() end
+function methods:SetFrameStrata(s) self._strata = s end
+function methods:SetFrameLevel(l) self._level = l end
+function methods:GetFrameLevel() return self._level or 1 end
+function methods:SetMovable(m) self._movable = m end
 function methods:EnableMouse() end
-function methods:RegisterForClicks() end
-function methods:RegisterForDrag() end
+function methods:RegisterForClicks(...) self._clicks = { ... } end
+function methods:RegisterForDrag(...) self._drag = { ... } end
 function methods:SetClampedToScreen() end
 function methods:SetBackdrop() end
 function methods:SetBackdropColor() end
@@ -46,8 +50,13 @@ function methods:RegisterEvent(e) self._event = e end
 function methods:SetScrollChild() end
 function methods:SetVerticalScroll() end
 function methods:GetName() return self._name end
+function methods:GetParent() return self._parent end
 
 UIParent = newObj("Frame", "UIParent")
+CharacterFrame = newObj("Frame", "CharacterFrame")
+PaperDollFrame = newObj("Frame", "PaperDollFrame")
+CharacterFrame._shown = false
+PaperDollFrame._shown = false
 DEFAULT_CHAT_FRAME = { AddMessage = function(_, m) end }
 GameTooltip = newObj("GameTooltip")
 function GameTooltip:SetOwner() end
@@ -56,7 +65,14 @@ UISpecialFrames = {}
 SlashCmdList = {}
 unpack = unpack or table.unpack
 
-function CreateFrame(kind, name, parent, template) local o = newObj(kind, name); if name then _G[name] = o end; return o end
+local created = {}
+function CreateFrame(kind, name, parent, template)
+  local o = newObj(kind, name)
+  o._parent = parent
+  if name then _G[name] = o end
+  table.insert(created, o)
+  return o
+end
 
 local clientHandlers = {}
 local sentToServer = {}
@@ -75,10 +91,23 @@ check(ok, "client file runs on client: " .. tostring(rerr))
 
 local badge = _G.FGTierHUDBadge
 local win = _G.FGTierHUDWindow
-check(badge ~= nil and win ~= nil, "badge and window created")
+check(badge ~= nil and win ~= nil, "tier button and window created")
 check(win and not win:IsShown(), "window starts hidden")
 check(clientHandlers.FGTierHUD and clientHandlers.FGTierHUD.Update ~= nil, "Update handler registered")
 check(SlashCmdList["FGTIERHUD"] ~= nil, "/fgtier registered")
+
+-- Placement: inside the character sheet, not on the main screen.
+check(badge and badge:GetParent() == PaperDollFrame, "tier button is a child of PaperDollFrame (Character Info window)")
+check(badge and badge:GetParent() ~= UIParent, "tier button is NOT attached to UIParent")
+local uiParentButtons = 0
+for _, o in ipairs(created) do
+  if o._parent == UIParent and o._kind == "Button" then uiParentButtons = uiParentButtons + 1 end
+end
+check(uiParentButtons == 0, "no buttons created on UIParent")
+check(badge and not badge._movable, "tier button is not movable (fixed in the character sheet)")
+check(badge and badge._drag == nil, "tier button has no drag handler")
+local p1 = badge and badge._points[1]
+check(p1 and p1[2] == PaperDollFrame, "tier button anchored to PaperDollFrame")
 
 local function snap(level, tier, badgeText, castLine)
   local tiers = {}
@@ -96,43 +125,38 @@ end
 
 local H = clientHandlers.FGTierHUD
 H.Update(nil, snap(17, 3, "Tier 3 (Lv 15-21)", "You can currently cast up to Tier 3 (levels 15-21)"))
-local badgeText
-for _, v in pairs(badge) do end
--- find the badge fontstring text by clicking through: badge text is stored on child; check via global refresh instead
-check(badge:IsShown(), "badge visible after update")
+-- Updates must not pop anything onto the main screen.
+check(not win:IsShown(), "server update does not open the window")
 
--- left click opens window
+-- click on the character-sheet button opens the tier window
 badge._scripts.OnClick(badge, "LeftButton")
-check(win:IsShown(), "left-click opens the tier window")
+check(win:IsShown(), "clicking the character-sheet button opens the tier window")
 local requested = false
 for _, s in ipairs(sentToServer) do if s[2] == "Request" then requested = true end end
 check(requested, "opening the window asks the server for a fresh snapshot")
 badge._scripts.OnClick(badge, "LeftButton")
-check(not win:IsShown(), "left-click again closes the window")
+check(not win:IsShown(), "clicking again closes the window")
 
--- tier buttons switch tiers without error
-for i = 1, 11 do
-  -- buttons are anonymous; just call the refresh for each selected tier
-end
 selectedTier = 11
 FGTierHUD_Refresh()
-
--- right click hides; /fgtier shows
-badge._scripts.OnClick(badge, "RightButton")
-check(not badge:IsShown(), "right-click hides the badge")
-SlashCmdList["FGTIERHUD"]("")
-check(badge:IsShown(), "/fgtier shows the badge again")
 
 -- tooltip
 badge._scripts.OnEnter(badge)
 badge._scripts.OnLeave(badge)
 
--- Super-Tier update + toggle
+-- /fgtier opens the window directly; /fgtier hide closes it
+SlashCmdList["FGTIERHUD"]("")
+check(win:IsShown(), "/fgtier opens the tier window")
+SlashCmdList["FGTIERHUD"]("hide")
+check(not win:IsShown(), "/fgtier hide closes the tier window")
+
+-- #tier hud (server Toggle) opens the window directly
 H.Update(nil, snap(80, 11, "Super-Tier (Lv 71+)", "You can currently cast up to Super-Tier (levels 71-100)"))
 H.Toggle()
-check(not badge:IsShown(), "Toggle hides")
+check(win:IsShown(), "#tier hud opens the tier window")
 H.Toggle()
-check(badge:IsShown(), "Toggle shows")
+check(not win:IsShown(), "#tier hud again closes the tier window")
+check(badge:GetParent() == PaperDollFrame, "button stays inside the character sheet after updates")
 H.Update(nil, "garbage")
 H.Update(nil, nil)
 
