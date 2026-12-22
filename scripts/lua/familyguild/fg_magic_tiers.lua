@@ -1,7 +1,7 @@
--- Family Guild: Magic Tiers on the every-7-levels ladder (Tier 0 cantrips to Super-Tier).
+-- Family Guild: Magic Tiers on the every-7-levels ladder (Tier 1 to Super-Tier).
 --
---   Tier 0 (Cantrips) 1-6 | Tier 1 7-13 | Tier 2 14-20 | Tier 3 21-27 | Tier 4 28-34 | Tier 5 35-41
---   Tier 6 42-48 | Tier 7 49-55 | Tier 8 56-62 | Tier 9 63-69 | Tier 10 70-76 | Super-Tier 77-100
+--   Tier 1 1-7 | Tier 2 8-14 | Tier 3 15-21 | Tier 4 22-28 | Tier 5 29-35 | Tier 6 36-42
+--   Tier 7 43-49 | Tier 8 50-56 | Tier 9 57-63 | Tier 10 64-70 | Super-Tier 71-100
 --
 -- Every spell sits in the tier of the level it is learned at:
 --   * normal WoW class spells  -> fg_stock_class_spells.lua (generated, learn level from Spell.dbc /
@@ -83,38 +83,36 @@ end
 local registeredKeys = {}
 --------------------------------------------------------------------------------
 -- Overlord tier spells (Pack 1: 90010-90021, Pack 2: 90030-90057, starter Flare 90001).
--- Old prototype tiers 1..10 are shifted down by one onto the 7-level ladder (old Tier 1 -> Tier 0
--- cantrips, old Tier 2 -> Tier 1, ... old Tier 10 -> Tier 9); the old Super-Tier stays Super-Tier.
--- Each spell opens at the first level of its new tier. earned = true -> signature spell.
+-- Spells keep their original Overlord tiers (Tier 1-10 and Super-Tier).
+-- Each spell opens at the first level of its tier. earned = true -> signature spell.
 --------------------------------------------------------------------------------
 local OVERLORD = {
-  -- Tier 0 (Cantrips), levels 1-6
-  { 90010,  1, "Magic Arrow" }, { 90030,  1, "Lesser Shield" }, { 90031,  1, "Lesser Healing" }, { 90001,  1, "Flare" },
-  -- Tier 1, levels 7-13
-  { 90011,  7, "Acid Arrow" }, { 90032,  7, "Greater Resistance" }, { 90033,  7, "Arcane Sight" },
-  -- Tier 2, levels 14-20
-  { 90002, 14, "Fireball (Overlord)" }, { 90012, 14, "Lightning" }, { 90034, 14, "Fly", true }, { 90035, 14, "Slow" },
-  -- Tier 3, levels 21-27
-  { 90013, 21, "Crystal Lance" }, { 90036, 21, "Hold Person" }, { 90037, 21, "Greater Magic Seal" },
-  -- Tier 4, levels 28-34
-  { 90014, 28, "Dragon Lightning" }, { 90038, 28, "Teleportation", true }, { 90039, 28, "Greater Heal" },
-  { 90057, 28, "Raise Dead", true },
-  -- Tier 5, levels 35-41
-  { 90015, 35, "Wall of Force" }, { 90040, 35, "Wall of Skeleton", true }, { 90041, 35, "Call Greater Thunder" },
-  -- Tier 6, levels 42-48
-  { 90016, 42, "Vermilion Nova" }, { 90042, 42, "Greater Teleportation", true }, { 90043, 42, "Hell Flame" },
-  -- Tier 7, levels 49-55
-  { 90017, 49, "Astral Smite" }, { 90018, 49, "Energy Drain" }, { 90044, 49, "Greater Lethal" },
-  { 90045, 49, "Cry of the Banshee" }, { 90046, 49, "Body of Effulgent Beryl" },
-  -- Tier 8, levels 56-62
-  { 90019, 56, "Grasp Heart", true }, { 90047, 56, "Nuclear Blast" }, { 90048, 56, "Black Hole" },
-  -- Tier 9, levels 63-69
-  { 90020, 63, "Reality Slash", true }, { 90049, 63, "Implosion" }, { 90050, 63, "True Death" },
-  { 90051, 63, "Temporal Stasis" }, { 90052, 63, "Maximize Magic" }, { 90053, 63, "Meteor Fall" },
-  -- Tier 10, levels 70-76: normal WoW high-rank class spells (no Overlord spells land here)
-  -- Super-Tier, levels 77-100
-  { 90021, 77, "Fallen Down", true }, { 90054, 77, "Creation", true }, { 90055, 77, "Tribute of the Abyss", true },
-  { 90056, 77, "Wish of the Stars", true },
+  -- Tier 1, levels 1-7
+  { 90010,   1, "Magic Arrow" }, { 90030,   1, "Lesser Shield" }, { 90031,   1, "Lesser Healing" }, { 90001,   1, "Flare" },
+  -- Tier 2, levels 8-14
+  { 90011,   8, "Acid Arrow" }, { 90032,   8, "Greater Resistance" }, { 90033,   8, "Arcane Sight" },
+  -- Tier 3, levels 15-21
+  { 90002, 15, "Fireball (Overlord)" }, { 90012, 15, "Lightning" }, { 90034, 15, "Fly", true }, { 90035, 15, "Slow" },
+  -- Tier 4, levels 22-28
+  { 90013, 22, "Crystal Lance" }, { 90036, 22, "Hold Person" }, { 90037, 22, "Greater Magic Seal" },
+  -- Tier 5, levels 29-35
+  { 90014, 29, "Dragon Lightning" }, { 90038, 29, "Teleportation", true }, { 90039, 29, "Greater Heal" },
+  { 90057, 29, "Raise Dead", true },
+  -- Tier 6, levels 36-42
+  { 90015, 36, "Wall of Force" }, { 90040, 36, "Wall of Skeleton", true }, { 90041, 36, "Call Greater Thunder" },
+  -- Tier 7, levels 43-49
+  { 90016, 43, "Vermilion Nova" }, { 90042, 43, "Greater Teleportation", true }, { 90043, 43, "Hell Flame" },
+  -- Tier 8, levels 50-56
+  { 90017, 50, "Astral Smite" }, { 90018, 50, "Energy Drain" }, { 90044, 50, "Greater Lethal" },
+  { 90045, 50, "Cry of the Banshee" }, { 90046, 50, "Body of Effulgent Beryl" },
+  -- Tier 9, levels 57-63
+  { 90019, 57, "Grasp Heart", true }, { 90047, 57, "Nuclear Blast" }, { 90048, 57, "Black Hole" },
+  -- Tier 10, levels 64-70
+  { 90020, 64, "Reality Slash", true }, { 90049, 64, "Implosion" }, { 90050, 64, "True Death" },
+  { 90051, 64, "Temporal Stasis" }, { 90052, 64, "Maximize Magic" }, { 90053, 64, "Meteor Fall" },
+  -- Super-Tier, levels 71-100
+  { 90021, 71, "Fallen Down", true }, { 90054, 71, "Creation", true }, { 90055, 71, "Tribute of the Abyss", true },
+  { 90056, 71, "Wish of the Stars", true },
 }
 
 do
@@ -324,7 +322,7 @@ local function showAll(player)
   header(player)
   local level = player:GetLevel()
   local myTier = T.TierForLevel(level)
-  for tier = 0, myTier do
+  for tier = 1, myTier do
     local core, earned = {}, {}
     for _, e in ipairs(CATALOG) do
       if e.tier == tier and appliesTo(player, e) and level >= e.level then
@@ -344,7 +342,7 @@ local function showEarned(player)
   refreshCustom()
   header(player)
   local shown = 0
-  for tier = 0, 11 do
+  for tier = 1, 11 do
     local items = {}
     for _, e in ipairs(CATALOG) do
       if e.earned and e.tier == tier and appliesTo(player, e) then
@@ -426,7 +424,7 @@ RegisterCreatureGossipEvent(ARCHIVIST, 2, function(event, player, creature, send
   elseif intid == 2 then
     showAll(player)
   elseif intid == 3 then
-    say(player, TAG .. "Magic rises one tier every 7 levels, from Tier 0 (Cantrips) to Tier 10, then Super-Tier from level 77.")
+    say(player, TAG .. "Magic rises one tier every 7 levels, from Tier 1 to Tier 10, then Super-Tier from level 71.")
     for _, t in ipairs(T.TIERS) do
       say(player, t[2] .. ": levels " .. t[3] .. "-" .. t[4])
     end

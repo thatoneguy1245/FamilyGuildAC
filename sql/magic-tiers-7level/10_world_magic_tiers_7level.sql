@@ -8,18 +8,17 @@ SET NAMES utf8mb4;
 
 DELETE FROM `fg_magic_tier`;
 INSERT INTO `fg_magic_tier` (`Tier`, `Name`, `MinLevel`, `MaxLevel`, `TabletopSpellLevels`) VALUES
-(0,  'Tier 0 (Cantrips)',  1,  6,  '0'),
-(1,  'Tier 1',             7, 13,  '1'),
-(2,  'Tier 2',            14, 20,  '2'),
-(3,  'Tier 3',            21, 27,  '3'),
-(4,  'Tier 4',            28, 34,  '4'),
-(5,  'Tier 5',            35, 41,  '5'),
-(6,  'Tier 6',            42, 48,  '6'),
-(7,  'Tier 7',            49, 55,  '7'),
-(8,  'Tier 8',            56, 62,  '8'),
-(9,  'Tier 9',            63, 69,  '9'),
-(10, 'Tier 10',           70, 76,  '9+'),
-(11, 'Super-Tier',        77, 100, 'beyond 9');
+(1,  'Tier 1',   1,  7,  '1'),
+(2,  'Tier 2',   8, 14,  '2'),
+(3,  'Tier 3',  15, 21,  '3'),
+(4,  'Tier 4',  22, 28,  '4'),
+(5,  'Tier 5',  29, 35,  '5'),
+(6,  'Tier 6',  36, 42,  '6'),
+(7,  'Tier 7',  43, 49,  '7'),
+(8,  'Tier 8',  50, 56,  '8'),
+(9,  'Tier 9',  57, 63,  '9'),
+(10, 'Tier 10', 64, 70,  '10'),
+(11, 'Super-Tier',        71, 100, 'beyond 9');
 
 -- Add the Earned flag if it is not there yet.
 SET @has_earned = (SELECT COUNT(*) FROM information_schema.columns
@@ -29,21 +28,22 @@ SET @q = IF(@has_earned = 0,
   'DO 0');
 PREPARE s FROM @q; EXECUTE s; DEALLOCATE PREPARE s;
 
-DELETE FROM `fg_magic_tier_spell` WHERE `Custom` = 1;
+-- Drop the prototype's stock example rows (old brackets) and the old custom rows; the Lua stock list is authoritative.
+DELETE FROM `fg_magic_tier_spell`;
 INSERT INTO `fg_magic_tier_spell` (`Tier`, `SpellID`, `Name`, `Custom`, `Earned`) VALUES
-(0, 90010, 'Magic Arrow', 1, 0), (0, 90030, 'Lesser Shield', 1, 0), (0, 90031, 'Lesser Healing', 1, 0), (0, 90001, 'Flare (Rank 1)', 1, 0),
-(1, 90011, 'Acid Arrow', 1, 0), (1, 90032, 'Greater Resistance', 1, 0), (1, 90033, 'Arcane Sight', 1, 0),
-(2, 90002, 'Fireball (Overlord Fireball, explodes)', 1, 0), (2, 90003, 'Fireball Explosion (hidden part of 90002)', 1, 0),
-(2, 90012, 'Lightning', 1, 0), (2, 90034, 'Fly', 1, 1), (2, 90035, 'Slow', 1, 0),
-(3, 90013, 'Crystal Lance', 1, 0), (3, 90036, 'Hold Person', 1, 0), (3, 90037, 'Greater Magic Seal', 1, 0),
-(4, 90014, 'Dragon Lightning', 1, 0), (4, 90038, 'Teleportation', 1, 1), (4, 90039, 'Greater Heal', 1, 0), (4, 90057, 'Raise Dead', 1, 1),
-(5, 90015, 'Wall of Force', 1, 0), (5, 90040, 'Wall of Skeleton', 1, 1), (5, 90041, 'Call Greater Thunder', 1, 0),
-(6, 90016, 'Vermilion Nova', 1, 0), (6, 90042, 'Greater Teleportation', 1, 1), (6, 90043, 'Hell Flame', 1, 0),
-(7, 90017, 'Astral Smite', 1, 0), (7, 90018, 'Energy Drain', 1, 0), (7, 90044, 'Greater Lethal', 1, 0),
-(7, 90045, 'Cry of the Banshee', 1, 0), (7, 90046, 'Body of Effulgent Beryl', 1, 0),
-(8, 90019, 'Grasp Heart', 1, 1), (8, 90047, 'Nuclear Blast', 1, 0), (8, 90048, 'Black Hole', 1, 0),
-(9, 90020, 'Reality Slash', 1, 1), (9, 90049, 'Implosion', 1, 0), (9, 90050, 'True Death', 1, 0),
-(9, 90051, 'Temporal Stasis', 1, 0), (9, 90052, 'Maximize Magic', 1, 0), (9, 90053, 'Meteor Fall', 1, 0),
+(1, 90010, 'Magic Arrow', 1, 0), (1, 90030, 'Lesser Shield', 1, 0), (1, 90031, 'Lesser Healing', 1, 0), (1, 90001, 'Flare (Rank 1)', 1, 0),
+(2, 90011, 'Acid Arrow', 1, 0), (2, 90032, 'Greater Resistance', 1, 0), (2, 90033, 'Arcane Sight', 1, 0),
+(3, 90002, 'Fireball (Overlord Fireball, explodes)', 1, 0), (3, 90003, 'Fireball Explosion (hidden part of 90002)', 1, 0),
+(3, 90012, 'Lightning', 1, 0), (3, 90034, 'Fly', 1, 1), (3, 90035, 'Slow', 1, 0),
+(4, 90013, 'Crystal Lance', 1, 0), (4, 90036, 'Hold Person', 1, 0), (4, 90037, 'Greater Magic Seal', 1, 0),
+(5, 90014, 'Dragon Lightning', 1, 0), (5, 90038, 'Teleportation', 1, 1), (5, 90039, 'Greater Heal', 1, 0), (5, 90057, 'Raise Dead', 1, 1),
+(6, 90015, 'Wall of Force', 1, 0), (6, 90040, 'Wall of Skeleton', 1, 1), (6, 90041, 'Call Greater Thunder', 1, 0),
+(7, 90016, 'Vermilion Nova', 1, 0), (7, 90042, 'Greater Teleportation', 1, 1), (7, 90043, 'Hell Flame', 1, 0),
+(8, 90017, 'Astral Smite', 1, 0), (8, 90018, 'Energy Drain', 1, 0), (8, 90044, 'Greater Lethal', 1, 0),
+(8, 90045, 'Cry of the Banshee', 1, 0), (8, 90046, 'Body of Effulgent Beryl', 1, 0),
+(9, 90019, 'Grasp Heart', 1, 1), (9, 90047, 'Nuclear Blast', 1, 0), (9, 90048, 'Black Hole', 1, 0),
+(10, 90020, 'Reality Slash', 1, 1), (10, 90049, 'Implosion', 1, 0), (10, 90050, 'True Death', 1, 0),
+(10, 90051, 'Temporal Stasis', 1, 0), (10, 90052, 'Maximize Magic', 1, 0), (10, 90053, 'Meteor Fall', 1, 0),
 (11, 90021, 'Fallen Down', 1, 1), (11, 90054, 'Creation', 1, 1), (11, 90055, 'Tribute of the Abyss', 1, 1), (11, 90056, 'Wish of the Stars', 1, 1);
 
 -- Optional documentation table for quests / spell tomes / trainers that grant an earned spell.

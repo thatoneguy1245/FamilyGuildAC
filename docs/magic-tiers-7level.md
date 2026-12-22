@@ -1,61 +1,61 @@
-# Magic Tiers on the every-7-levels ladder (Tier 0 to Super-Tier)
+# Magic Tiers on the every-7-levels ladder (Tier 1 to Super-Tier)
 
-**Status: feature branch `magic-tiers-7level`. Not merged, not applied to Tower.**
+**Status: feature branch `magic-tiers-7level` (PR #24). Not merged, not applied to Tower.**
 
 David asked for Overlord-style tiers where a new tier opens every 7 levels, every spell sits in a
 tier and cannot be learned before that tier, most core spells are learned automatically as you
 level, and special spells (like Warlock summons or Druid forms) have to be earned.
 
+David confirmed the ladder is Overlord's own 1-indexed one: Tier 1 starts at level 1, and there is
+no Tier 0.
+
 ## The 7-level tier table
 
 | Tier | Player levels | Starts at |
 |---|---|---|
-| Tier 0 (Cantrips / Starter) | 1-6 | level 1 |
-| Tier 1 | 7-13 | level 7 |
-| Tier 2 | 14-20 | level 14 |
-| Tier 3 | 21-27 | level 21 |
-| Tier 4 | 28-34 | level 28 |
-| Tier 5 | 35-41 | level 35 |
-| Tier 6 | 42-48 | level 42 |
-| Tier 7 | 49-55 | level 49 |
-| Tier 8 | 56-62 | level 56 |
-| Tier 9 | 63-69 | level 63 |
-| Tier 10 | 70-76 | level 70 |
-| Super-Tier | 77-100 | level 77 |
+| Tier 1 | 1-7 | level 1 |
+| Tier 2 | 8-14 | level 8 |
+| Tier 3 | 15-21 | level 15 |
+| Tier 4 | 22-28 | level 22 |
+| Tier 5 | 29-35 | level 29 |
+| Tier 6 | 36-42 | level 36 |
+| Tier 7 | 43-49 | level 43 |
+| Tier 8 | 50-56 | level 50 |
+| Tier 9 | 57-63 | level 57 |
+| Tier 10 | 64-70 | level 64 |
+| Super-Tier | 71-100 | level 71 |
 
-Formula: tier = floor(level / 7), capped at 11 (Super-Tier). This matches David's "0-6 tier 0,
-7-13 tier 1, ..." schedule exactly. The old prototype brackets (Tier 1 = 1-4, Tier 2 = 5-9, ...
-Super-Tier = 90-100) are replaced.
+Formula: `tier = min(11, floor((level - 1) / 7) + 1)`, where 11 is Super-Tier. The old prototype
+brackets (Tier 1 = 1-4, Tier 2 = 5-9, ... Super-Tier = 90-100) are replaced.
 
 ## How each spell set is placed
 
-Every spell goes into the tier of the level it is learned at.
-
 | Spell set | Learn level comes from | Tier |
 |---|---|---|
-| Normal WoW class spells (all 10 classes, 2,068 spells) | `fg_1_stock_class_spells.lua`, generated from Spell.dbc BaseLevel, `trainer_spell.ReqLevel`, SkillLineAbility and the mod-learn-spells lists | tier of that level |
-| Overlord tier spells (90001, 90010-90021, 90030-90057) | old prototype tier shifted down by one (old Tier 1 -> Tier 0 cantrips ... old Tier 10 -> Tier 9); old Super-Tier stays Super-Tier; opens at the first level of the new tier | see below |
-| D&D 3.5e spellbook (90300-90384, 55 spells) | same shift as Overlord; opens at the first level of its tier | see below |
-| Bard (90120-90152), Monk (90200-90227), Necromancer (90230-90255), Barbarian (90260-90285) | their existing unlock levels, unchanged | tier of that level |
+| Overlord tier spells (90001, 90010-90021, 90030-90057) | keep their original Overlord tier (Tier 1-10, Super-Tier); open at the first level of that tier | original tier |
+| D&D 3.5e spellbook (90300-90384, 55 spells) | keep their original tier; open at the first level of that tier | original tier |
+| Normal WoW class spells (all 10 classes, 2,068 spells) | `fg_1_stock_class_spells.lua`, generated from Spell.dbc BaseLevel, `trainer_spell.ReqLevel`, SkillLineAbility and the mod-learn-spells lists | tier of that level, by the formula |
+| Bard (90120-90152), Monk (90200-90227), Necromancer (90230-90255), Barbarian (90260-90285) | their existing unlock levels, unchanged | tier of that level, by the formula |
 
-Old -> new tier mapping for Overlord and D&D spells:
+Overlord and D&D spells by tier:
 
-| Old tier | Old levels | New tier | New opens at |
+| Tier | Opens at | Overlord spells | D&D 3.5e spells |
 |---|---|---|---|
-| Tier 1 | 1 | Tier 0 (Cantrips) | 1 |
-| Tier 2 | 5 | Tier 1 | 7 |
-| Tier 3 | 10 | Tier 2 | 14 |
-| Tier 4 | 17 | Tier 3 | 21 |
-| Tier 5 | 24 | Tier 4 | 28 |
-| Tier 6 | 31 | Tier 5 | 35 |
-| Tier 7 | 38 | Tier 6 | 42 |
-| Tier 8 | 47 | Tier 7 | 49 |
-| Tier 9 | 57 | Tier 8 | 56 |
-| Tier 10 | 70 | Tier 9 | 63 |
-| Super-Tier | 90 | Super-Tier | 77 |
+| Tier 1 | 1 | Magic Arrow, Lesser Shield, Lesser Healing, Flare | Shocking Grasp, Color Spray, Grease, Sleep, Doom |
+| Tier 2 | 8 | Acid Arrow, Greater Resistance, Arcane Sight | Ray of Enfeeblement, Expeditious Retreat, Glitterdust, Blur, Acidic Sphere, Chromatic Orb, Chill Touch, Aid, Divine Favor, Sanctuary, Flame Blade, Heat Metal |
+| Tier 3 | 15 | Fireball (Overlord), Lightning, Fly (earned), Slow | Web, Haste, Stinking Cloud, Ghoul Touch, Sound Burst, Poison, Spike Growth |
+| Tier 4 | 22 | Crystal Lance, Hold Person, Greater Magic Seal | Stoneskin, Black Tentacles, Contagion, Shield Other, Death Ward, Sleet Storm |
+| Tier 5 | 29 | Dragon Lightning, Teleportation (earned), Greater Heal, Raise Dead (earned) | Cloudkill, Cone of Enervation, Righteous Might |
+| Tier 6 | 36 | Wall of Force, Wall of Skeleton (earned), Call Greater Thunder | Disintegrate (earned), Globe of Invulnerability, Flesh to Stone (earned), Waves of Exhaustion, Harm, Blade Barrier, Creeping Doom (earned) |
+| Tier 7 | 43 | Vermilion Nova, Greater Teleportation (earned), Hell Flame | Prismatic Spray (earned), Finger of Death (earned), Waves of Fatigue, Destruction (earned), Sunbeam (earned) |
+| Tier 8 | 50 | Astral Smite, Energy Drain, Greater Lethal, Cry of the Banshee, Body of Effulgent Beryl | Polar Ray, Sunburst (earned), Horrid Wilting (earned), Holy Word (earned), Holy Aura (earned), Earthquake (earned) |
+| Tier 9 | 57 | Grasp Heart (earned), Nuclear Blast, Black Hole | Power Word: Stun (earned), Power Word: Kill (earned), Whirlwind (earned) |
+| Tier 10 | 64 | Reality Slash (earned), Implosion, True Death, Temporal Stasis, Maximize Magic, Meteor Fall | none (plus normal WoW class spells learned at 64-70) |
+| Super-Tier | 71 | Fallen Down, Creation, Tribute of the Abyss, Wish of the Stars (all earned) | Storm of Vengeance (earned) |
 
-Tier 10 (70-76) has no Overlord or D&D spells after the shift; it holds the high-rank normal WoW
-class spells learned at 70-76. Super-Tier spells now open at 77 instead of 90.
+Compared with the old prototype, an Overlord or D&D spell keeps its tier number but opens at the
+first level of that tier on the 7-level ladder (for example old Tier 3 opened at level 10 and now
+opens at level 15; Super-Tier opens at 71 instead of 90).
 
 ## Core vs earned
 
@@ -84,13 +84,13 @@ Normal WoW class spells (all ranks of each):
 - Resurrections: Resurrection (Priest), Redemption (Paladin), Ancestral Spirit (Shaman), Rebirth and
   Revive (Druid), Raise Ally (Death Knight).
 
-Overlord signature spells: Fly (Tier 2), Teleportation and Raise Dead (Tier 4), Wall of Skeleton (Tier 5),
-Greater Teleportation (Tier 6), Grasp Heart (Tier 8), Reality Slash (Tier 9), and the Super-Tier rituals
+Overlord signature spells: Fly (Tier 3), Teleportation and Raise Dead (Tier 5), Wall of Skeleton (Tier 6),
+Greater Teleportation (Tier 7), Grasp Heart (Tier 9), Reality Slash (Tier 10), and the Super-Tier rituals
 Fallen Down, Creation, Tribute of the Abyss, Wish of the Stars.
 
-D&D 3.5e signature spells: Disintegrate, Flesh to Stone, Creeping Doom (Tier 5); Prismatic Spray,
-Finger of Death, Destruction, Sunbeam (Tier 6); Sunburst, Horrid Wilting, Holy Word, Holy Aura,
-Earthquake (Tier 7); Power Word: Stun, Power Word: Kill, Whirlwind (Tier 8); Storm of Vengeance (Super-Tier).
+D&D 3.5e signature spells: Disintegrate, Flesh to Stone, Creeping Doom (Tier 6); Prismatic Spray,
+Finger of Death, Destruction, Sunbeam (Tier 7); Sunburst, Horrid Wilting, Holy Word, Holy Aura,
+Earthquake (Tier 8); Power Word: Stun, Power Word: Kill, Whirlwind (Tier 9); Storm of Vengeance (Super-Tier).
 
 Bard: Dimension Door, Reviving Aria.
 Necromancer: Animate Dead, Create Greater Undead, Soul Bind, Lich Form.

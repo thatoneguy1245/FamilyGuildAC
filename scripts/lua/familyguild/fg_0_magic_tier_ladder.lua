@@ -2,7 +2,8 @@
 -- Loads first (file name sorts before the other fg_*.lua scripts).
 --
 -- Overlord-style schedule, one new tier every 7 levels:
---   Tier 0 (Cantrips) 1-6, Tier 1 7-13, Tier 2 14-20, ... Tier 10 70-76, Super-Tier 77-100.
+--   Tier 1 1-7, Tier 2 8-14, Tier 3 15-21, ... Tier 9 57-63, Tier 10 64-70, Super-Tier 71-100.
+--   tier = min(11, floor((level - 1) / 7) + 1)
 --
 -- Other Family Guild spell scripts (Overlord tiers, D&D 3.5e spellbook, Bard, Monk, Necromancer,
 -- Barbarian) register their spell lists here with FG_Tiers.Register{...}. fg_magic_tiers.lua then
@@ -14,32 +15,31 @@ local T = FG_Tiers
 
 T.MAX_LEVEL = 100
 
--- { tier number (0-10, 11 = Super-Tier), name, min level, max level }
+-- { tier number (1-10, 11 = Super-Tier), name, min level, max level }
 T.TIERS = {
-  { 0,  "Tier 0 (Cantrips)",  1,  6 },
-  { 1,  "Tier 1",             7, 13 },
-  { 2,  "Tier 2",            14, 20 },
-  { 3,  "Tier 3",            21, 27 },
-  { 4,  "Tier 4",            28, 34 },
-  { 5,  "Tier 5",            35, 41 },
-  { 6,  "Tier 6",            42, 48 },
-  { 7,  "Tier 7",            49, 55 },
-  { 8,  "Tier 8",            56, 62 },
-  { 9,  "Tier 9",            63, 69 },
-  { 10, "Tier 10",           70, 76 },
-  { 11, "Super-Tier",        77, 100 },
+  { 1,  "Tier 1",   1,  7 },
+  { 2,  "Tier 2",   8, 14 },
+  { 3,  "Tier 3",  15, 21 },
+  { 4,  "Tier 4",  22, 28 },
+  { 5,  "Tier 5",  29, 35 },
+  { 6,  "Tier 6",  36, 42 },
+  { 7,  "Tier 7",  43, 49 },
+  { 8,  "Tier 8",  50, 56 },
+  { 9,  "Tier 9",  57, 63 },
+  { 10, "Tier 10", 64, 70 },
+  { 11, "Super-Tier",        71, 100 },
 }
 
 function T.TierForLevel(level)
   level = tonumber(level) or 1
   if level < 1 then level = 1 end
-  local t = math.floor(level / 7)
+  local t = math.floor((level - 1) / 7) + 1
   if t > 11 then t = 11 end
   return t
 end
 
 function T.TierInfo(tier)
-  return T.TIERS[(tier or 0) + 1]
+  return T.TIERS[tier or 1]
 end
 
 function T.TierName(tier)
