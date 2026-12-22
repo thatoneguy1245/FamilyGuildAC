@@ -188,7 +188,7 @@ check(tierOut:find("Ray of Frost") ~= nil or chat(w, "#tier all"):find("Ray of F
 learned(w, 688) -- mod-learn-spells / trainer gives Summon Imp
 check(not w:HasSpell(688), "Summon Imp taken back because it was not earned")
 local out = chat(w, "#tier")
-check(out:find("Tier 1|r %(levels 1%-7%)") ~= nil, "#tier shows Tier 1 (levels 1-7) at level 1: " .. out)
+check(out:find("Tier 1 %(levels 1%-7%)") ~= nil, "#tier shows Tier 1 (levels 1-7) at level 1: " .. out)
 check(out:find("Tier 0") == nil, "#tier never mentions Tier 0")
 check(out:find("level 8") ~= nil, "#tier shows next tier at level 8")
 out = chat(w, "#tier earned")
