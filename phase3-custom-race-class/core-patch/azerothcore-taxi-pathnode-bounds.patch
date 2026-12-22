@@ -1,0 +1,43 @@
+diff --git a/src/server/game/DataStores/DBCStores.cpp b/src/server/game/DataStores/DBCStores.cpp
+index 5a3c951..4876c68 100644
+--- a/src/server/game/DataStores/DBCStores.cpp
++++ b/src/server/game/DataStores/DBCStores.cpp
+@@ -542,7 +542,22 @@ void LoadDBCStores(std::string const& dataPath)
+             sTaxiPathSetBySource[entry->from][entry->to] = entry;
+ 
+     // Calculate path nodes count
++    //
++    // Family Guild fix: sTaxiPathStore.GetNumRows() is (highest TaxiPath.dbc id + 1), which is
++    // only a safe size for sTaxiPathNodesByPath when every TaxiPathNode.dbc row refers to a
++    // path id that exists in TaxiPath.dbc. Custom content can break that assumption: the
++    // Open Azeroth server TaxiPathNode.dbc adds 166 nodes for path ids 2000-2003, while
++    // TaxiPath.dbc (still stock) ends at id 1978, so GetNumRows() is 1979. With the stock
++    // sizing, pathLength[entry->path] and sTaxiPathNodesByPath[entry->path] wrote past the
++    // end of heap buffers, and startup intermittently died with a null-pointer write
++    // (segfault at address 0) inside LoadDBCStores ("Initialize Data Stores").
++    // Size the tables by the highest path id referenced by *either* file instead.
+     uint32 pathCount = sTaxiPathStore.GetNumRows();
++    for (uint32 i = 1; i < sTaxiPathNodeStore.GetNumRows(); ++i)
++        if (TaxiPathNodeEntry const* entry = sTaxiPathNodeStore.LookupEntry(i))
++            if (entry->path >= pathCount)
++                pathCount = entry->path + 1;
++
+     std::vector<uint32> pathLength;
+     pathLength.resize(pathCount);                           // 0 and some other indexes not used
+ 
+@@ -558,7 +573,15 @@ void LoadDBCStores(std::string const& dataPath)
+ 
+     // fill data
+     for (TaxiPathNodeEntry const* entry : sTaxiPathNodeStore)
++    {
++        // Defensive bounds check (Family Guild): never index outside the tables sized above.
++        if (entry->path >= sTaxiPathNodesByPath.size() || entry->index >= sTaxiPathNodesByPath[entry->path].size())
++        {
++            LOG_ERROR("dbc", "TaxiPathNode.dbc: node for path {} has out-of-range index {}, skipped", entry->path, entry->index);
++            continue;
++        }
+         sTaxiPathNodesByPath[entry->path][entry->index] = entry;
++    }
+ 
+     // Initialize global taxinodes mask
+     // include existed nodes that have at least single not spell base (scripted) path
