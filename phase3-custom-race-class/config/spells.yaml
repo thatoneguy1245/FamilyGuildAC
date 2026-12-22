@@ -1447,3 +1447,122 @@ spells:
     clear_stances: true
     clear_equipped_item: true
     clear_rune_cost: true
+
+  # ---------------------------------------------------------------------------
+  # 4 Retail WHE Playable Races — Racials (90422 - 90429)
+  # ---------------------------------------------------------------------------
+  # Pandaren (Race 14)
+  - id: 90422
+    clone_from: 20550               # Endurance (+5% Base Health)
+    name: "Inner Peace"
+    rank: "Racial Passive"
+    description: "Balanced discipline and hearty vitality increase your Base Health by $s1%."
+    tooltip: "Base Health increased by $s1%."
+    power_type: 0
+    power_cost: 0
+    power_cost_pct: 0
+    clear_reagents: true
+    clear_stances: true
+    clear_equipped_item: true
+    clear_rune_cost: true
+
+  - id: 90423
+    clone_from: 20549               # War Stomp (AoE stun)
+    name: "Quaking Palm"
+    rank: "Racial"
+    description: "Strikes pressure points with lightning precision, stunning nearby enemies for $d."
+    tooltip: "Stuns nearby enemies."
+    power_type: 0
+    power_cost: 0
+    power_cost_pct: 0
+    clear_reagents: true
+    clear_stances: true
+    clear_equipped_item: true
+    clear_rune_cost: true
+
+  # Vulpera (Race 17)
+  - id: 90424
+    clone_from: 20582               # Quickness (+2% Dodge)
+    name: "Desert Nomad"
+    rank: "Racial Passive"
+    description: "Nimble dune-runner reflexes reduce the chance that melee and ranged attacks hit you by $s1%."
+    tooltip: "Chance to be hit reduced by $s1%."
+    power_type: 0
+    power_cost: 0
+    power_cost_pct: 0
+    clear_reagents: true
+    clear_stances: true
+    clear_equipped_item: true
+    clear_rune_cost: true
+
+  - id: 90425
+    clone_from: 28880               # Gift of the Naaru (HoT)
+    name: "Bag of Tricks"
+    rank: "Racial"
+    description: "Pulls a restorative desert tonic from your pack, healing the target over $d."
+    tooltip: "Restores health over time."
+    power_type: 0
+    power_cost: 0
+    power_cost_pct: 0
+    clear_reagents: true
+    clear_stances: true
+    clear_equipped_item: true
+    clear_rune_cost: true
+
+  # Void Elf (Race 18)
+  - id: 90426
+    clone_from: 20591               # Expansive Mind (+5% Intellect)
+    name: "Entropic Embrace"
+    rank: "Racial Passive"
+    description: "Void-touched resonance sharpens your arcane focus, increasing your Intellect by $s1%."
+    tooltip: "Intellect increased by $s1%."
+    power_type: 0
+    power_cost: 0
+    power_cost_pct: 0
+    clear_reagents: true
+    clear_stances: true
+    clear_equipped_item: true
+    clear_rune_cost: true
+
+  - id: 90427
+    clone_from: 1953                # Blink (short-range teleport)
+    name: "Spatial Rift"
+    rank: "Racial"
+    description: "Tears a brief rift through the Void, teleporting you forward and freeing you from stuns and bonds."
+    tooltip: "Teleports you forward through the Void."
+    power_type: 0
+    power_cost: 0
+    power_cost_pct: 0
+    clear_reagents: true
+    clear_stances: true
+    clear_equipped_item: true
+    clear_rune_cost: true
+
+  # Kul Tiran (Race 20)
+  - id: 90428
+    clone_from: 20594               # Stoneform (defensive resolve)
+    name: "Brush It Off"
+    rank: "Racial"
+    description: "Sea-hardened grit shrugs off poison, disease, and bleed effects while increasing armor for $d."
+    tooltip: "Removes poison, disease, and bleed effects and boosts armor."
+    power_type: 0
+    power_cost: 0
+    power_cost_pct: 0
+    clear_reagents: true
+    clear_stances: true
+    clear_equipped_item: true
+    clear_rune_cost: true
+
+  - id: 90429
+    clone_from: 20549               # War Stomp (stunning blow)
+    name: "Haymaker"
+    rank: "Racial"
+    description: "Winds up a mighty dockside haymaker, stunning nearby foes for $d."
+    tooltip: "Stuns nearby foes with a mighty blow."
+    power_type: 0
+    power_cost: 0
+    power_cost_pct: 0
+    clear_reagents: true
+    clear_stances: true
+    clear_equipped_item: true
+    clear_rune_cost: true

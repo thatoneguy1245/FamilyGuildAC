@@ -1,33 +1,73 @@
-# Family Guild Custom Playable Races Guide (Phase 3)
+# Family Guild Custom & Retail Playable Races (26 Races Total)
 
-Family Guild unlocks **12 custom & NPC-model playable races** alongside the 10 stock WotLK 3.3.5a races for a total of **22 playable races**. Combined with all **15 playable classes** (10 stock + Runecaster, Bard, Monk, Necromancer, Barbarian), every race can play every class (**330 race/class combinations**, **660 gender outfits**).
+Family Guild AC unlocks **16 custom/retroported races** alongside the 10 stock WotLK 3.3.5a races for **26 playable races total**, all fitting cleanly inside standard 32-bit racemasks (max 31 races; 5 free slots remain: `21, 28, 29, 30, 31`).
 
-All 22 playable race IDs stay at or below **27** so every race bit (`1 << (raceId - 1)`) fits cleanly inside AzerothCore's 32-bit `RACEMASK` (`0x07E4DFFF`).
+Every race can play all **15 classes** (10 stock + Runecaster, Bard, Monk, Necromancer, Barbarian = **390 race/class combinations**), knows both Common and Orcish for cross-faction family play, and spawns at the unified Family Guild starting hub in Mulgore.
 
-## Full Roster (Duskborn + 11 Overlord & D&D Races)
+---
 
-| Race ID | Race | Faction | Model / Rig (M / F Display IDs) | Armor Display | Stat Modifiers (Str/Agi/Sta/Int/Spi) | Passive Racial | Active Racial |
-|---:|---|---|---|---|---|---|---|
-| 12 | **Duskborn** | Horde | Blood Elf rig (`15476` / `15475`) | **Full armor** | -2 / 0 / +1 / +3 / +1 | `90101` **Lantern's Grace** | `90102` **Dusklight Pulse** |
-| 9 | **Goblin** | Horde | Stock Goblin (`6894` / `6895`) | NPC model (weapons show) | -3 / +2 / 0 / +3 / 0 | `90400` **Scrapper's Wit** (+5% Intellect) | `90401` **Rocket Dash** (+70% speed burst) |
-| 13 | **Lizardfolk** | Horde | Stock Naga (`17402` / `17403`) | NPC model (weapons show) | +2 / +1 / +2 / -1 / -1 | `90402` **Armored Scales** (+5% Base Health) | `90403` **Tideborn Lungs** (water breathing) |
-| 15 | **Skeleton** | Horde | Stock Skeleton (`17578` / `17579`) | NPC model (weapons show) | -1 / -1 / +1 / +3 / +3 | `90404` **Deathless Frame** (Shadow resist) | `90405` **Undying Resolve** (break Charm/Fear/Sleep) |
-| 16 | **Vrykul** | Alliance | Stock Vrykul (`21685` / `21686`) | NPC model (weapons show) | +5 / -2 / +3 / -3 / 0 | `90406` **Giantkin Might** (Stun duration -15%) | `90407` **Nordic Warcry** (Attack Power burst) |
-| 19 | **Taunka** | Horde | Stock Taunka (`26316` / `26317`) | **Full armor** | +4 / -3 / +3 / -3 / +2 | `90408` **Tundra Endurance** (Frost resist) | `90409` **Glacial Stomp** (AoE stun) |
-| 22 | **Bloodborn** | Horde | Blood Elf / Darkfallen (`15476` / `15475`) | **Full armor** | 0 / +2 / +1 / +2 / -1 | `90410` **Crimson Vitality** (+10% HP regen) | `90411` **Sanguine Siphon** (drain life) |
-| 23 | **Fiendborn** | Horde | Draenei / Eredar (`16125` / `16126`) | **Full armor** | +1 / -1 / +1 / +2 / +1 | `90412` **Infernal Ward** (Magic resist) | `90413` **Hellfire Surge** (AoE silence + mana) |
-| 24 | **Dark Elf** | Horde | Night Elf / Ashen (`55` / `56`) | **Full armor** | -2 / +4 / -1 / +2 / 0 | `90414` **Underdark Reflexes** (melee/ranged dodge) | `90415` **Veil of Shadows** (stealth in place) |
-| 25 | **Frost Dwarf** | Alliance | Dwarf / Frostborn (`53` / `54`) | **Full armor** | +4 / -3 / +3 / -1 / 0 | `90416` **Rimeborn Blood** (Frost resist) | `90417` **Glacierform** (cleanse + armor) |
-| 26 | **Murloc** | Alliance | Stock Murloc (`441` / `486`) | NPC model (weapons show) | -2 / +4 / 0 / +1 / +1 | `90418` **Slippery Fin** (melee/ranged dodge) | `90419` **Tidal Wriggle** (break roots/snares) |
-| 27 | **Worgen** | Alliance | Stock Bloodmoon Worgen (`26787` / `26788`) | NPC model (weapons show) | +3 / +3 / +1 / -2 / -2 | `90420` **Pack Hunter** (+5% dmg vs Beasts) | `90421` **Feral Frenzy** (+20% attack/cast speed) |
+## 1. New Retroported Retail Races & Upgraded Player Models
 
-## Armor Display Notes
+Powered by full-armor player models, customization textures, hair/facial-hair geosets, barber shop styles, and voice packs from `Medviten/WHE-common` and `Medviten/WHE-32-bit`:
 
-- **Full-armor races (6 custom/unlocked + 10 stock = 16 races):** Duskborn, Taunka, Bloodborn, Fiendborn, Dark Elf, and Frost Dwarf use full player character rigs with all armor geosets and animations. Bloodborn, Dark Elf, and Frost Dwarf also unlock their built-in pale/dark/Frostborn skin variants in `CharSections.dbc`.
-- **NPC-model races (6 races):** Goblin, Lizardfolk (Naga), Skeleton, Vrykul, Murloc, and Worgen use stock WotLK 3.3.5a models. Equipping armor still grants **100% of its stats**, and weapons/shields display normally, while chest/leg/glove armor textures stay hidden on the model. If you later drop a community armor-rigged `.m2` MPQ into the patch server, you can point any race's display ID to it without changing server SQL.
+| Race | ID | Faction | Model Rig | Racials (Passive / Active) |
+|------|----|---------|-----------|----------------------------|
+| **Pandaren** | `14` | Alliance | Full-armor WHE player model (`40017 / 40018`) | Inner Peace (`90422`), Quaking Palm (`90423`) |
+| **Vulpera** | `17` | Horde | Full-armor WHE player model (`40015 / 40016`) | Desert Nomad (`90424`), Bag of Tricks (`90425`) |
+| **Void Elf** | `18` | Alliance | Full-armor WHE player model (`40027 / 40028`) | Entropic Embrace (`90426`), Spatial Rift (`90427`) |
+| **Kul Tiran** | `20` | Alliance | Full-armor WHE player model (`40021 / 40022`) | Brush It Off (`90428`), Haymaker (`90429`) |
+| **Goblin** *(upgraded)* | `9` | Horde | Upgraded from NPC to full-armor WHE GoblinPC (`40033 / 40034`) | Scrapper's Wit (`90400`), Rocket Dash (`90401`) |
+| **Worgen** *(upgraded)* | `27` | Alliance | Upgraded from NPC to full-armor WHE Worgen (`29422 / 29423`) | Pack Hunter (`90420`), Feral Frenzy (`90421`) |
 
-## Gameplay & Shared Starting Point
+### Full 26-Race Roster
 
-- **Cross-faction play:** Every custom race starts with both **Orcish (109)** and **Common (98)** at skill 300.
-- **Starting zones:** All non-Death Knight characters start at Family Guild's shared **Mulgore** starting point (with the Mulgore taxi node unlocked automatically); all 22 Death Knight combinations start in **Acherus** (map `609`, zone `4298`).
-- **Racial abilities:** All 22 new racial spells (`90400`–`90421`) are reagent-free, zero power cost (usable by Mana, Rage, Energy, and Runic Power classes alike), and use player-proportioned 3.3.5a visuals. Every new character automatically receives both racial spells on creation and has their active racial placed on their starter action bar.
+- **Alliance (12 races — Columns 1 & 2 on Character Creation):** Human (`1`), Dwarf (`3`), Night Elf (`4`), Gnome (`7`), Draenei (`11`), Worgen (`27`), Pandaren (`14`), Void Elf (`18`), Kul Tiran (`20`), Vrykul (`16`), Frost Dwarf (`25`), Murloc (`26`).
+- **Horde (14 races — Columns 3 & 4 on Character Creation):** Orc (`2`), Undead (`5`), Tauren (`6`), Troll (`8`), Blood Elf (`10`), Goblin (`9`), Vulpera (`17`), Duskborn (`12`), Lizardfolk (`13`), Skeleton (`15`), Taunka (`19`), Bloodborn (`22`), Fiendborn (`23`), Dark Elf (`24`).
+
+---
+
+## 2. Expanded 4-Column Character Creation UI (`GlueXML`)
+
+Stock WotLK 3.3.5a's character creation screen only has 10 race buttons (2 columns) and 10 class buttons (2 rows of 5). Our updated `phase3-custom-race-class/client-ui/Interface/GlueXML/` (adapted from `Medviten/WHE-32-bit`) provides:
+
+- **4-column Race Grid** (`CharacterCreateRaceButton1..39`): 2 Alliance columns on the left (12 races, 6×2) and 2 Horde columns on the right (14 races, 7×2), rendered with round race portraits from `Interface\Glues\CharacterCreate\UI-CharacterCreate-RacesRound.blp`.
+- **15-Class Grid** (`CharacterCreateClassButton1..15`): 3 clean rows of 5 classes covering all 10 stock classes plus Runecaster, Bard, Monk, Necromancer, and Barbarian, positioned with zero overlap above the character customization controls.
+- **Name-first slot & flavor lookup:** `CharacterCreate.lua` resolves slots, icons, and `RACE_INFO_*` / `CLASS_*` lore text by race name first (falling back to `ClientFileString`), so races sharing a base rig (e.g., Blood Elf, Duskborn, Bloodborn) never collide on button slots or tooltips.
+
+---
+
+## 3. Client & Launcher Requirements (Important!)
+
+To use the expanded 4-column Character Creation UI and the 4 new retail races + upgraded Goblin/Worgen models, every household client needs:
+
+1. **GlueXML-Unlocked `Wow.exe` (WotLK 3.3.5a build 12340):**
+   - Stock Blizzard `Wow.exe` (build 12340) enforces a built-in signature/checksum check on `Interface\GlueXML\*` and refuses to load custom `CharacterCreate.xml` / `CharacterCreate.lua` from MPQ patches.
+   - Use a **GlueXML-signature-unlocked `Wow.exe`** (for example, patched with `anzz1/WoWPatcher335` with GlueXML signature bypass enabled; large-address-aware / 4GB patch is also recommended for HD models).
+   - **Launcher note:** Distribute the unlocked `Wow.exe` (or apply the GlueXML byte-patch step) via the Family Guild launcher so every family PC gets the 4-column UI automatically. Never commit `Wow.exe` to this public repository.
+2. **Client MPQ Patches (placed in `<WoW 3.3.5a>/Data/`):**
+   - **`Patch-W.MPQ`** — WHE-common retail race models (`.m2`/`.skin`/`.anim`), customization textures (`.blp`), voice/sound files, and `UI-CharacterCreate-RacesRound.blp`.
+   - **`Patch-Z.MPQ`** — Patched client DBCs (`ChrRaces`, `ChrClasses`, `CharBaseInfo`, `CharStartOutfit`, `CharSections`, `CharHairGeosets`, `CharHairTextures`, `CharacterFacialHairStyles`, `BarberShopStyle`, `CreatureModelData`, `CreatureDisplayInfo`, `SkillRaceClassInfo`, `Spell`) + `Interface/GlueXML/` + `Interface/FrameXML/`.
+3. **Server-Side Files (deployed on Tower after PR approval):**
+   - Updated DBCs from `Patch-Z.MPQ` copied into the server's `dbc/` folder.
+   - Rebuilt AzerothCore `worldserver` with the updated `phase3-custom-race-class/core-patch/azerothcore-duskborn-runecaster.patch` (adds `RACE_PANDAREN = 14`, `RACE_VULPERA = 17`, `RACE_VOIDELF = 18`, `RACE_KULTIRAN = 20`).
+   - Updated SQL applied to `acore_world`:
+     - `phase3-custom-race-class/sql/01_playercreateinfo_duskborn_runecaster.sql`
+     - `phase3-custom-race-class/sql/02_player_stats_modern.sql`
+     - `phase3-custom-race-class/sql/04_spell_dbc_phase3.sql`
+
+---
+
+## 4. Building Locally
+
+```bash
+python3 phase3-custom-race-class/scripts/generate_sql.py
+
+python3 phase3-custom-race-class/scripts/build_race_class_patch.py \
+  --dbc-dir /path/to/stock-335a-dbc \
+  --whe-dbc-dir /path/to/whe-export-dbc \
+  --whe-assets-dir /path/to/whe-common \
+  --out /path/to/staged-output \
+  --sql-out phase3-custom-race-class/sql/04_spell_dbc_phase3.sql
+```
+
+See `docs/256-bit-upgrade-assessment.md` for our architectural assessment of 32-bit vs. 256-bit racemasks.
