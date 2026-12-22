@@ -52,7 +52,7 @@ local CLASSES = {
       { 90231,   1, "Bone Armor",            "Protective bone-ward armor & spell power" },
       { 90232,   4, "Ray of Enfeeblement",   "Reduce enemy attack power" },
       { 90233,   8, "Cause Fear",            "Send target fleeing in terror" },
-      { 90234,  12, "Animate Dead",          "Raise an undead servant" },
+      { 90234,  12, "Animate Dead",          "Raise an undead servant" , true },
       { 90235,  16, "Bone Spear",            "Instant piercing bone-and-shadow lance" },
       { 90236,  20, "Vampiric Touch",        "Drain health from the target" },
       { 90237,  24, "Contagion",             "Virulent necrotic disease DoT" },
@@ -64,12 +64,12 @@ local CLASSES = {
       { 90243,  48, "Corpse Explosion",      "Volatile AoE necrotic detonation" },
       { 90244,  52, "Ghoul Touch",           "Horrify target and heal caster" },
       { 90245,  56, "Unholy Blight",         "Escalating necrotic curse DoT" },
-      { 90246,  60, "Create Greater Undead", "Summon a legion of risen undead" },
+      { 90246,  60, "Create Greater Undead", "Summon a legion of risen undead" , true },
       { 90247,  64, "Howl of Terror",        "AoE fear around caster" },
       { 90248,  68, "Circle of Death",       "Channeled AoE shadow devastation" },
       { 90249,  72, "Shadow Shield",         "Protective bone-and-shadow barrier" },
-      { 90250,  76, "Soul Bind",             "Resurrect a fallen ally" },
-      { 90251,  80, "Lich Form",             "Undead aspect: immune to fear/charm/sleep" },
+      { 90250,  76, "Soul Bind",             "Resurrect a fallen ally" , true },
+      { 90251,  80, "Lich Form",             "Undead aspect: immune to fear/charm/sleep" , true },
       { 90252,  85, "Finger of Death",       "Shield-piercing lethal necrotic ray" },
       { 90253,  90, "Horrid Wilting",        "Ground-targeted AoE necrotic decay" },
       { 90254,  95, "Dark Transformation",   "Spell haste and reduced mana costs" },
@@ -160,7 +160,7 @@ local function teachClassSpells(player, cfg)
   local learned = {}
   for _, sp in ipairs(cfg.spells) do
     local sid, req, name = sp[1], sp[2], sp[3]
-    if level >= req and not knows(player, sid) then
+    if level >= req and not knows(player, sid) and not sp[5] then
       player:LearnSpell(sid)
       if knows(player, sid) then
         learned[#learned + 1] = name .. " (Lvl " .. req .. ")"
@@ -197,6 +197,7 @@ local function onLevelChange(event, player, oldLevel)
   if newLevel <= oldLevel then
     return
   end
+  if FG_Tiers then FG_Tiers.AutoLearnCore(player, false) end
   local newlyUnlocked = {}
   for _, sp in ipairs(cfg.spells) do
     local req, name = sp[2], sp[3]
@@ -214,6 +215,7 @@ local function onLogin(event, player)
   if not cfg then
     return
   end
+  if FG_Tiers then FG_Tiers.AutoLearnCore(player, true) end
   local level = player:GetLevel()
   local pending = 0
   for _, sp in ipairs(cfg.spells) do
@@ -229,3 +231,15 @@ end
 RegisterPlayerEvent(3, onLogin)        -- PLAYER_EVENT_ON_LOGIN
 RegisterPlayerEvent(18, onChat)        -- PLAYER_EVENT_ON_CHAT
 RegisterPlayerEvent(13, onLevelChange) -- PLAYER_EVENT_ON_LEVEL_CHANGE
+
+-- Register with the shared Magic Tier ladder (every-7-levels tiers, core vs earned).
+-- Optional 5th column = true marks an EARNED spell (not auto-learned; Archivist Pell / trainer / quest / tome).
+if FG_Tiers then
+  for key, cfg in pairs(CLASSES) do
+    local list = {}
+    for _, sp in ipairs(cfg.spells) do
+      list[#list + 1] = { id = sp[1], level = sp[2], name = sp[3], earned = sp[5] and true or false }
+    end
+    FG_Tiers.Register{ key = key, label = cfg.name, classId = cfg.id, spells = list, learnHint = cfg.cmd .. " learn" }
+  end
+end

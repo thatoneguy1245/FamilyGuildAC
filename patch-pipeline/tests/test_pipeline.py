@@ -11,7 +11,9 @@ def synthetic(path, ids=(133, 116, 403, 421, 11426, 30455, 42926, 44425, 47860, 
              2094, 2983, 5277, 6940, 8042, 10060, 10308, 12323, 12826, 25898, 30482, 31884, 33206,
              42873, 42897, 42914, 42931, 42950, 44572, 45438, 47436, 47788, 47809, 48072, 48078,
              48158, 48168, 48467, 48468, 48470, 48707, 48819, 48827, 48932, 49222, 49233, 50511,
-             53227, 61295, 42842, 47864, 49271)):
+             53227, 61295, 42842, 47864, 49271,
+             # Tier 1 cantrip clone sources (90385-90392)
+             5176, 19740, 17, 2855)):
     d = DBC(bp.SPELL_FIELDS, [], b"\0")
     for i in ids:
         r = [0] * bp.SPELL_FIELDS; r[0] = i
@@ -239,7 +241,7 @@ class T(unittest.TestCase):
         import yaml
         pack = yaml.safe_load(open(os.path.join(bp.HERE, "custom", "dnd35_spells.yaml")))["spells"]
         ids = [int(s["id"]) for s in pack]
-        self.assertEqual(len(ids), 55)
+        self.assertEqual(len(ids), 63)  # 55 spells + 8 Tier 1 cantrips
         self.assertEqual(len(ids), len(set(ids)))
         base = yaml.safe_load(open(os.path.join(bp.HERE, "custom", "spells.yaml")))["spells"]
         base_ids = {int(s["id"]) for s in base}

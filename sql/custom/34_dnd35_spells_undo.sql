@@ -1,4 +1,4 @@
--- Rollback for sql/custom/33_dnd35_spells.sql (D&D 3.5e Playable Spellbook, 55 spells).
+-- Rollback for sql/custom/33_dnd35_spells.sql (D&D 3.5e Playable Spellbook, 63 spells including the 8 cantrips).
 -- Only removes this pack's IDs (90300-90399); Overlord Packs 1-2 (90001-90065) and Phase 3 / Bard
 -- spells (90101-90299) are left untouched. Safe to run twice.
 DELETE FROM `spell_bonus_data` WHERE `entry` IN (
@@ -7,7 +7,8 @@ DELETE FROM `spell_bonus_data` WHERE `entry` IN (
   90320, 90321, 90322, 90323, 90324, 90325, 90326, 90327, 90328, 90329,
   90330, 90331, 90340, 90341, 90342, 90343, 90344, 90345, 90349, 90350,
   90352, 90353, 90354, 90356, 90357, 90371, 90372, 90373, 90374, 90375,
-  90379, 90380, 90382, 90383, 90384
+  90379, 90380, 90382, 90383, 90384, 90385, 90386, 90387, 90388, 90389,
+  90390, 90391, 90392
 );
 DELETE FROM `spell_dbc` WHERE `ID` IN (
   90300, 90301, 90302, 90303, 90304, 90305, 90306, 90307, 90308, 90309,
@@ -15,5 +16,6 @@ DELETE FROM `spell_dbc` WHERE `ID` IN (
   90320, 90321, 90322, 90323, 90324, 90325, 90326, 90327, 90328, 90329,
   90330, 90331, 90340, 90341, 90342, 90343, 90344, 90345, 90349, 90350,
   90352, 90353, 90354, 90356, 90357, 90371, 90372, 90373, 90374, 90375,
-  90379, 90380, 90382, 90383, 90384
+  90379, 90380, 90382, 90383, 90384, 90385, 90386, 90387, 90388, 90389,
+  90390, 90391, 90392
 );

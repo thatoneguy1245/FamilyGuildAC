@@ -9,41 +9,42 @@
 
 local CLASS_BARD = 12
 
--- Sorted by unlock level: { spellId, minLevel, name, category }
+-- Sorted by unlock level: { spellId, minLevel, name, category, earned }
+-- earned = true: not auto-learned; learned from Archivist Pell / trainer / quest / tome once its tier is reached.
 local BARD_SPELLS = {
-  { 90120,  1, "Sonic Chord",          "Sonic Offense" },
-  { 90121,  1, "Inspire Courage",      "Bardic Music"  },
-  { 90122,  1, "Soothing Melody",      "Healing"       },
-  { 90149,  3, "Dissonant Chord",      "Sonic Offense" },
-  { 90136,  4, "Feather Fall",         "Utility"       },
-  { 90123,  6, "Fascinate",            "Control"       },
-  { 90140,  8, "Shadow Walk",          "Mobility"      },
-  { 90124, 10, "Countersong",          "Bardic Music"  },
-  { 90137, 12, "Blur",                 "Defensive"     },
-  { 90125, 14, "Shatter",              "Sonic Offense" },
-  { 90145, 16, "Heroism",              "Bardic Music"  },
-  { 90126, 18, "Inspire Competence",   "Bardic Music"  },
-  { 90141, 20, "Dimension Door",       "Mobility"      },
-  { 90127, 22, "Sound Burst",          "Sonic Offense" },
-  { 90138, 24, "Mirror Ward",          "Defensive"     },
-  { 90142, 26, "Dispel Magic",         "Utility"       },
-  { 90128, 28, "Resonant Mend",        "Healing"       },
-  { 90146, 30, "Reviving Aria",        "Healing"       },
-  { 90143, 32, "Silence",              "Control"       },
-  { 90129, 34, "Haste Tempo",          "Bardic Music"  },
-  { 90139, 36, "Invisibility",         "Illusion"      },
-  { 90144, 38, "Song of Rest",         "Bardic Music"  },
-  { 90130, 40, "Dirge of Doom",        "Control"       },
-  { 90147, 44, "Mass Soothing Melody", "Healing"       },
-  { 90131, 46, "Inspire Greatness",    "Bardic Music"  },
-  { 90150, 48, "Slow Tempo",           "Control"       },
-  { 90132, 52, "Song of Freedom",      "Bardic Music"  },
-  { 90148, 56, "Good Hope",            "Bardic Music"  },
-  { 90133, 58, "Inspire Heroics",      "Bardic Music"  },
-  { 90151, 62, "Paralytic Note",       "Control"       },
-  { 90134, 66, "Greater Shout",        "Sonic Offense" },
-  { 90135, 75, "Irresistible Rhythm",  "Control"       },
-  { 90152, 80, "Crescendo",            "Sonic Offense" },
+  { 90120,  1, "Sonic Chord",          "Sonic Offense" , false },
+  { 90121,  1, "Inspire Courage",      "Bardic Music"  , false },
+  { 90122,  1, "Soothing Melody",      "Healing"       , false },
+  { 90149,  3, "Dissonant Chord",      "Sonic Offense" , false },
+  { 90136,  4, "Feather Fall",         "Utility"       , false },
+  { 90123,  6, "Fascinate",            "Control"       , false },
+  { 90140,  8, "Shadow Walk",          "Mobility"      , false },
+  { 90124, 10, "Countersong",          "Bardic Music"  , false },
+  { 90137, 12, "Blur",                 "Defensive"     , false },
+  { 90125, 14, "Shatter",              "Sonic Offense" , false },
+  { 90145, 16, "Heroism",              "Bardic Music"  , false },
+  { 90126, 18, "Inspire Competence",   "Bardic Music"  , false },
+  { 90141, 20, "Dimension Door",       "Mobility"      , true },
+  { 90127, 22, "Sound Burst",          "Sonic Offense" , false },
+  { 90138, 24, "Mirror Ward",          "Defensive"     , false },
+  { 90142, 26, "Dispel Magic",         "Utility"       , false },
+  { 90128, 28, "Resonant Mend",        "Healing"       , false },
+  { 90146, 30, "Reviving Aria",        "Healing"       , true },
+  { 90143, 32, "Silence",              "Control"       , false },
+  { 90129, 34, "Haste Tempo",          "Bardic Music"  , false },
+  { 90139, 36, "Invisibility",         "Illusion"      , false },
+  { 90144, 38, "Song of Rest",         "Bardic Music"  , false },
+  { 90130, 40, "Dirge of Doom",        "Control"       , false },
+  { 90147, 44, "Mass Soothing Melody", "Healing"       , false },
+  { 90131, 46, "Inspire Greatness",    "Bardic Music"  , false },
+  { 90150, 48, "Slow Tempo",           "Control"       , false },
+  { 90132, 52, "Song of Freedom",      "Bardic Music"  , false },
+  { 90148, 56, "Good Hope",            "Bardic Music"  , false },
+  { 90133, 58, "Inspire Heroics",      "Bardic Music"  , false },
+  { 90151, 62, "Paralytic Note",       "Control"       , false },
+  { 90134, 66, "Greater Shout",        "Sonic Offense" , false },
+  { 90135, 75, "Irresistible Rhythm",  "Control"       , false },
+  { 90152, 80, "Crescendo",            "Sonic Offense" , false },
 }
 
 local function knows(player, spellId)
@@ -85,20 +86,27 @@ local function teachBardSpells(player)
     return
   end
   local level = player:GetLevel()
-  local learned = {}
+  local learned, earnedWaiting = {}, 0
   for _, sp in ipairs(BARD_SPELLS) do
     local id, req, name = sp[1], sp[2], sp[3]
     if level >= req and not knows(player, id) then
-      local ok = pcall(function() player:LearnSpell(id) end)
-      if ok then
-        learned[#learned + 1] = name .. " (Lvl " .. req .. ")"
+      if sp[5] then
+        earnedWaiting = earnedWaiting + 1
+      else
+        local ok = pcall(function() player:LearnSpell(id) end)
+        if ok then
+          learned[#learned + 1] = name .. " (Lvl " .. req .. ")"
+        end
       end
     end
   end
   if #learned > 0 then
     say(player, "|cfff5c242[Bard]|r Learned (" .. #learned .. "): |cff88ff88" .. table.concat(learned, ", ") .. "|r.")
   else
-    say(player, "|cfff5c242[Bard]|r You already know every Bard spell unlocked at level " .. level .. ".")
+    say(player, "|cfff5c242[Bard]|r You already know every core Bard spell unlocked at level " .. level .. ".")
+  end
+  if earnedWaiting > 0 then
+    say(player, "|cfff5c242[Bard]|r " .. earnedWaiting .. " earned Bard spell(s) are ready. Learn them from Archivist Pell (|cffffd100#tier earned|r).")
   end
 end
 
@@ -121,6 +129,7 @@ local function onLevelChange(event, player, oldLevel)
   if newLevel <= oldLevel then
     return
   end
+  if FG_Tiers then FG_Tiers.AutoLearnCore(player, false) end
   local newlyUnlocked = {}
   for _, sp in ipairs(BARD_SPELLS) do
     local req, name = sp[2], sp[3]
@@ -137,6 +146,7 @@ local function onLogin(event, player)
   if player:GetClass() ~= CLASS_BARD then
     return
   end
+  if FG_Tiers then FG_Tiers.AutoLearnCore(player, true) end
   local level = player:GetLevel()
   local pending = 0
   for _, sp in ipairs(BARD_SPELLS) do
@@ -152,3 +162,12 @@ end
 RegisterPlayerEvent(3, onLogin)        -- PLAYER_EVENT_ON_LOGIN
 RegisterPlayerEvent(18, onChat)        -- PLAYER_EVENT_ON_CHAT
 RegisterPlayerEvent(13, onLevelChange) -- PLAYER_EVENT_ON_LEVEL_CHANGE
+
+-- Register with the shared Magic Tier ladder (every-7-levels tiers, core vs earned).
+if FG_Tiers then
+  local list = {}
+  for _, sp in ipairs(BARD_SPELLS) do
+    list[#list + 1] = { id = sp[1], level = sp[2], name = sp[3], earned = sp[5] and true or false }
+  end
+  FG_Tiers.Register{ key = "bard", label = "Bard", classId = CLASS_BARD, spells = list, learnHint = "#bard learn" }
+end
