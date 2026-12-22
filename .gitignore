@@ -20,6 +20,9 @@
 
 npm_modules
 !/scripts/lua/familyguild
+!/scripts/lua/familyguild/**
+!/scripts/lua/AIO_Server
+!/scripts/lua/AIO_Server/**
 /build/src/
 /build/build.log
 /backups/
@@ -40,3 +43,16 @@ __pycache__/
 phase3-custom-race-class/build/
 phase3-custom-race-class/tools/
 phase3-custom-race-class/**/__pycache__/
+
+# Client upgrades: never commit client binaries / add-on downloads (staged outside git)
+*.exe
+*.dll
+*.EXE
+*.DLL
+*.m2
+*.M2
+*.blp
+*.BLP
+*.skin
+client-upgrades-staged/
+staged/

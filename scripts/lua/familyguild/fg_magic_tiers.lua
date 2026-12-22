@@ -17,7 +17,7 @@
 -- FG_Tiers.GrantEarnedGroup. Earned stock spells that mod-learn-spells or a class trainer hands out
 -- are taken back unless the character has earned them (recorded in characters.fg_earned_spell).
 --
--- Chat:  #tier          current tier, next tier, counts
+-- Chat:  #tier          "You can currently cast up to Tier X (levels A-B)", next tier, counts
 --        #tier all      every unlocked spell (core and earned) by tier
 --        #tier earned   earned spells, learned or not, and where to learn the missing ones
 --        #tier learn    learn every earned spell you have unlocked but not learned yet (same as Pell)
@@ -302,7 +302,9 @@ local function header(player)
   local level = player:GetLevel()
   local t = T.TierForLevel(level)
   local info = T.TierInfo(t)
-  say(player, TAG .. "Level " .. level .. ": you are |cffffd100" .. info[2] .. "|r (levels " .. info[3] .. "-" .. info[4] .. ").")
+  -- First line answers David's question "what tier can I cast?" in plain words.
+  say(player, TAG .. "|cffffd100You can currently cast up to " .. info[2] .. " (levels " .. info[3] .. "-" .. info[4] .. ")|r.")
+  say(player, "Level " .. level .. ": you are " .. info[2] .. ".")
   local nxtLevel, nxtTier = T.NextTierLevel(level)
   if nxtLevel then
     say(player, "Next: " .. T.TierName(nxtTier) .. " at level " .. nxtLevel .. " (" .. (nxtLevel - level) .. " level(s) to go).")
