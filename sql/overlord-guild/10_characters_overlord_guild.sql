@@ -1,4 +1,4 @@
--- Family Guild: Overlord / Lampwrights Guild Features (acore_characters)
+-- Family Guild: Overlord / Adventurers' Guild Features (acore_characters)
 -- Tracks each character's Base Archetype, Adventurer Plate Rank & Bounties, and
 -- Private Family Guild Hall return coordinates.
 -- Safe to run twice (idempotent). Rollback: 91_rollback_characters_overlord_guild.sql

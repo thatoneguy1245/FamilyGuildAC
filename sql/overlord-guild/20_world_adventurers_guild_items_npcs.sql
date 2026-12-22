@@ -1,4 +1,4 @@
--- Family Guild: Lampwrights Adventurers' Guild Items, Branch NPCs, and Major City Spawns (acore_world)
+-- Family Guild: Adventurers' Guild Items, Branch NPCs, and Major City Spawns (acore_world)
 -- Open Azeroth Alpha 5 compatible: uses verified Map 0 / 1 / 530 / 571 capital interiors.
 -- Note: Quel'Thalas (Silvermoon) and Azuremyst (Exodar) moved to Map 0/1 in Open Azeroth;
 -- see docs/overlord-guild-features.md for verifying their coordinates before spawning there.
@@ -21,7 +21,7 @@ UPDATE `fg_og_items` SET
   `entry` = 901001,
   `class` = 15,
   `subclass` = 0,
-  `name` = 'Lampwrights Adventurer Plate',
+  `name` = 'Adventurer Plate',
   `displayid` = 39822,
   `Quality` = 3,
   `Flags` = 0,
@@ -31,7 +31,7 @@ UPDATE `fg_og_items` SET
   `maxcount` = 1,
   `stackable` = 1,
   `bonding` = 1,
-  `description` = 'Use: Inspect your Lampwrights Adventurer Rank, Base Archetype, and Castable Magic Tier. Fits in your keyring.',
+  `description` = 'Use: Inspect your Adventurer Rank, Base Archetype, and Castable Magic Tier. Fits in your keyring.',
   `BagFamily` = 256,
   `spellid_1` = 8690,
   `spelltrigger_1` = 0,
@@ -63,11 +63,11 @@ DELETE FROM `creature_template` WHERE `entry` BETWEEN 901101 AND 901104;
 CREATE TEMPORARY TABLE `fg_og_branch_base`
 SELECT * FROM `creature_template` WHERE `entry` = 28687 LIMIT 1;
 
--- 901101: Lampwrights Receptionist (Gossip + QuestGiver = 3)
+-- 901101: Adventurers' Guild Receptionist (Gossip + QuestGiver = 3)
 CREATE TEMPORARY TABLE `fg_og_n1` SELECT * FROM `fg_og_branch_base`;
 UPDATE `fg_og_n1` SET
   `entry` = 901101,
-  `name` = 'Lampwrights Receptionist',
+  `name` = 'Adventurers'' Guild Receptionist',
   `subname` = 'Adventurers'' Guild',
   `minlevel` = 80, `maxlevel` = 80,
   `faction` = 35,
@@ -77,11 +77,11 @@ UPDATE `fg_og_n1` SET
 INSERT INTO `creature_template` SELECT * FROM `fg_og_n1`;
 DROP TEMPORARY TABLE `fg_og_n1`;
 
--- 901102: Lampwrights Rank Examiner (Gossip + QuestGiver = 3)
+-- 901102: Adventurers' Guild Rank Examiner (Gossip + QuestGiver = 3)
 CREATE TEMPORARY TABLE `fg_og_n2` SELECT * FROM `fg_og_branch_base`;
 UPDATE `fg_og_n2` SET
   `entry` = 901102,
-  `name` = 'Lampwrights Rank Examiner',
+  `name` = 'Adventurers'' Guild Rank Examiner',
   `subname` = 'Plate Promotions',
   `minlevel` = 80, `maxlevel` = 80,
   `faction` = 35,
@@ -91,11 +91,11 @@ UPDATE `fg_og_n2` SET
 INSERT INTO `creature_template` SELECT * FROM `fg_og_n2`;
 DROP TEMPORARY TABLE `fg_og_n2`;
 
--- 901103: Lampwrights Branch Quartermaster (Vendor + Repair = 4224)
+-- 901103: Adventurers' Guild Branch Quartermaster (Vendor + Repair = 4224)
 CREATE TEMPORARY TABLE `fg_og_n3` SELECT * FROM `fg_og_branch_base`;
 UPDATE `fg_og_n3` SET
   `entry` = 901103,
-  `name` = 'Lampwrights Quartermaster',
+  `name` = 'Adventurers'' Guild Quartermaster',
   `subname` = 'Adventurers'' Guild Supplies',
   `minlevel` = 80, `maxlevel` = 80,
   `faction` = 35,
@@ -105,11 +105,11 @@ UPDATE `fg_og_n3` SET
 INSERT INTO `creature_template` SELECT * FROM `fg_og_n3`;
 DROP TEMPORARY TABLE `fg_og_n3`;
 
--- 901104: Lampwrights Tier Archivist (Gossip = 1)
+-- 901104: Adventurers' Guild Tier Archivist (Gossip = 1)
 CREATE TEMPORARY TABLE `fg_og_n4` SELECT * FROM `fg_og_branch_base`;
 UPDATE `fg_og_n4` SET
   `entry` = 901104,
-  `name` = 'Lampwrights Tier Archivist',
+  `name` = 'Adventurers'' Guild Tier Archivist',
   `subname` = 'Arcane & Martial Lore',
   `minlevel` = 80, `maxlevel` = 80,
   `faction` = 35,
@@ -134,7 +134,7 @@ SET @q = IF(@has_ctm > 0,
   'DO 0');
 PREPARE s FROM @q; EXECUTE s; DEALLOCATE PREPARE s;
 
--- Mirror Bryn Ledger (900012) Lampwrights plate gear onto Branch Quartermaster (901103)
+-- Mirror Bryn Ledger (900012) Adventurers' Guild plate gear onto Branch Quartermaster (901103)
 DELETE FROM `npc_vendor` WHERE `entry` = 901103;
 INSERT INTO `npc_vendor` (`entry`, `slot`, `item`, `maxcount`, `incrtime`, `ExtendedCost`)
 SELECT 901103, `slot`, `item`, `maxcount`, `incrtime`, `ExtendedCost`
@@ -200,7 +200,7 @@ SET @q = CONCAT('INSERT INTO creature (guid, ', @c, ', map, spawnMask, phaseMask
   (9010127, 901103, 530, 1, 1, -1860.0, 5429.0, -12.42, 1.50, 300, 0),
   (9010128, 901104, 530, 1, 1, -1863.0, 5426.0, -12.42, 1.50, 300, 0),
 
-  -- Dalaran (Map 571): Legerdemain Lounge (Lampwrights HQ)
+  -- Dalaran (Map 571): Legerdemain Lounge (Adventurers' Guild HQ)
   (9010129, 901101, 571, 1, 1, 5839.0, 635.0, 647.60, 5.40, 300, 0),
   (9010130, 901102, 571, 1, 1, 5836.5, 633.0, 647.60, 5.40, 300, 0),
   (9010131, 901103, 571, 1, 1, 5841.5, 637.0, 647.60, 5.40, 300, 0),

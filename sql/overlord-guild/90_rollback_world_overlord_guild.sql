@@ -1,4 +1,4 @@
--- Rollback: Overlord / Lampwrights Guild Features (acore_world)
+-- Rollback: Overlord / Adventurers' Guild Features (acore_world)
 -- Safe to run twice (idempotent).
 SET NAMES utf8mb4;
 

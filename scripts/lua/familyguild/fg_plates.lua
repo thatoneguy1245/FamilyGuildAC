@@ -1,8 +1,8 @@
--- Lampwrights plate ranks. A rank is earned by turning in its promotion quest to Halric Stone
--- or advancing through any Lampwrights Rank Examiner (901102) in a major city branch.
+-- Adventurers' Guild plate ranks. A rank is earned by turning in its promotion quest to Halric Stone
+-- or advancing through any Adventurers' Guild Rank Examiner (901102) in a major city branch.
 local HALRIC = 900011
 local COPPER_CONTRACTS = { 900001, 900002, 900003, 900004 }
--- Full 8-rank Lampwrights ladder (Copper -> Adamantite).
+-- Full 8-rank Adventurers' Guild ladder (Copper -> Adamantite).
 local PROMOTIONS = {
   { quest = 900101, plate = "Iron",       level = 10 },
   { quest = 900102, plate = "Silver",     level = 20 },
@@ -33,7 +33,7 @@ local function boardLine(player)
 end
 
 local function tell(player)
-  player:SendBroadcastMessage("|cffffd100[Lampwrights]|r Your plate: " .. plateOf(player) .. ".")
+  player:SendBroadcastMessage("|cffffd100[Adventurers' Guild]|r Your plate: " .. plateOf(player) .. ".")
   if plateOf(player) == "Copper" then player:SendBroadcastMessage(boardLine(player)) end
 end
 
@@ -56,8 +56,8 @@ RegisterCreatureEvent(HALRIC, 34, function(event, player, creature, quest)
           if r.quest == p.quest then FG_AdventurersGuild.SetRankIndex(player, r.index, false) end
         end
       end
-      creature:SendUnitYell(player:GetName() .. " now wears the " .. p.plate .. " plate of the Lampwrights!", 0)
-      SendWorldMessage("|cffffd100[Lampwrights]|r " .. player:GetName() .. " was promoted to " .. p.plate .. ".")
+      creature:SendUnitYell(player:GetName() .. " now wears the " .. p.plate .. " plate of the Adventurers' Guild!", 0)
+      SendWorldMessage("|cffffd100[Adventurers' Guild]|r " .. player:GetName() .. " was promoted to " .. p.plate .. ".")
     end
   end
 end)

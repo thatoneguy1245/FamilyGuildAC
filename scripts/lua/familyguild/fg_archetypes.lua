@@ -1,4 +1,4 @@
--- Family Guild: 4 Base Adventurer Archetypes (Overlord / Lampwrights Guild)
+-- Family Guild: 4 Base Adventurer Archetypes (Overlord / Adventurers' Guild)
 -- Maps each character to one of four base archetypes aligned with native 3.3.5a resource bars:
 --   1. Mystic     (Mana)
 --   2. Vanguard   (Rage)
@@ -186,7 +186,7 @@ function A.Show(player)
     TAG, info.color, info.name, info.resource, mode, tierName
   ))
   player:SendBroadcastMessage("  " .. info.summary)
-  player:SendBroadcastMessage("  Use |cffffd100#archetype list|r or |cffffd100#archetype set <name>|r (or visit any Lampwrights Receptionist).")
+  player:SendBroadcastMessage("  Use |cffffd100#archetype list|r or |cffffd100#archetype set <name>|r (or visit any Adventurers' Guild Receptionist).")
 end
 
 function A.ShowList(player)

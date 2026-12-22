@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Static & structural validation for Overlord / Lampwrights Guild SQL files."""
+"""Static & structural validation for Overlord / Adventurers' Guild SQL files."""
 
 import pathlib
 import re

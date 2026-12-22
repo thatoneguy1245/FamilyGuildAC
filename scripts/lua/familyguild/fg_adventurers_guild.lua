@@ -1,19 +1,19 @@
--- Family Guild: Lampwrights Adventurers' Guild Branches, 8-Rank Plate Ladder, & AIO Badge Hook
+-- Family Guild: Adventurers' Guild Branches, 8-Rank Plate Ladder, & AIO Badge Hook
 -- Covers:
 --   * Full 8-Rank Adventurer Plate ladder:
 --       Copper -> Iron -> Silver -> Gold -> Platinum -> Mithril -> Orichalcum -> Adamantite
 --   * Adventurer Plate item (901001, keyring-compatible, soulbound) right-click inspection
 --   * AIO-ready data hook: FG_GetPlayerPlateInfo(player) & FG_PushPlateBadge(player)
 --   * Major City Branch NPCs:
---       901101 Lampwrights Receptionist (Plate, Archetypes, Branch Directory, Repeatable Bounties)
---       901102 Lampwrights Rank Examiner (8-Rank Promotions & Examination)
---       901104 Lampwrights Tier Archivist (Magic Tier inspection & Earned spells)
+--       901101 Adventurers' Guild Receptionist (Plate, Archetypes, Branch Directory, Repeatable Bounties)
+--       901102 Adventurers' Guild Rank Examiner (8-Rank Promotions & Examination)
+--       901104 Adventurers' Guild Tier Archivist (Magic Tier inspection & Earned spells)
 --   * Repeatable Guild Bounty tracking (901310 - 901313)
 
 FG_AdventurersGuild = FG_AdventurersGuild or {}
 local G = FG_AdventurersGuild
 
-local TAG = "|cffffd100[Lampwrights Guild]|r "
+local TAG = "|cffffd100[Adventurers' Guild]|r "
 local TEXT_ID = 68
 
 G.ITEM_PLATE      = 901001
@@ -50,7 +50,7 @@ G.BRANCHES = {
   "Thunder Bluff (Lower Rise Central Hall)",
   "Undercity (Trade Quarter Inner Ring)",
   "Shattrath City (Terrace of Light)",
-  "Dalaran (Legerdemain Lounge — Lampwrights HQ)",
+  "Dalaran (Legerdemain Lounge — Adventurers' Guild HQ)",
 }
 
 local progressCache = {}
@@ -159,7 +159,7 @@ function G.EnsurePlateItem(player, quiet)
   if ok and has then return true end
   local added = pcall(function() player:AddItem(G.ITEM_PLATE, 1) end)
   if added and not quiet then
-    player:SendBroadcastMessage(TAG .. "You received your |cff0070dd[Lampwrights Adventurer Plate]|r (fits in your keyring or bag; right-click to inspect).")
+    player:SendBroadcastMessage(TAG .. "You received your |cff0070dd[Adventurer Plate]|r (fits in your keyring or bag; right-click to inspect).")
   end
   return added
 end
@@ -267,13 +267,13 @@ end)
 end
 
 --------------------------------------------------------------------------------
--- NPC 901101: Lampwrights Receptionist (Gossip + Bounties)
+-- NPC 901101: Adventurers' Guild Receptionist (Gossip + Bounties)
 --------------------------------------------------------------------------------
 RegisterCreatureGossipEvent(G.NPC_RECEPTION, 1, function(event, player, creature)
   player:GossipClearMenu()
   player:GossipMenuAddItem(0, "Inspect my Adventurer Plate & Magic Tier", 1, 10)
   player:GossipMenuAddItem(3, "Choose or Switch my Base Archetype", 1, 20)
-  player:GossipMenuAddItem(6, "Issue / Replace my Lampwrights Adventurer Plate", 1, 30)
+  player:GossipMenuAddItem(6, "Issue / Replace my Adventurer Plate", 1, 30)
   player:GossipMenuAddItem(0, "List all Adventurers' Guild City Branches", 1, 40)
   player:GossipSendMenu(TEXT_ID, creature)
 end)
@@ -302,7 +302,7 @@ RegisterCreatureGossipEvent(G.NPC_RECEPTION, 2, function(event, player, creature
     player:GossipClearMenu()
     player:GossipMenuAddItem(0, "Inspect my Adventurer Plate & Magic Tier", 1, 10)
     player:GossipMenuAddItem(3, "Choose or Switch my Base Archetype", 1, 20)
-    player:GossipMenuAddItem(6, "Issue / Replace my Lampwrights Adventurer Plate", 1, 30)
+    player:GossipMenuAddItem(6, "Issue / Replace my Adventurer Plate", 1, 30)
     player:GossipMenuAddItem(0, "List all Adventurers' Guild City Branches", 1, 40)
     player:GossipSendMenu(TEXT_ID, creature)
   elseif intid >= 201 and intid <= 205 then
@@ -323,7 +323,7 @@ RegisterCreatureEvent(G.NPC_RECEPTION, 34, function(event, player, creature, que
 end)
 
 --------------------------------------------------------------------------------
--- NPC 901102: Lampwrights Rank Examiner (8-Rank Promotions)
+-- NPC 901102: Adventurers' Guild Rank Examiner (8-Rank Promotions)
 --------------------------------------------------------------------------------
 RegisterCreatureGossipEvent(G.NPC_EXAMINER, 1, function(event, player, creature)
   local info = FG_GetPlayerPlateInfo(player)
@@ -370,7 +370,7 @@ RegisterCreatureGossipEvent(G.NPC_EXAMINER, 2, function(event, player, creature,
       else
         local ok, promoted = G.SetRankIndex(player, nextRank.index, true)
         if ok then
-          creature:SendUnitYell(player:GetName() .. " now wears the " .. promoted.name .. " plate of the Lampwrights Guild!", 0)
+          creature:SendUnitYell(player:GetName() .. " now wears the " .. promoted.name .. " plate of the Adventurers' Guild!", 0)
         end
       end
     end
@@ -396,7 +396,7 @@ local function onPromotionQuestReward(event, player, creature, quest)
   for _, r in ipairs(G.RANKS) do
     if r.quest == qid then
       G.SetRankIndex(player, r.index, true)
-      creature:SendUnitYell(player:GetName() .. " now wears the " .. r.name .. " plate of the Lampwrights Guild!", 0)
+      creature:SendUnitYell(player:GetName() .. " now wears the " .. r.name .. " plate of the Adventurers' Guild!", 0)
       return
     end
   end
@@ -405,7 +405,7 @@ end
 RegisterCreatureEvent(G.NPC_EXAMINER, 34, onPromotionQuestReward)
 
 --------------------------------------------------------------------------------
--- NPC 901104: Lampwrights Tier Archivist (Regional Magic Tier Lore)
+-- NPC 901104: Adventurers' Guild Tier Archivist (Regional Magic Tier Lore)
 --------------------------------------------------------------------------------
 RegisterCreatureGossipEvent(G.NPC_ARCHIVIST, 1, function(event, player, creature)
   local info = FG_GetPlayerPlateInfo(player)

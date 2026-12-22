@@ -43,7 +43,7 @@ H.CITY_PORTALS = {
   { id = 105, label = "Portal: Thunder Bluff (Lower Rise)",      map = 1,   x = -1277.3, y = 124.8,   z = 131.3,  o = 5.2 },
   { id = 106, label = "Portal: Undercity (Trade Quarter)",       map = 0,   x = 1584.0,  y = 241.0,   z = -52.15, o = 0.0 },
   { id = 107, label = "Portal: Shattrath City (Terrace of Light)", map = 530, x = -1838.1, y = 5301.8, z = -12.43, o = 5.9 },
-  { id = 108, label = "Portal: Dalaran (Lampwrights HQ)",        map = 571, x = 5804.1,  y = 624.8,   z = 647.77, o = 1.6 },
+  { id = 108, label = "Portal: Dalaran (Adventurers' Guild HQ)",        map = 571, x = 5804.1,  y = 624.8,   z = 647.77, o = 1.6 },
 }
 
 local returnCache = {}

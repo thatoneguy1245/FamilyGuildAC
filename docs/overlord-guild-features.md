@@ -1,8 +1,8 @@
-# Overlord / Lampwrights Guild Features
+# Overlord / Adventurers' Guild Features
 
 **Status:** Ready on PR branch (not yet applied to Tower).
 
-This feature pack brings the Overlord / D&D 3.5e-inspired **Lampwrights Adventurers' Guild** to Azeroth while keeping David's **Private Family Guild Hall** completely separate from the public city branches.
+This feature pack brings the Overlord / D&D 3.5e-inspired **Adventurers' Guild** to Azeroth while keeping David's **Private Family Guild Hall** completely separate from the public city branches.
 
 ---
 
@@ -19,18 +19,18 @@ Each character tracks a Base Archetype aligned with one native 3.3.5a resource b
 
 - Stored in `acore_characters.fg_character_archetype` (auto-defaults on first login).
 - Commands: `#archetype`, `#archetype list`, `#archetype set <mystic|vanguard|skirmisher|runeblade>`, `#archetype reset`.
-- Players can also switch anytime via any **Lampwrights Receptionist** (`901101`) or **Master Kaelen** (`901205`) in the Private Family Guild Hall.
+- Players can also switch anytime via any **Adventurers' Guild Receptionist** (`901101`) or **Master Kaelen** (`901205`) in the Private Family Guild Hall.
 
 ---
 
 ## 2. Public Adventurers' Guild City Branches
 
-Every major capital hosts a public 4-NPC Lampwrights Adventurers' Guild branch inside an existing hall/building:
+Every major capital hosts a public 4-NPC Adventurers' Guild branch inside an existing hall/building:
 
-- **`901101` Lampwrights Receptionist** `<Adventurers' Guild>` — Plate inspection/replacement, Archetype selection, city directory, and repeatable Guild Bounties (`901310`–`901313`).
-- **`901102` Lampwrights Rank Examiner** `<Plate Promotions>` — Full 8-rank Plate promotions (Copper → Adamantite).
-- **`901103` Lampwrights Quartermaster** `<Adventurers' Guild Supplies>` — Mirrors Bryn Ledger's (`900012`) plate gear + repair & supplies.
-- **`901104` Lampwrights Tier Archivist** `<Arcane & Martial Lore>` — Castable Magic Tier check & Earned spell training.
+- **`901101` Adventurers' Guild Receptionist** `<Adventurers' Guild>` — Plate inspection/replacement, Archetype selection, city directory, and repeatable Guild Bounties (`901310`–`901313`).
+- **`901102` Adventurers' Guild Rank Examiner** `<Plate Promotions>` — Full 8-rank Plate promotions (Copper → Adamantite).
+- **`901103` Adventurers' Guild Quartermaster** `<Adventurers' Guild Supplies>` — Mirrors Bryn Ledger's (`900012`) plate gear + repair & supplies.
+- **`901104` Adventurers' Guild Tier Archivist** `<Arcane & Martial Lore>` — Castable Magic Tier check & Earned spell training.
 
 ### Verified Open Azeroth Alpha 5-Safe Capital Locations (Maps 0 / 1 / 530 / 571)
 
@@ -43,7 +43,7 @@ Every major capital hosts a public 4-NPC Lampwrights Adventurers' Guild branch i
 | **Thunder Bluff** | 1 | Lower Rise Central Hall | `9010117`–`9010120` |
 | **Undercity** | 0 | Trade Quarter Inner Ring | `9010121`–`9010124` |
 | **Shattrath City** | 530 | Terrace of Light | `9010125`–`9010128` |
-| **Dalaran** | 571 | Legerdemain Lounge (Lampwrights HQ) | `9010129`–`9010132` |
+| **Dalaran** | 571 | Legerdemain Lounge (Adventurers' Guild HQ) | `9010129`–`9010132` |
 
 > **Open Azeroth Alpha 5 Note (Silvermoon City & The Exodar):** Open Azeroth moves Quel'Thalas onto Map 0 and Azuremyst onto Map 1, which changes their world coordinates from stock Map 530. To avoid spawning NPCs in empty void, Silvermoon and Exodar are intentionally left out of the default spawn SQL until their live Map 0/1 interior coordinates are captured in-game with `.gps`.
 
@@ -51,7 +51,7 @@ Every major capital hosts a public 4-NPC Lampwrights Adventurers' Guild branch i
 
 ## 3. Adventurer Plate Item, 8-Rank Ladder & AIO Badge Hook
 
-- **Item `901001` — Lampwrights Adventurer Plate** (Soulbound, `BagFamily = 256` so it fits in the **Keyring** or any regular bag).
+- **Item `901001` — Adventurer Plate** (Soulbound, `BagFamily = 256` so it fits in the **Keyring** or any regular bag).
 - Right-clicking the Plate (or typing `#plate`) displays:
   - Current **Adventurer Rank** (1–8) & **Bounties Completed**
   - Current **Base Archetype** & Resource Bar

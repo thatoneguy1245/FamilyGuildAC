@@ -1,4 +1,4 @@
--- Simulation test for Overlord / Lampwrights Guild Features:
+-- Simulation test for Overlord / Adventurers' Guild Features:
 --   fg_0_magic_tier_ladder.lua
 --   fg_archetypes.lua
 --   fg_adventurers_guild.lua
@@ -128,7 +128,7 @@ end
 -- 2. Login grants Adventurer Plate (901001) & Guild Hall Signet (901002) and pushes AIO badge
 local p = makePlayer({ guid = 5001, name = "David", classId = 10, level = 15 })
 firePlayerEvent(3, p)
-check(p:HasItem(901001), "Login grants Lampwrights Adventurer Plate (901001)")
+check(p:HasItem(901001), "Login grants Adventurer Plate (901001)")
 check(p:HasItem(901002), "Login grants Family Guild Hall Signet (901002)")
 check(#aioCalls >= 1 and aioCalls[#aioCalls].handler == "FG_PlateBadge", "Login pushes AIO FG_PlateBadge update")
 check(aioHandlers.FG_PlateBadge and type(aioHandlers.FG_PlateBadge.Request) == "function", "AIO FG_PlateBadge.Request handler registered")
