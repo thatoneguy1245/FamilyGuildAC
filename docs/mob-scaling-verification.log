@@ -21,7 +21,7 @@ PASS: custom spawns on map 571 (96)
 PASS: templates with bad faction/exp/level (0)
 PASS: templates whose model is unknown to creature_model_info (0)
 PASS: spawns whose id has no template (0)
-PASS: Lampwrights templates/spawns untouched (0)
+PASS: Adventurers' Guild templates/spawns untouched (0)
 Band 81-85: templates=5, spawns=24, spawns by rank (normal, elite, rare)=21,1,2
 Band 86-90: templates=5, spawns=24, spawns by rank (normal, elite, rare)=21,1,2
 Band 91-95: templates=5, spawns=24, spawns by rank (normal, elite, rare)=21,1,2

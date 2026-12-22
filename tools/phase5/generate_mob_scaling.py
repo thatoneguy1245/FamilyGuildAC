@@ -464,7 +464,7 @@ def write_doc(stock, new, templates, spawns):
       "Elite mobs give double kill XP.\n")
     A("## 3. Level 81-100 leveling path\n")
     A("Four custom Overlord-themed mob packs (\"Nazarick\" vanguard) are placed in outdoor Northrend areas. "
-      "Stock creatures, quests, Dalaran and the Lampwrights Dalaran Lounge are not changed. "
+      "Stock creatures, quests, Dalaran and the Adventurers' Guild Dalaran Lounge are not changed. "
       "Each spawn is placed 3 yards from an existing stock creature spawn on map 571, so the ground height is known to be valid, "
       "and all source spawns are in the default phase (phaseMask 1).\n")
     A("| Band | Zone | Where | Go there with | Mobs |")

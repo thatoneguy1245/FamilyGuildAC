@@ -7,7 +7,7 @@ ID	LogTitle
 MenuID	OptionID	OptionText
 900030	9	Send me down to the training ring.
 PASS: ran 05_quest_900004.sql
-PASS: ran 10_lampwrights_npcs_iron_quest.sql
+PASS: ran 10_adventurers_guild_npcs_iron_quest.sql
 PASS: ran 20_plate_gear.sql
 == level 100
 PASS: ran 10_level100_apply.sql
@@ -42,18 +42,18 @@ PASS: Archivist spawned once
 PASS: Fireball 90002/90003 listed as Tier 3
 PASS: ran 90_magic_tiers_undo.sql
 PASS: magic tiers undo clean
-== lampwrights content
-PASS: ran 10_lampwrights_quests_silver_gold.sql
-PASS: ran 20_lampwrights_gear_silver_to_adamantite.sql
-PASS: ran 10_lampwrights_quests_silver_gold.sql
-PASS: ran 20_lampwrights_gear_silver_to_adamantite.sql
+== adventurers guild content
+PASS: ran 10_adventurers_guild_quests_silver_gold.sql
+PASS: ran 20_adventurers_guild_gear_silver_to_adamantite.sql
+PASS: ran 10_adventurers_guild_quests_silver_gold.sql
+PASS: ran 20_adventurers_guild_gear_silver_to_adamantite.sql
 PASS: 5 new quests
 PASS: 24 critter spawns
-PASS: 112 Lampwrights items (26 old + 86 new)
+PASS: 112 Adventurers' Guild items (26 old + 86 new)
 PASS: Bryn Ledger sells 112 items
 PASS: every item has a model
 PASS: every new quest's previous quest exists
-PASS: ran 90_lampwrights_content_undo.sql
+PASS: ran 90_adventurers_guild_content_undo.sql
 PASS: undo left the 26 Copper/Iron items
 PASS: undo left quests 900004 and 900101
 == lua syntax

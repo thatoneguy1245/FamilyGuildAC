@@ -1,4 +1,4 @@
--- Lampwrights blessing NPC (creature 900013). Gives level-appropriate class buffs.
+-- Adventurers' Guild blessing NPC (creature 900013). Gives level-appropriate class buffs.
 local BUFFER = 900013
 local TEXT = 68 -- stock npc_text "Greetings, $n."
 

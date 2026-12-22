@@ -112,7 +112,7 @@ An item has two halves:
      - id: 900301
        clone_from: 25          # Worn Shortsword: stats and look are copied from it
        display_id: 1542        # optional: change the look
-       server: {name: "Lampwright's Practice Blade", Quality: 2}
+       server: {name: "Adventurer's Practice Blade", Quality: 2}
    ```
 
 3. Run the one-command build. It adds `Item.dbc` to the patch and writes `sql/custom/31_custom_items.sql`,
@@ -132,7 +132,7 @@ Other item keys: `class`, `subclass`, `sound_override_subclass`, `material`, `in
    races:
      - id: 22                  # race IDs 1-21 already exist in 3.3.5a
        clone_from: 1           # Human
-       name: "Lampwright"
+       name: "Adventurer"
    ```
 
 2. Run the one-command build. The patch now also contains `ChrRaces.dbc` with the new row.

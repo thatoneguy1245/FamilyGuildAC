@@ -358,7 +358,7 @@ class TestPhase3Pipeline(unittest.TestCase):
             (90101, "Lantern's Grace"),
             (90102, "Dusklight Pulse"),
             (90110, "Rune Bolt"),
-            (90111, "Lampwright's Ward"),
+            (90111, "Adventurer's Ward"),
             (90112, "Sigil of Mending"),
             (90113, "Arcane Lantern"),
             (90120, "Sonic Chord"),

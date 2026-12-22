@@ -16,5 +16,5 @@
 #   - id: 900301
 #     clone_from: 25          # Worn Shortsword
 #     display_id: 1542        # keep the same look, or pick another ItemDisplayInfo id
-#     server: {name: "Lampwright's Practice Blade", Quality: 2}
+#     server: {name: "Adventurer's Practice Blade", Quality: 2}
 items: []

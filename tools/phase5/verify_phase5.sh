@@ -21,7 +21,7 @@ echo "stock rows: xp=$(Q 'SELECT COUNT(*) FROM player_xp_for_level') class_stats
 STOCK_XP=$(Q "SELECT MD5(GROUP_CONCAT(Level,':',Experience ORDER BY Level)) FROM player_xp_for_level")
 STOCK_CS=$(Q "SELECT MD5(GROUP_CONCAT(Class,':',Level,':',BaseHP,':',BaseMana,':',Strength,':',Agility,':',Stamina,':',Intellect,':',Spirit ORDER BY Class,Level)) FROM player_class_stats")
 
-for f in 05_quest_900004 10_lampwrights_npcs_iron_quest 20_plate_gear; do run "$ROOT/sql/custom/$f.sql"; done
+for f in 05_quest_900004 10_adventurers_guild_npcs_iron_quest 20_plate_gear; do run "$ROOT/sql/custom/$f.sql"; done
 
 echo "== level 100 (clean exponential; full checks in tools/phase5/verify_level100_clean.sh)"
 run "$ROOT/sql/phase5/level100/10_level100_option_a_81_100.sql"
@@ -57,18 +57,18 @@ run "$ROOT/sql/phase5/magic-tiers/10_magic_tiers.sql"
 run "$ROOT/sql/phase5/magic-tiers/90_magic_tiers_undo.sql"
 [ "$(Q 'SELECT COUNT(*) FROM creature_template WHERE entry=900014')" = 0 ] && ok "magic tiers undo clean" || bad "magic tiers undo"
 
-echo "== lampwrights content"
-run "$ROOT/sql/phase5/lampwrights/10_lampwrights_quests_silver_gold.sql"
-run "$ROOT/sql/phase5/lampwrights/20_lampwrights_gear_silver_to_adamantite.sql"
-run "$ROOT/sql/phase5/lampwrights/10_lampwrights_quests_silver_gold.sql"
-run "$ROOT/sql/phase5/lampwrights/20_lampwrights_gear_silver_to_adamantite.sql"
+echo "== adventurers guild content"
+run "$ROOT/sql/phase5/adventurers-guild/10_adventurers_guild_quests_silver_gold.sql"
+run "$ROOT/sql/phase5/adventurers-guild/20_adventurers_guild_gear_silver_to_adamantite.sql"
+run "$ROOT/sql/phase5/adventurers-guild/10_adventurers_guild_quests_silver_gold.sql"
+run "$ROOT/sql/phase5/adventurers-guild/20_adventurers_guild_gear_silver_to_adamantite.sql"
 [ "$(Q 'SELECT COUNT(*) FROM quest_template WHERE ID IN (900005,900102,900103,900104,900105)')" = 5 ] && ok "5 new quests" || bad "quest count"
 [ "$(Q 'SELECT COUNT(*) FROM creature WHERE guid BETWEEN 9000051 AND 9000074')" = 24 ] && ok "24 critter spawns" || bad "critter spawns"
-[ "$(Q 'SELECT COUNT(*) FROM item_template WHERE entry BETWEEN 900201 AND 900354')" = 112 ] && ok "112 Lampwrights items (26 old + 86 new)" || bad "item count $(Q 'SELECT COUNT(*) FROM item_template WHERE entry BETWEEN 900201 AND 900354')"
+[ "$(Q 'SELECT COUNT(*) FROM item_template WHERE entry BETWEEN 900201 AND 900354')" = 112 ] && ok "112 Adventurers' Guild items (26 old + 86 new)" || bad "item count $(Q 'SELECT COUNT(*) FROM item_template WHERE entry BETWEEN 900201 AND 900354')"
 [ "$(Q 'SELECT COUNT(*) FROM npc_vendor WHERE entry=900012')" = 112 ] && ok "Bryn Ledger sells 112 items" || bad "vendor count $(Q 'SELECT COUNT(*) FROM npc_vendor WHERE entry=900012')"
 [ "$(Q 'SELECT COUNT(*) FROM item_template WHERE entry BETWEEN 900201 AND 900354 AND displayid=0')" = 0 ] && ok "every item has a model" || bad "item without model"
 [ "$(Q 'SELECT COUNT(*) FROM quest_template q JOIN quest_template_addon a ON a.ID=q.ID JOIN quest_template p ON p.ID=a.PrevQuestID WHERE q.ID IN (900005,900102,900103,900104,900105)')" = 5 ] && ok "every new quest's previous quest exists" || bad "quest chain broken"
-run "$ROOT/sql/phase5/lampwrights/90_lampwrights_content_undo.sql"
+run "$ROOT/sql/phase5/adventurers-guild/90_adventurers_guild_content_undo.sql"
 [ "$(Q 'SELECT COUNT(*) FROM item_template WHERE entry BETWEEN 900201 AND 900354')" = 26 ] && ok "undo left the 26 Copper/Iron items" || bad "undo items"
 [ "$(Q 'SELECT COUNT(*) FROM quest_template WHERE ID IN (900004,900101)')" = 2 ] && ok "undo left quests 900004 and 900101" || bad "undo quests"
 

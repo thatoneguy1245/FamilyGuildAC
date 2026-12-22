@@ -1,7 +1,7 @@
 # Magic Tiers 1-10 and Super-Tier (Phase 5 prototype)
 
 Family Guild ranks magic in tiers, inspired by tabletop 3.5-style spell levels and the tiered magic
-in the light-novel guild setting David likes. Names on NPCs and items stay Lampwrights-themed.
+in the light-novel guild setting David likes. Names on NPCs and items stay Adventurers' Guild-themed.
 
 **Status: prototype on a branch. Not applied to Tower.**
 
@@ -11,7 +11,7 @@ in the light-novel guild setting David likes. Names on NPCs and items stay Lampw
 |---|---|---|---|
 | Tier 1 | 1-4 | 0-1 | starting spells |
 | Tier 2 | 5-9 | 1-2 | |
-| Tier 3 | 10-16 | 2-3 | **Lampwright Fireball 90002 (and its explosion 90003) is Tier 3** |
+| Tier 3 | 10-16 | 2-3 | **Adventurer Fireball 90002 (and its explosion 90003) is Tier 3** |
 | Tier 4 | 17-23 | 3-4 | |
 | Tier 5 | 24-30 | 4-5 | |
 | Tier 6 | 31-37 | 5-6 | |
@@ -28,13 +28,13 @@ smooth level curve. Stock spells are listed as examples by the level the game te
 
 | File | What it does |
 |---|---|
-| `sql/phase5/magic-tiers/10_magic_tiers.sql` | Creates `fg_magic_tier` and `fg_magic_tier_spell` (tier list and example spells), adds **Archivist Pell**, <Lampwrights Arcane Archivist> (creature 900014), and spawns him in the Legerdemain Lounge next to the innkeeper (map 571, 5843.0, 632.5, 647.6). |
+| `sql/phase5/magic-tiers/10_magic_tiers.sql` | Creates `fg_magic_tier` and `fg_magic_tier_spell` (tier list and example spells), adds **Archivist Pell**, <Adventurers' Guild Arcane Archivist> (creature 900014), and spawns him in the Legerdemain Lounge next to the innkeeper (map 571, 5843.0, 632.5, 647.6). |
 | `sql/phase5/magic-tiers/90_magic_tiers_undo.sql` | Removes the Archivist, his spawn, and the two tables. |
 | `scripts/lua/familyguild/fg_magic_tiers.lua` | The `#tier` chat command and the Archivist's gossip menu. |
 
 ## How players use it
 
-- Type `#tier` in chat: shows your tier, its level range, the next tier, and whether you know the Lampwright Fireball.
+- Type `#tier` in chat: shows your tier, its level range, the next tier, and whether you know the Adventurer Fireball.
 - Type `#tier all`: also lists the example spells for every tier you have reached. Spells you know are marked with `*` and shown in green.
 - Talk to Archivist Pell: menu options "What Magic Tier am I?", "Show the spells my tiers have unlocked." and "Explain the Magic Tiers."
 - Levelling up into a new tier prints a short message.

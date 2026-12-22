@@ -12,6 +12,6 @@
 # classes:
 #   - id: 12
 #     clone_from: 8           # Mage
-#     name: "Lampwright"
-#     filename: "LAMPWRIGHT"
+#     name: "Adventurer"
+#     filename: "ADVENTURER"
 classes: []

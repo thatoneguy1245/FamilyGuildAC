@@ -36,7 +36,7 @@ classes:
       level_80: { base_hp: 7450, base_mana: 3500, strength: 38, agility: 42, stamina: 68, intellect: 185, spirit: 176 }
     starter_spells:
       - { id: 90110, note: "Runecaster: Rune Bolt (Rank 1)" }
-      - { id: 90111, note: "Runecaster: Lampwright's Ward (Rank 1)" }
+      - { id: 90111, note: "Runecaster: Adventurer's Ward (Rank 1)" }
       - { id: 90112, note: "Runecaster: Sigil of Mending (Rank 1)" }
       - { id: 90113, note: "Runecaster: Arcane Lantern (Rank 1)" }
       - { id: 6603,  note: "Auto Attack" }

@@ -2,7 +2,7 @@
 -- Adds:
 --   * fg_magic_tier        tier definitions (level brackets)
 --   * fg_magic_tier_spell  example & Overlord custom spells per tier (90001-90003, Pack 1 90010-90021, Pack 2 90030-90057)
---   * Archivist NPC 900014 "Archivist Pell" <Lampwrights Arcane Archivist> in the Legerdemain Lounge
+--   * Archivist NPC 900014 "Archivist Pell" <Adventurers' Guild Arcane Archivist> in the Legerdemain Lounge
 -- Safe to run twice. Undo: 90_magic_tiers_undo.sql
 -- The fg_* tables are only read by scripts/lua/familyguild/fg_magic_tiers.lua (optional);
 -- the Lua script also carries the same tables, so it works even without these rows.
@@ -126,7 +126,7 @@ INSERT INTO `fg_magic_tier_spell` (`Tier`, `SpellID`, `Name`, `Custom`) VALUES
 -- Archivist NPC: clone the innkeeper template (exists on every realm), then rename and set gossip.
 DELETE FROM `creature_template` WHERE `entry` = 900014;
 CREATE TEMPORARY TABLE fg_arch SELECT * FROM `creature_template` WHERE `entry` = 28687;
-UPDATE fg_arch SET `entry` = 900014, `name` = 'Archivist Pell', `subname` = 'Lampwrights Arcane Archivist',
+UPDATE fg_arch SET `entry` = 900014, `name` = 'Archivist Pell', `subname` = 'Adventurers'' Guild Arcane Archivist',
   `npcflag` = 1, `gossip_menu_id` = 0, `ScriptName` = '', `AIName` = '', `faction` = 35,
   `minlevel` = 80, `maxlevel` = 80;
 INSERT INTO `creature_template` SELECT * FROM fg_arch;
