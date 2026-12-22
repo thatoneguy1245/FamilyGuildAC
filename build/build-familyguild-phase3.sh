@@ -157,6 +157,30 @@ else
   echo "  - skipped (--no-phase3)"
 fi
 
+# Bug-fix core patches that must ship with every Family Guild build (independent of --no-phase3).
+# - azerothcore-taxi-pathnode-bounds.patch: stops the intermittent startup segfault in
+#   LoadDBCStores caused by Open Azeroth TaxiPathNode.dbc rows for path ids missing from TaxiPath.dbc.
+FIX_PATCHES=(
+  "$REPO_ROOT/phase3-custom-race-class/core-patch/azerothcore-taxi-pathnode-bounds.patch"
+)
+echo "[3b/4] Family Guild bug-fix core patches..."
+for fix in "${FIX_PATCHES[@]}"; do
+  if [[ ! -f "$fix" ]]; then
+    echo "ERROR: fix patch not found at $fix" >&2
+    exit 1
+  fi
+  if git -C "$BUILD_ROOT" apply --reverse --check "$fix" >/dev/null 2>&1; then
+    echo "  - already applied: $(basename "$fix")"
+    continue
+  fi
+  git -C "$BUILD_ROOT" apply --check "$fix"
+  echo "  - git apply --check PASSED: $(basename "$fix")"
+  if [[ "$DRY_RUN" != "true" ]]; then
+    git -C "$BUILD_ROOT" apply "$fix"
+    echo "  - applied: $(basename "$fix")"
+  fi
+done
+
 if [[ "$DRY_RUN" == "true" ]]; then
   echo ""
   echo "[4/4] Dry run complete. No Docker images were built or overwritten."
