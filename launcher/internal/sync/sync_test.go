@@ -194,3 +194,101 @@ func TestLoadConfig(t *testing.T) {
 		t.Fatalf("load: %+v %v", c, err)
 	}
 }
+
+func TestStateCacheSkipsRehashAndDetectsChanges(t *testing.T) {
+	client := fakeClient(t, "WOW-FamilyGuild")
+	a := []byte("MPQ patch A v1")
+	s := &srv{files: map[string][]byte{"Patch-A.MPQ": a}}
+	s.m = Manifest{Version: 1, Files: []File{{Path: "Data/Patch-A.MPQ", URL: "patches/Patch-A.MPQ", SHA256: sum(a), Size: int64(len(a))}}}
+	ts := httptest.NewServer(s.handler())
+	defer ts.Close()
+	m, err := FetchManifest(http.DefaultClient, ts.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// First run downloads and records state.
+	res, err := Sync(client, ts.URL, m, nil)
+	if err != nil || len(res.Downloaded) != 1 {
+		t.Fatalf("first: %+v %v", res, err)
+	}
+	if _, err := os.Stat(filepath.Join(client, StateName)); err != nil {
+		t.Fatal("state file not written")
+	}
+	// Second run: unchanged file accepted from state without hashing.
+	res, err = Sync(client, ts.URL, m, nil)
+	if err != nil || res.FromCache != 1 || res.Hashed != 0 || len(res.Downloaded) != 0 {
+		t.Fatalf("cached run: %+v %v", res, err)
+	}
+	// Full verify re-hashes.
+	res, err = SyncWithOptions(client, ts.URL, m, nil, true)
+	if err != nil || res.Hashed != 1 || res.FromCache != 0 || len(res.Downloaded) != 0 {
+		t.Fatalf("forced run: %+v %v", res, err)
+	}
+	// Local corruption with a changed size/mtime is detected and repaired.
+	p := filepath.Join(client, "Data", "Patch-A.MPQ")
+	os.WriteFile(p, []byte("corrupt content!!"), 0o644)
+	res, err = Sync(client, ts.URL, m, nil)
+	if err != nil || len(res.Downloaded) != 1 {
+		t.Fatalf("corrupt local not repaired: %+v %v", res, err)
+	}
+	if b, _ := os.ReadFile(p); string(b) != string(a) {
+		t.Fatal("patch not restored")
+	}
+	// Server publishes a new version; cached local file is replaced without rehashing.
+	a2 := []byte("MPQ patch A v2")
+	s.files["Patch-A.MPQ"] = a2
+	s.m.Files[0].SHA256, s.m.Files[0].Size = sum(a2), int64(len(a2))
+	m, _ = FetchManifest(http.DefaultClient, ts.URL)
+	res, err = Sync(client, ts.URL, m, nil)
+	if err != nil || len(res.Downloaded) != 1 || res.FromCache != 1 {
+		t.Fatalf("server update: %+v %v", res, err)
+	}
+	if b, _ := os.ReadFile(p); string(b) != string(a2) {
+		t.Fatal("patch v2 not installed")
+	}
+}
+
+func TestClientExeInstalledOnlyOverStock(t *testing.T) {
+	client := fakeClient(t, "WOW-FamilyGuild")
+	exe := filepath.Join(client, "Wow.exe")
+	stock := []byte("MZ stock exe")
+	patched := []byte("MZ patched exe")
+	os.WriteFile(exe, stock, 0o644)
+	s := &srv{files: map[string][]byte{"client/Wow.exe": patched}}
+	s.m = Manifest{Version: 1, ClientExe: &ClientExe{Path: "Wow.exe", URL: "patches/client/Wow.exe", SHA256: sum(patched), Size: int64(len(patched)), ReplaceSHA256: []string{sum(stock)}, BackupAs: "Wow.exe.orig"}}
+	ts := httptest.NewServer(s.handler())
+	defer ts.Close()
+	m, err := FetchManifest(http.DefaultClient, ts.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	res, err := Sync(client, ts.URL, m, nil)
+	if err != nil || !res.ExeInstalled {
+		t.Fatalf("stock exe not replaced: %+v %v", res, err)
+	}
+	if b, _ := os.ReadFile(exe); string(b) != string(patched) {
+		t.Fatal("patched exe not installed")
+	}
+	if b, _ := os.ReadFile(exe + ".orig"); string(b) != string(stock) {
+		t.Fatal("stock exe not backed up")
+	}
+	res, err = Sync(client, ts.URL, m, nil)
+	if err != nil || res.ExeInstalled {
+		t.Fatalf("second run should leave patched exe: %+v %v", res, err)
+	}
+	// Unknown exe is left alone.
+	os.WriteFile(exe, []byte("MZ something else"), 0o644)
+	res, err = Sync(client, ts.URL, m, nil)
+	if err != nil || res.ExeInstalled || res.ExeNote == "" {
+		t.Fatalf("unknown exe handling: %+v %v", res, err)
+	}
+	if b, _ := os.ReadFile(exe); string(b) != "MZ something else" {
+		t.Fatal("unknown exe overwritten")
+	}
+	// Bad clientExe path rejected.
+	s.m.ClientExe.Path = "Data/Wow.exe"
+	m, _ = FetchManifest(http.DefaultClient, ts.URL)
+	if _, err := Sync(client, ts.URL, m, nil); err == nil {
+		t.Fatal("bad clientExe path accepted")
+	}
+}

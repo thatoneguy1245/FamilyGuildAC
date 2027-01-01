@@ -41,6 +41,20 @@ type Manifest struct {
 	Version int      `json:"version"`
 	Files   []File   `json:"files"`
 	Retired []string `json:"retired"`
+	// ClientExe is optional: the patched Wow.exe the Family Guild client needs.
+	ClientExe *ClientExe `json:"clientExe,omitempty"`
+}
+
+// ClientExe describes the patched Wow.exe served by the patch server.
+// The launcher installs it only when the local Wow.exe is a known stock copy
+// (its sha256 is listed in ReplaceSHA256), so an unknown exe is never overwritten.
+type ClientExe struct {
+	Path          string   `json:"path"`
+	URL           string   `json:"url"`
+	SHA256        string   `json:"sha256"`
+	Size          int64    `json:"size"`
+	ReplaceSHA256 []string `json:"replaceSha256"`
+	BackupAs      string   `json:"backupAs,omitempty"`
 }
 
 // Only custom letter patches are ever written or deleted.
@@ -155,6 +169,10 @@ type Result struct {
 	Downloaded   []string
 	Removed      []string
 	CacheCleared bool
+	Hashed       int // files whose sha256 was computed this run
+	FromCache    int // files accepted from the local state file without hashing
+	ExeInstalled bool
+	ExeNote      string
 }
 
 func download(client *http.Client, server string, f File, dst string) error {
@@ -201,27 +219,105 @@ func download(client *http.Client, server string, f File, dst string) error {
 	return os.Rename(tmp, dst)
 }
 
-// Sync brings the client folder in line with the manifest.
+
+// StateName is the local cache of size, last-write time and sha256 per patch file.
+const StateName = "familyguild-launcher-state.json"
+
+type stateEntry struct {
+	Size    int64  `json:"size"`
+	MtimeNS int64  `json:"mtimeNs"`
+	SHA256  string `json:"sha256"`
+}
+
+type stateFile struct {
+	Version int                   `json:"version"`
+	Files   map[string]stateEntry `json:"files"`
+}
+
+func stateKey(rel string) string { return strings.ToLower(strings.ReplaceAll(rel, "\\", "/")) }
+
+func loadState(clientFolder string) *stateFile {
+	st := &stateFile{Version: 1, Files: map[string]stateEntry{}}
+	b, err := os.ReadFile(filepath.Join(clientFolder, StateName))
+	if err != nil {
+		return st
+	}
+	var in stateFile
+	if json.Unmarshal(b, &in) == nil && in.Files != nil {
+		st.Files = in.Files
+	}
+	return st
+}
+
+func saveState(clientFolder string, st *stateFile) {
+	b, err := json.MarshalIndent(st, "", "  ")
+	if err != nil {
+		return
+	}
+	p := filepath.Join(clientFolder, StateName)
+	tmp := p + ".fgtmp"
+	if os.WriteFile(tmp, b, 0o644) == nil {
+		os.Remove(p)
+		os.Rename(tmp, p)
+	}
+}
+
+// Sync brings the client folder in line with the manifest. It uses the local
+// state file to skip re-hashing files whose size and last-write time are unchanged.
 func Sync(clientFolder string, server string, m *Manifest, prog Progress) (*Result, error) {
+	return SyncWithOptions(clientFolder, server, m, prog, false)
+}
+
+// SyncWithOptions is Sync; forceVerify re-hashes every file ("Check again").
+func SyncWithOptions(clientFolder string, server string, m *Manifest, prog Progress, forceVerify bool) (*Result, error) {
 	if prog == nil {
 		prog = func(string, float64) {}
 	}
 	client := &http.Client{Timeout: 30 * time.Minute}
 	res := &Result{}
+	state := loadState(clientFolder)
 	total := len(m.Files) + len(m.Retired)
 	step := 0
 	for _, f := range m.Files {
 		step++
 		dst := filepath.Join(clientFolder, filepath.FromSlash(f.Path))
-		if h, err := HashFile(dst); err == nil && strings.EqualFold(h, f.SHA256) {
-			prog("Up to date: "+f.Path, float64(step)/float64(total+1))
-			continue
+		key := stateKey(f.Path)
+		if info, err := os.Stat(dst); err == nil && !forceVerify {
+			if e, ok := state.Files[key]; ok && e.Size == info.Size() && e.MtimeNS == info.ModTime().UnixNano() && len(e.SHA256) == 64 {
+				res.FromCache++
+				if strings.EqualFold(e.SHA256, f.SHA256) {
+					prog("Up to date: "+f.Path, float64(step)/float64(total+1))
+					continue
+				}
+				// Known local file, but the server has a different version.
+				prog("Downloading "+f.Path, float64(step)/float64(total+1))
+				if err := download(client, server, f, dst); err != nil {
+					saveState(clientFolder, state)
+					return res, err
+				}
+				res.Downloaded = append(res.Downloaded, f.Path)
+				recordState(state, key, dst, f.SHA256)
+				continue
+			}
+		}
+		if _, err := os.Stat(dst); err == nil {
+			res.Hashed++
+			prog("Checking "+f.Path, float64(step)/float64(total+1))
+		}
+		if h, err := HashFile(dst); err == nil {
+			recordState(state, key, dst, h)
+			if strings.EqualFold(h, f.SHA256) {
+				prog("Up to date: "+f.Path, float64(step)/float64(total+1))
+				continue
+			}
 		}
 		prog("Downloading "+f.Path, float64(step)/float64(total+1))
 		if err := download(client, server, f, dst); err != nil {
+			saveState(clientFolder, state)
 			return res, err
 		}
 		res.Downloaded = append(res.Downloaded, f.Path)
+		recordState(state, key, dst, f.SHA256)
 	}
 	for _, r := range m.Retired {
 		step++
@@ -232,6 +328,7 @@ func Sync(clientFolder string, server string, m *Manifest, prog Progress) (*Resu
 			}
 			res.Removed = append(res.Removed, r)
 		}
+		delete(state.Files, stateKey(r))
 		prog("Checking retired "+r, float64(step)/float64(total+1))
 	}
 	if len(res.Downloaded) > 0 || len(res.Removed) > 0 {
@@ -243,8 +340,71 @@ func Sync(clientFolder string, server string, m *Manifest, prog Progress) (*Resu
 			res.CacheCleared = true
 		}
 	}
+	if m.ClientExe != nil {
+		if err := ensureClientExe(client, clientFolder, server, m.ClientExe, res, prog); err != nil {
+			saveState(clientFolder, state)
+			return res, err
+		}
+	}
+	saveState(clientFolder, state)
 	prog("Patches are up to date", 1)
 	return res, nil
+}
+
+func recordState(st *stateFile, key, p, sha string) {
+	if info, err := os.Stat(p); err == nil {
+		st.Files[key] = stateEntry{Size: info.Size(), MtimeNS: info.ModTime().UnixNano(), SHA256: strings.ToLower(sha)}
+	}
+}
+
+// ensureClientExe installs the patched Wow.exe when the local one is a known stock copy.
+func ensureClientExe(client *http.Client, clientFolder, server string, ce *ClientExe, res *Result, prog Progress) error {
+	if !strings.EqualFold(ce.Path, "Wow.exe") {
+		return fmt.Errorf("manifest clientExe path %q is not Wow.exe", ce.Path)
+	}
+	if len(ce.SHA256) != 64 {
+		return fmt.Errorf("manifest clientExe has no valid sha256")
+	}
+	dst := filepath.Join(clientFolder, "Wow.exe")
+	h, err := HashFile(dst)
+	if err != nil {
+		return fmt.Errorf("cannot read Wow.exe: %w", err)
+	}
+	if strings.EqualFold(h, ce.SHA256) {
+		return nil
+	}
+	stock := false
+	for _, s := range ce.ReplaceSHA256 {
+		if strings.EqualFold(h, s) {
+			stock = true
+		}
+	}
+	if !stock {
+		res.ExeNote = "Wow.exe is not the Family Guild patched client and not a known stock copy; left unchanged"
+		return nil
+	}
+	prog("Installing the Family Guild patched Wow.exe", 0.98)
+	backup := ce.BackupAs
+	if backup == "" || strings.ContainsAny(backup, "/\\:") {
+		backup = "Wow.exe.orig"
+	}
+	bp := filepath.Join(clientFolder, backup)
+	if _, err := os.Stat(bp); os.IsNotExist(err) {
+		if b, err := os.ReadFile(dst); err != nil {
+			return err
+		} else if err := os.WriteFile(bp, b, 0o644); err != nil {
+			return fmt.Errorf("could not back up Wow.exe: %w", err)
+		}
+	}
+	f := File{Path: "Wow.exe", URL: ce.URL, SHA256: ce.SHA256, Size: ce.Size}
+	if f.URL == "" {
+		f.URL = "patches/client/Wow.exe"
+	}
+	if err := download(client, server, f, dst); err != nil {
+		return fmt.Errorf("could not install the patched Wow.exe (is the game running?): %w", err)
+	}
+	res.ExeInstalled = true
+	return nil
 }
 
 var realmRe = regexp.MustCompile(`(?i)^\s*set\s+realmlist\s+`)
