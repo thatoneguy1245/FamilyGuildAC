@@ -109,7 +109,7 @@ func setStatus(s, d string, f float64) {
 	st.mu.Unlock()
 }
 
-func startSync() {
+func startSync(forceVerify bool) {
 	st.mu.Lock()
 	if st.busy {
 		st.mu.Unlock()
@@ -121,7 +121,7 @@ func startSync() {
 	pEnableWindow.Call(hUpdate, 0)
 	setStatus("Checking for updates...", "", 0)
 	go func() {
-		cfg, notes, err := runSync(cfgPath, "", func(m string, f float64) { setStatus(m, "", f) })
+		cfg, notes, err := runSyncOpt(cfgPath, "", func(m string, f float64) { setStatus(m, "", f) }, forceVerify)
 		st.mu.Lock()
 		st.busy = false
 		if err != nil {
@@ -180,7 +180,7 @@ func wndProc(hwnd uintptr, m uint32, w, l uintptr) uintptr {
 			}
 			pPostQuitMessage.Call(0)
 		case idUpdate:
-			startSync()
+			startSync(true) // Check again = full verify
 		case idClose:
 			pPostQuitMessage.Call(0)
 		}
@@ -228,7 +228,7 @@ func runGUI(cfg string) {
 	pShowWindow.Call(hMain, 5)
 	pUpdateWindow.Call(hMain)
 	pSetTimer.Call(hMain, 1, 150, 0)
-	startSync()
+	startSync(false)
 
 	var m msg
 	for {

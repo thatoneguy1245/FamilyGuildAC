@@ -18,10 +18,18 @@ what changed, points the game at the Family Guild realm, and has a **Play** butt
    `Data/enUS/patch-enUS-A.MPQ`) and downloads only new or changed ones.
    Downloads go to a temporary `.fgdownload` file, are checksum-checked, then renamed
    into place, so a half-finished download never breaks the game.
+   To avoid re-reading all ~38 GB on every start, it remembers each patch's size,
+   last-write time and SHA-256 in `familyguild-launcher-state.json` in the game folder,
+   and only re-hashes a file when its size or date changed. **Check again** forces a
+   full re-hash of every patch.
 5. Deletes custom patches listed under `retired` in the manifest.
 6. Clears the client's `Cache` folder when any patch was added, changed or removed.
 7. Makes `Data/enUS/realmlist.wtf` say `set realmlist <realmHost>`.
-8. Enables **Play**, which starts `Wow.exe` in that client folder.
+8. If `manifest.json` has a `clientExe` entry and the local `Wow.exe` is a known stock
+   copy (listed in `replaceSha256`), backs it up as `Wow.exe.orig` and installs the
+   Family Guild patched `Wow.exe` (GlueXML unlock plus the custom race/class patches).
+   Any other `Wow.exe` is left unchanged.
+9. Enables **Play**, which starts `Wow.exe` in that client folder.
 
 It only ever writes or deletes custom *letter* patches (`patch-A.MPQ` ... `patch-Z.MPQ`,
 `patch-enUS-A.MPQ` ...). Stock files such as `patch-enUS-3.MPQ` are never touched,
@@ -46,6 +54,7 @@ Copy `familyguild-launcher.example.json` to `familyguild-launcher.json` and edit
 - `--play` update, then start the game (console)
 - `--config <path>` use a different config file
 - `--client <folder>` override `clientFolder`
+- `--full-check` re-hash every patch instead of using the saved check results
 - `--version`
 
 ## Build

@@ -31,6 +31,11 @@ func exeDir() string {
 
 // runSync does config load, safety check, patch sync and realmlist. Returns the config.
 func runSync(cfgPath string, clientOverride string, prog sync.Progress) (*sync.Config, []string, error) {
+	return runSyncOpt(cfgPath, clientOverride, prog, false)
+}
+
+// runSyncOpt is runSync; forceVerify re-hashes every patch instead of trusting the local state file.
+func runSyncOpt(cfgPath string, clientOverride string, prog sync.Progress, forceVerify bool) (*sync.Config, []string, error) {
 	var notes []string
 	cfg, err := sync.LoadConfig(cfgPath)
 	if err != nil {
@@ -50,7 +55,7 @@ func runSync(cfgPath string, clientOverride string, prog sync.Progress) (*sync.C
 	if err != nil {
 		return cfg, notes, err
 	}
-	res, err := sync.Sync(cfg.ClientFolder, cfg.ServerURL, m, prog)
+	res, err := sync.SyncWithOptions(cfg.ClientFolder, cfg.ServerURL, m, prog, forceVerify)
 	if err != nil {
 		return cfg, notes, err
 	}
@@ -62,6 +67,12 @@ func runSync(cfgPath string, clientOverride string, prog sync.Progress) (*sync.C
 	}
 	if res.CacheCleared {
 		notes = append(notes, "Cleared game cache")
+	}
+	if res.ExeInstalled {
+		notes = append(notes, "Installed the Family Guild patched Wow.exe")
+	}
+	if res.ExeNote != "" {
+		notes = append(notes, res.ExeNote)
 	}
 	changed, err := sync.EnsureRealmlist(cfg.ClientFolder, cfg.RealmHost)
 	if err != nil {
@@ -85,6 +96,7 @@ func main() {
 	play := flag.Bool("play", false, "console mode: update, then launch the game")
 	cfgFlag := flag.String("config", "", "path to "+sync.ConfigName+" (default: next to the launcher)")
 	client := flag.String("client", "", "override clientFolder")
+	fullCheck := flag.Bool("full-check", false, "re-hash every patch instead of using the saved check results")
 	showVer := flag.Bool("version", false, "print version")
 	flag.Parse()
 
@@ -103,9 +115,9 @@ func main() {
 	}
 	if *console || *syncOnly || *play || !hasGUI {
 		attachConsole()
-		cfg, notes, err := runSync(cfgPath, *client, func(msg string, f float64) {
+		cfg, notes, err := runSyncOpt(cfgPath, *client, func(msg string, f float64) {
 			fmt.Printf("[%3.0f%%] %s\n", f*100, msg)
-		})
+		}, *fullCheck)
 		for _, n := range notes {
 			fmt.Println(" -", n)
 		}
